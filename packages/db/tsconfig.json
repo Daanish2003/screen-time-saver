@@ -1,0 +1,6 @@
+{
+  "extends": "@screen-time-saver/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  }
+}
