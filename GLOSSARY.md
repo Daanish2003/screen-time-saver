@@ -47,3 +47,11 @@ _Avoid_: Challenge, task
 **Badge**:
 A permanent award from a small fixed list, unlocked by milestones.
 _Avoid_: Trophy, achievement
+
+**Block event**:
+A record that a Block was triggered (app, time, outcome), written by the blocking service and later counted into stats and Points.
+_Avoid_: Hit, interruption
+
+**Backup**:
+The server-side copy of the owner's data, used only to restore onto a new phone.
+_Avoid_: Sync account, cloud profile
