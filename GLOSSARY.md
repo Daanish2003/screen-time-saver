@@ -21,7 +21,7 @@ A short time-boxed permission (5 minutes) to use a blocked app, earned by gettin
 _Avoid_: Unlock, snooze
 
 **Daily Limit**:
-A cap on time spent per day in an app or group of apps; reaching it blocks them.
+A cap on time spent per day in a Block or Group; reaching it blocks it.
 _Avoid_: Quota
 
 **Schedule**:
@@ -33,11 +33,11 @@ A timed, on-demand block of the whole Blocklist in which no Passes are allowed.
 _Avoid_: Timer, pomodoro
 
 **Points**:
-Score earned from finished Focus Sessions and from days spent under every Daily Limit.
+Spendable score earned from finished Focus Sessions, days spent under every Limit and Quests.
 _Avoid_: XP, coins
 
 **Streak**:
-The count of consecutive days spent under every Daily Limit.
+The count of consecutive days spent under every Limit; Pause mode freezes it.
 _Avoid_: Chain
 
 **Quest**:
@@ -55,3 +55,39 @@ _Avoid_: Hit, interruption
 **Backup**:
 The server-side copy of the owner's data, used only to restore onto a new phone.
 _Avoid_: Sync account, cloud profile
+
+**Open Limit**:
+A cap on how many times a Block or Group may be opened per day, optionally with minutes allowed per open.
+_Avoid_: Launch limit
+
+**Group**:
+A named set of Blocks (such as "Social") that a Limit or Schedule applies to as one.
+_Avoid_: Category, folder
+
+**Beast Mode**:
+A Focus Session with no early end; only a deliberately hard emergency exit leaves it.
+_Avoid_: Strict mode, hardcore
+
+**Nudge**:
+A notification sent when use of a Blocklist app looks habitual (long continuous use or many opens in an hour).
+_Avoid_: Alert, doomscroll warning
+
+**XP**:
+A permanent score that only grows and sets the Level, earned from the same actions as Points.
+_Avoid_: Experience points
+
+**Level**:
+The rank derived from total XP.
+_Avoid_: Tier, rank
+
+**Reward**:
+A treat the owner defines for themself and redeems with Points.
+_Avoid_: Perk, prize
+
+**Pause mode**:
+A switch that suspends Blocks and freezes the Streak for sick days or travel.
+_Avoid_: Vacation mode, snooze
+
+**Reason log**:
+The record of reasons typed on the Block screen, shown in Insights.
+_Avoid_: Journal
