@@ -69,7 +69,7 @@ A Focus Session with no early end; only a deliberately hard emergency exit leave
 _Avoid_: Strict mode, hardcore
 
 **Nudge**:
-A notification sent when use of a Blocklist app looks habitual (long continuous use or many opens in an hour).
+A gentle notification sent when use of a Blocklist app looks habitual (10 minutes of continuous use or 6 opens in an hour by default); it never escalates into a block by itself.
 _Avoid_: Alert, doomscroll warning
 
 **XP**:
@@ -91,3 +91,7 @@ _Avoid_: Vacation mode, snooze
 **Reason log**:
 The record of reasons typed on the Block screen, shown in Insights.
 _Avoid_: Journal
+
+**Stay**:
+One continuous period in a single app; it ends after 60 seconds away.
+_Avoid_: Visit, session
