@@ -95,3 +95,11 @@ _Avoid_: Journal
 **Stay**:
 One continuous period in a single app; it ends after 60 seconds away.
 _Avoid_: Visit, session
+
+**Award**:
+One row in the append-only ledger recording an XP change and a Points change, with its reason and source.
+_Avoid_: Transaction, score entry
+
+**Pause period**:
+A recorded span during which Pause mode is on; paused days neither extend nor break the Streak.
+_Avoid_: Break, holiday
