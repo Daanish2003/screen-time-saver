@@ -18,6 +18,13 @@ declare class BlockerModule extends NativeModule<{}> {
   getBlockEvents(): string[];
   /** Removes the first [count] queued events once they are safely stored. */
   removeBlockEvents(count: number): void;
+  /** Queued Stays as "<startMillis> <endMillis> <package>", oldest first. */
+  getStays(): string[];
+  removeStays(count: number): void;
+  /** Launchable apps as "<package>\t<label>" sorted by label. */
+  getInstalledApps(): string[];
+  /** Foreground millis per package since local midnight (UsageStats); {} without Usage access. */
+  getUsageTodayMs(): Record<string, number>;
   /** Focus Session / Beast Mode remove Continue from the block screen. */
   setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
 }

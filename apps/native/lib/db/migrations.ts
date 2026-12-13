@@ -7,6 +7,32 @@ export const MIGRATIONS: string[] = [
     reason TEXT,
     PRIMARY KEY (at_millis, pkg)
   )`,
+  // Rules (ticket #23). A Block is in at most one Group; rows carry updated_at for later sync-free edits.
+  `CREATE TABLE app_group (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE block (
+    pkg TEXT PRIMARY KEY NOT NULL,
+    label TEXT,
+    group_id TEXT REFERENCES app_group(id) ON DELETE SET NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Usage (ticket #23): raw Stays (pruned after 90 days) rolled into daily per-app totals.
+  `CREATE TABLE stay (
+    start_millis INTEGER NOT NULL,
+    end_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    PRIMARY KEY (start_millis, pkg)
+  );
+  CREATE TABLE daily_usage (
+    day TEXT NOT NULL,
+    pkg TEXT NOT NULL,
+    ms INTEGER NOT NULL,
+    opens INTEGER NOT NULL,
+    PRIMARY KEY (day, pkg)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

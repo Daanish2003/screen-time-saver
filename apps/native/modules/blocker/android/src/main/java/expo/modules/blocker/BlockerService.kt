@@ -1,6 +1,10 @@
 package expo.modules.blocker
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Handler
@@ -33,6 +37,21 @@ class BlockerService : AccessibilityService() {
   }
   private var lastPkg: String? = null
   private var overlay: View? = null
+  private var stayStart = 0L
+
+  // A Stay ends when another app comes forward or the screen turns off.
+  private val screenOff = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      closeStay()
+      lastPkg = null
+    }
+  }
+
+  private fun closeStay() {
+    val p = lastPkg ?: return
+    if (stayStart > 0) BlockerPrefs.recordStay(this, p, stayStart, System.currentTimeMillis())
+    stayStart = 0
+  }
 
   private val handler = Handler(Looper.getMainLooper())
   private val beat = object : Runnable {
@@ -45,12 +64,15 @@ class BlockerService : AccessibilityService() {
   override fun onServiceConnected() {
     super.onServiceConnected()
     BlockingOffNotifier.cancel(this)
+    registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
     handler.removeCallbacks(beat)
     beat.run()
   }
 
   override fun onUnbind(intent: android.content.Intent?): Boolean {
     handler.removeCallbacks(beat)
+    closeStay()
+    runCatching { unregisterReceiver(screenOff) }
     BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
     return super.onUnbind(intent)
   }
@@ -59,7 +81,10 @@ class BlockerService : AccessibilityService() {
     if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
     val pkg = e.packageName?.toString() ?: return
     if (pkg == packageName || pkg == lastPkg) return
+    if (pkg == "com.android.systemui") return
+    closeStay()
     lastPkg = pkg
+    stayStart = System.currentTimeMillis()
     removeOverlay()
     reevaluate(pkg)
   }
@@ -154,6 +179,7 @@ class BlockerService : AccessibilityService() {
     BlockerPrefs.recordEvent(this, event)
     Log.i(TAG, "outcome_recorded ${event.toLine()}")
     removeOverlay()
+    closeStay()
     lastPkg = null
     performGlobalAction(GLOBAL_ACTION_HOME)
   }

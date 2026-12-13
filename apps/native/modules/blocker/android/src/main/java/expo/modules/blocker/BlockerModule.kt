@@ -41,6 +41,14 @@ class BlockerModule : Module() {
     Function("getBlockEvents") { BlockerPrefs.events(context).map { it.toLine() } }
     Function("removeBlockEvents") { count: Int -> BlockerPrefs.removeEvents(context, count) }
 
+    Function("getStays") { BlockerPrefs.stays(context) }
+    Function("removeStays") { count: Int -> BlockerPrefs.removeStays(context, count) }
+
+    // Launchable apps as "<package>\t<label>", own app excluded.
+    Function("getInstalledApps") { UsageReader.installedApps(context) }
+    // Foreground millis per package since local midnight, from UsageStats (needs Usage access).
+    Function("getUsageTodayMs") { UsageReader.todayMs(context) }
+
     // "NORMAL" | "FOCUS" | "BEAST"; Focus/Beast take away Continue on the block screen.
     Function("setMode") { mode: String -> BlockerPrefs.setMode(context, Mode.valueOf(mode)) }
   }
