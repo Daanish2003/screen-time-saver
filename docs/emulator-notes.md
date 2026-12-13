@@ -30,4 +30,27 @@ Observed:
   broadcast` to this receiver is expected to be refused (not observed), so the old adb-based Sunday-report test no longer applies; see T7 in
   the checklist.
 
-Not tested here: reboot, multi-hour idle, force-stop warning, Beast Mode emergency exit, Nudge, Pass expiry.
+Not tested here: reboot, multi-hour idle, force-stop warning, Beast Mode emergency exit, Nudge.
+
+## Review-fix round (EMULATOR ONLY, release x86_64 build, fresh install, emulator-5554)
+
+Note: release builds no longer write the `block_shown` / `outcome_recorded` logcat events (debuggable builds only), so
+these checks were judged from screenshots. Running `uiautomator dump` while a block screen is up can make the overlay
+vanish (UiAutomation temporarily takes over accessibility), so block checks used screenshots only.
+
+- Debug deep link: the release manifest still registers the VIEW intent filter for the `screen-time-saver` scheme
+  (Expo generates it), but the JS ignores the `block` and `mode` params outside `__DEV__` (lib/deep-link.ts), so a
+  link cannot change the Blocklist or mode. Left as is; the `/blocker` screen can be opened by a link but only edits
+  anything when the user types in it.
+- Chrome blocked after the fixes: yes (block screen with reason chips; in a Focus Session no chips).
+- Pass expiry re-block (Pass set to 1 min in Settings): block screen returned about a minute after Continue.
+- Reason chips on Insights after Continue with Bored and Work plus one Go back: "Work 1, Bored 1, Went back instead 1".
+- Pause during a plain Focus Session: refused, red note "Pause is not available during a Focus Session or Beast Mode."
+  and no pause in SharedPreferences. (An earlier run on a stale, differently signed install allowed it; that was the
+  pre-fix build and is why the fresh install matters.)
+- Settings persistence: Pass 1 min, force-stop, relaunch: Settings still show 1 min and the service mirror has
+  `pass_minutes=1`; Chrome still blocked.
+- Rewards on the You tab: created (Movie, 2 Points), edited (Tmp 9 to 8), archived (Tmp gone); with 0 Points the
+  Redeem button is disabled, so redeeming without enough Points is refused. NOT verified on the emulator: a
+  successful redeem (needs Points from a finished 15-minute Focus Session; covered by the rewards SQL tests).
+
