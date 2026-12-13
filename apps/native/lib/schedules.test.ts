@@ -30,12 +30,16 @@ const row = (o: Partial<ScheduleRow>): ScheduleRow => ({
 
 describe("scheduleLines", () => {
   it("expands a Group Schedule to its members in the service's line format", () => {
-    expect(scheduleLines([row({})], blocklist)).toEqual(["s1 1 FOCUS 12345 540 1020 com.a,com.b"]);
+    expect(scheduleLines([row({})], blocklist)).toEqual([
+      '{"v":1,"id":"s1","enabled":true,"mode":"FOCUS","days":[1,2,3,4,5],"start":540,"end":1020,"pkgs":["com.a","com.b"]}',
+    ]);
   });
 
   it("mirrors a single-app Schedule, switched off and as Beast Mode", () => {
     const r = row({ pkg: "com.c", groupId: null, enabled: false, mode: "BEAST", days: [7, 6] });
-    expect(scheduleLines([r], blocklist)).toEqual(["s1 0 BEAST 67 540 1020 com.c"]);
+    expect(scheduleLines([r], blocklist)).toEqual([
+      '{"v":1,"id":"s1","enabled":false,"mode":"BEAST","days":[6,7],"start":540,"end":1020,"pkgs":["com.c"]}',
+    ]);
   });
 
   it("drops a Schedule whose Group has no members", () => {

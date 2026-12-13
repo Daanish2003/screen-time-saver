@@ -1,9 +1,6 @@
-/** A Stay: one continuous span in the foreground in one app, recorded by the service. */
-export interface Stay {
-  pkg: string;
-  startMillis: number;
-  endMillis: number;
-}
+import { stay, type Stay } from "./wire";
+
+export type { Stay } from "./wire";
 
 /** Daily per-app total: foreground milliseconds (minutes = ms / 60000) and opens. */
 export interface DailyUsage {
@@ -13,17 +10,8 @@ export interface DailyUsage {
   opens: number;
 }
 
-/** Parses the native queue line "<startMillis> <endMillis> <package>". */
-export function parseStay(line: string): Stay | null {
-  const parts = line.trim().split(" ");
-  if (parts.length !== 3) return null;
-  const startMillis = Number(parts[0]);
-  const endMillis = Number(parts[1]);
-  if (!Number.isInteger(startMillis) || !Number.isInteger(endMillis) || endMillis <= startMillis) {
-    return null;
-  }
-  return { pkg: parts[2], startMillis, endMillis };
-}
+/** Parses a native Stay line (versioned JSON, or the old "<startMillis> <endMillis> <package>"). */
+export const parseStay = (line: string): Stay | null => stay.parse(line);
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

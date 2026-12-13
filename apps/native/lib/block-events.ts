@@ -1,28 +1,9 @@
-export type BlockOutcome = "WENT_BACK" | "CONTINUED";
+import { event, type BlockEventRow } from "./wire";
 
-export interface BlockEventRow {
-  atMillis: number;
-  pkg: string;
-  outcome: BlockOutcome;
-  reason: string | null;
-}
+export type { BlockEventRow, BlockOutcome } from "./wire";
 
-const OUTCOMES: readonly string[] = ["WENT_BACK", "CONTINUED"];
-
-/** Parses the native queue line "<epochMillis> <package> <OUTCOME> [reason]". */
-export function parseBlockEvent(line: string): BlockEventRow | null {
-  const parts = line.trim().split(" ");
-  if (parts.length < 3) return null;
-  const atMillis = Number(parts[0]);
-  if (!Number.isInteger(atMillis) || !OUTCOMES.includes(parts[2])) return null;
-  const reason = parts.slice(3).join(" ");
-  return {
-    atMillis,
-    pkg: parts[1],
-    outcome: parts[2] as BlockOutcome,
-    reason: reason === "" ? null : reason,
-  };
-}
+/** Parses a native queue line (versioned JSON, or the old "<epochMillis> <package> <OUTCOME> [reason]"). */
+export const parseBlockEvent = (line: string): BlockEventRow | null => event.parse(line);
 
 export interface EventSource {
   getBlockEvents(): string[];
