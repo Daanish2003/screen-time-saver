@@ -53,6 +53,9 @@ Also try opening Chrome from a link in another app and from Recents.
 
 ### T2. Pass expiry
 
+(Release builds do not write the `block_shown` / `outcome_recorded` logcat events, which name the blocked app;
+only debuggable builds do. On a release build judge by what the screen shows.)
+
 Steps: open Chrome, get through the block screen and take a Pass (5 minutes). Use Chrome normally. Note the
 time. After 5 minutes (stay in Chrome, or leave and come back after expiry) look at what happens.
 Expected: Chrome works during the Pass; at expiry the block screen returns. Taking Passes is capped at 3 per
@@ -116,6 +119,12 @@ for 30 seconds, then type the phrase and confirm.
 Expected: the exit button stays disabled until the 30-second hold finishes; the wrong phrase does not exit;
 the right phrase ends the session and the session shows as ended by emergency exit. Then test that swipe-away
 and reboot during Beast Mode keep the session running (it survives).
+
+Known limit, verified on the phone only: the alert "Beast Mode is on but blocking was switched off" is sent from
+`onUnbind` of the Accessibility Service, and Android does not guarantee `onUnbind` is called on a force-stop or
+a process kill. So: start Beast Mode, then force-stop the app from App info (and separately switch the service
+off in Accessibility settings) and record whether the alert appeared. A missing alert on force-stop is a known
+gap, not a regression; the Heartbeat gap is still recorded on Insights when blocking returns.
 
 - [ ] Pass [ ] Fail. Result:
 
