@@ -4,6 +4,10 @@ declare class BlockerModule extends NativeModule<{}> {
   /** Replaces the Blocklist (Android package names). Mirrored to SharedPreferences. */
   setBlocklist(packages: string[]): void;
   getBlocklist(): string[];
+  /** Replaces Limits as "MINUTES|OPENS value perOpenMinutesOr0 pkg,pkg" lines (Group members resolved). */
+  setLimits(lines: string[]): void;
+  /** Streak shown on the block screen (0 until the Streak ticket writes it). */
+  setStreak(n: number): void;
   isServiceEnabled(): boolean;
   openAccessibilitySettings(): void;
   /** Epoch millis of the service's last Heartbeat, or null if it never ran. */

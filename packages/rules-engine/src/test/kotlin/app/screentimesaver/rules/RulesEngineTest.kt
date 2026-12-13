@@ -63,7 +63,7 @@ class RulesEngineTest {
     fun theBlockScreenReturnsWhenThePassEnds() {
         engine.grantPass(chrome, Mode.NORMAL, "Habit")
         clock.now = 1_000L + 5 * min
-        assertEquals(Decision.Block(chrome, canContinue = true), engine.onForegroundApp(chrome, list))
+        assertEquals(Decision.Block(chrome, canContinue = true, passesToday = 1), engine.onForegroundApp(chrome, list))
     }
 
     @Test
@@ -73,7 +73,7 @@ class RulesEngineTest {
             clock.now += 5 * min
         }
         assertNull(engine.grantPass(chrome, Mode.NORMAL, "Work"))
-        assertEquals(Decision.Block(chrome, canContinue = false), engine.onForegroundApp(chrome, list))
+        assertEquals(Decision.Block(chrome, canContinue = false, passesToday = 3), engine.onForegroundApp(chrome, list))
     }
 
     @Test
@@ -100,7 +100,7 @@ class RulesEngineTest {
     @Test
     fun anActivePassDoesNotSurviveIntoAFocusSession() {
         engine.grantPass(chrome, Mode.NORMAL, "Bored")
-        assertEquals(Decision.Block(chrome, canContinue = false), engine.onForegroundApp(chrome, list, Mode.FOCUS))
+        assertEquals(Decision.Block(chrome, canContinue = false, passesToday = 1), engine.onForegroundApp(chrome, list, Mode.FOCUS))
     }
 
     @Test
