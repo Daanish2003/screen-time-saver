@@ -47,6 +47,9 @@ export default function BlockerScreen() {
         <Text>Save Blocklist</Text>
       </Pressable>
       <Text testID="saved">Saved: {Blocker.getBlocklist().join(", ") || "(empty)"}</Text>
+      <Text testID="events">
+        Block outcomes: {Blocker.getBlockEvents().join(" | ") || "(none)"}
+      </Text>
     </View>
   );
 }

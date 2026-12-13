@@ -70,7 +70,9 @@ class BlockerService : AccessibilityService() {
   }
 
   private fun goBack(pkg: String) {
-    BlockerPrefs.recordEvent(this, engine.recordOutcome(pkg, Outcome.WENT_BACK))
+    val event = engine.recordOutcome(pkg, Outcome.WENT_BACK)
+    BlockerPrefs.recordEvent(this, event)
+    Log.i(TAG, "outcome_recorded ${event.toLine()}")
     removeOverlay()
     lastPkg = null
     performGlobalAction(GLOBAL_ACTION_HOME)
