@@ -17,6 +17,8 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "check-types": "turbo run check-types",
+    "test": "turbo run test",
+    "test:kotlin": "cd packages/rules-engine && ./gradlew test",
     "dev:native": "turbo run dev -F native --",
     "env:generate": "varlock codegen --path ./apps/native/",
     "postinstall": "varlock codegen --path ./apps/native/",
