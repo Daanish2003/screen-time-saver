@@ -53,4 +53,3 @@ vanish (UiAutomation temporarily takes over accessibility), so block checks used
 - Rewards on the You tab: created (Movie, 2 Points), edited (Tmp 9 to 8), archived (Tmp gone); with 0 Points the
   Redeem button is disabled, so redeeming without enough Points is refused. NOT verified on the emulator: a
   successful redeem (needs Points from a finished 15-minute Focus Session; covered by the rewards SQL tests).
-
