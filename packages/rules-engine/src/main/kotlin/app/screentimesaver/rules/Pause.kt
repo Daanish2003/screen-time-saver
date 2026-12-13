@@ -2,15 +2,10 @@ package app.screentimesaver.rules
 
 /** A span of Pause mode; [endMillis] is null while it is still on. */
 data class PausePeriod(val startMillis: Long, val endMillis: Long?) {
-    fun toLine(): String = "$startMillis ${endMillis ?: ""}".trim()
+    fun toLine(): String = Wire.pauseRecord.encode(this)
 
     companion object {
-        fun parse(line: String): PausePeriod? {
-            val p = line.trim().split(' ')
-            val start = p.getOrNull(0)?.toLongOrNull() ?: return null
-            val end = p.getOrNull(1)?.let { it.toLongOrNull() ?: return null }
-            return PausePeriod(start, end)
-        }
+        fun parse(line: String): PausePeriod? = Wire.pauseRecord.parse(line)
     }
 }
 

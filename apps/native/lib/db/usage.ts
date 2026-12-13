@@ -1,6 +1,8 @@
 import Blocker from "../../modules/blocker";
-import { dayOf, parseStay, reconcileWithUsageStats, rollStays, type DailyUsage } from "../usage";
-import { getDb } from "./index";
+import { drainQueue } from "../drain";
+import { dayOf, reconcileWithUsageStats, rollStays, type DailyUsage } from "../usage";
+import { stay } from "../wire";
+import { getDb, transaction } from "./index";
 
 const NINETY_DAYS = 90 * 24 * 3600 * 1000;
 
@@ -20,17 +22,20 @@ async function replaceDays(rows: DailyUsage[]) {
 /** Native Stay queue -> stay table -> daily per-app totals. Idempotent if interrupted. */
 export async function rollNativeStays(): Promise<number> {
   const db = await getDb();
-  const lines = Blocker.getStays();
-  const stays = lines.map(parseStay).filter((s) => s !== null);
-  for (const s of stays) {
-    await db.runAsync(
-      "INSERT OR IGNORE INTO stay (start_millis, end_millis, pkg) VALUES (?, ?, ?)",
-      s.startMillis,
-      s.endMillis,
-      s.pkg,
-    );
-  }
-  if (lines.length > 0) Blocker.removeStays(lines.length);
+  const stays = await drainQueue({
+    read: () => Blocker.getStays(),
+    remove: (n) => Blocker.removeStays(n),
+    parse: stay.parse,
+    transaction,
+    insert: async (s) => {
+      await db.runAsync(
+        "INSERT OR IGNORE INTO stay (start_millis, end_millis, pkg) VALUES (?, ?, ?)",
+        s.startMillis,
+        s.endMillis,
+        s.pkg,
+      );
+    },
+  });
   if (stays.length > 0) {
     const days = new Set(rollStays(stays).map((r) => r.day));
     const first = new Date(`${[...days].sort()[0]}T00:00:00`).getTime();

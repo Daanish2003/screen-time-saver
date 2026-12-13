@@ -1,15 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MIGRATIONS } from "./db/migrations";
-import {
-  drainNudges,
-  nudgeAward,
-  parseNudge,
-  NUDGE_BONUS_XP,
-  NUDGE_BONUS_POINTS,
-  type NudgeSink,
-  type NudgeSource,
-} from "./nudges";
+import { nudgeAward, parseNudge, NUDGE_BONUS_XP, NUDGE_BONUS_POINTS } from "./nudges";
 
 describe("parseNudge", () => {
   it("parses a queue line", () => {
@@ -41,36 +33,6 @@ describe("nudgeAward", () => {
       points: NUDGE_BONUS_POINTS,
     });
     expect(nudgeAward({ ...base, bonus: false })).toBeNull();
-  });
-});
-
-describe("drainNudges", () => {
-  it("stores parsed Nudges then removes exactly the lines it read", async () => {
-    const calls: string[] = [];
-    const source: NudgeSource = {
-      getNudges: () => ["1 a OPENS LEFT 1", "junk", "2 b CONTINUOUS IGNORED 0"],
-      removeNudges: (n) => calls.push(`remove ${n}`),
-    };
-    const stored: number[] = [];
-    const sink: NudgeSink = { insert: async (n) => void stored.push(n.atMillis) };
-    expect(await drainNudges(source, sink)).toBe(2);
-    expect(stored).toEqual([1, 2]);
-    expect(calls).toEqual(["remove 3"]);
-  });
-
-  it("keeps the queue when storing fails", async () => {
-    const calls: string[] = [];
-    const source: NudgeSource = {
-      getNudges: () => ["1 a OPENS LEFT 1"],
-      removeNudges: (n) => calls.push(`remove ${n}`),
-    };
-    const sink: NudgeSink = {
-      insert: async () => {
-        throw new Error("disk");
-      },
-    };
-    await expect(drainNudges(source, sink)).rejects.toThrow("disk");
-    expect(calls).toEqual([]);
   });
 });
 

@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  drainSessionRecords,
   FOCUS_PRESET_MINUTES,
   formatRemaining,
   parseSession,
   parseSessionRecord,
   remainingMillis,
   sessionNeedsAlert,
-  type SessionRecordRow,
 } from "./focus";
 
 describe("presets", () => {
@@ -63,39 +61,6 @@ describe("parseSessionRecord", () => {
   it("rejects unknown outcomes and short lines", () => {
     expect(parseSessionRecord("FOCUS 1 2 3 WAT")).toBeNull();
     expect(parseSessionRecord("FOCUS 1 2")).toBeNull();
-  });
-});
-
-describe("drainSessionRecords", () => {
-  it("stores every record then removes them from the native queue", async () => {
-    const lines = ["BEAST 1 100 100 COMPLETED", "junk", "FOCUS 2 100 50 EMERGENCY_EXIT"];
-    const removed: number[] = [];
-    const stored: SessionRecordRow[] = [];
-    const n = await drainSessionRecords(
-      { getSessionRecords: () => lines, removeSessionRecords: (c) => removed.push(c) },
-      { insert: async (r) => void stored.push(r) },
-    );
-    expect(n).toBe(2);
-    expect(stored.map((r) => r.outcome)).toEqual(["COMPLETED", "EMERGENCY_EXIT"]);
-    expect(removed).toEqual([3]);
-  });
-
-  it("keeps the queue when storing fails", async () => {
-    const removed: number[] = [];
-    await expect(
-      drainSessionRecords(
-        {
-          getSessionRecords: () => ["FOCUS 2 100 50 COMPLETED"],
-          removeSessionRecords: (c) => removed.push(c),
-        },
-        {
-          insert: async () => {
-            throw new Error("disk full");
-          },
-        },
-      ),
-    ).rejects.toThrow("disk full");
-    expect(removed).toEqual([]);
   });
 });
 

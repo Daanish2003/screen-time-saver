@@ -27,6 +27,7 @@ import app.screentimesaver.rules.NudgeStore
 import app.screentimesaver.rules.NudgeTrigger
 import app.screentimesaver.rules.Nudges
 import app.screentimesaver.rules.PendingNudge
+import app.screentimesaver.rules.Wire
 
 /** SharedPreferences mirror shared by the Expo module (JS side) and the AccessibilityService. */
 object BlockerPrefs {
@@ -64,17 +65,16 @@ object BlockerPrefs {
   /** Pause mode rules over the SharedPreferences-backed store. */
   fun pause(c: Context): Pause = Pause(systemClock, PrefsPauseStore(c))
 
-  /** The open Pause ("start [until]") and unsent finished periods ("start end"). */
+  /** The open Pause and unsent finished periods, as [Wire] lines. */
   class PrefsPauseStore(private val c: Context) : PauseStore {
     override fun current(): Pair<PausePeriod, Long?>? {
-      val p = (prefs(c).getString("pause", null) ?: return null).trim().split(' ')
-      val start = p.getOrNull(0)?.toLongOrNull() ?: return null
-      return PausePeriod(start, null) to p.getOrNull(1)?.toLongOrNull()
+      val state = Wire.pause.parse(prefs(c).getString("pause", null) ?: return null) ?: return null
+      return PausePeriod(state.startMillis, null) to state.untilMillis
     }
 
     override fun setCurrent(period: PausePeriod?, untilMillis: Long?) {
       prefs(c).edit().apply {
-        if (period == null) remove("pause") else putString("pause", "${period.startMillis} ${untilMillis ?: ""}".trim())
+        if (period == null) remove("pause") else putString("pause", Wire.pause.encode(Wire.PauseState(period.startMillis, untilMillis)))
       }.apply()
     }
 
@@ -242,11 +242,11 @@ object BlockerPrefs {
     prefs(c).edit().putString("events", lines.joinToString("\n")).apply()
   }
 
-  /** Stays ("<startMillis> <endMillis> <package>"), oldest first; the app rolls them into daily totals. */
+  /** Stays as [Wire.stay] lines, oldest first; the app rolls them into daily totals. */
   @Synchronized
   fun recordStay(c: Context, pkg: String, startMillis: Long, endMillis: Long) {
     if (endMillis <= startMillis) return
-    val lines = stays(c) + "$startMillis $endMillis $pkg"
+    val lines = stays(c) + Wire.stay.encode(Wire.Stay(pkg, startMillis, endMillis))
     prefs(c).edit().putString("stays", lines.takeLast(MAX_STAYS).joinToString("\n")).apply()
   }
 

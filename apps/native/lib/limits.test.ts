@@ -19,12 +19,16 @@ const row = (o: Partial<LimitRow>): LimitRow => ({
 
 describe("limitLines", () => {
   it("mirrors an app Limit as one line for the service", () => {
-    expect(limitLines([row({ pkg: "com.c" })], blocklist)).toEqual(["MINUTES 30 0 com.c"]);
+    expect(limitLines([row({ pkg: "com.c" })], blocklist)).toEqual([
+      '{"v":1,"kind":"MINUTES","value":30,"pkgs":["com.c"]}',
+    ]);
   });
 
   it("expands a Group Limit to its members, with minutes per open", () => {
     const l = row({ kind: "opens", value: 5, perOpen: 10, groupId: "g1" });
-    expect(limitLines([l], blocklist)).toEqual(["OPENS 5 10 com.a,com.b"]);
+    expect(limitLines([l], blocklist)).toEqual([
+      '{"v":1,"kind":"OPENS","value":5,"perOpen":10,"pkgs":["com.a","com.b"]}',
+    ]);
   });
 
   it("drops a Group Limit whose Group has no members", () => {

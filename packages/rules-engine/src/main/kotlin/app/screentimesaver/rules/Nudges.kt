@@ -20,20 +20,10 @@ data class NudgeRecord(
     val outcome: NudgeOutcome,
     val bonus: Boolean,
 ) {
-    fun toLine(): String = "$atMillis $pkg $trigger $outcome ${if (bonus) 1 else 0}"
+    fun toLine(): String = Wire.nudge.encode(this)
 
     companion object {
-        fun parse(line: String): NudgeRecord? {
-            val p = line.trim().split(' ')
-            if (p.size != 5) return null
-            return NudgeRecord(
-                p[0].toLongOrNull() ?: return null,
-                p[1],
-                NudgeTrigger.entries.firstOrNull { it.name == p[2] } ?: return null,
-                NudgeOutcome.entries.firstOrNull { it.name == p[3] } ?: return null,
-                when (p[4]) { "1" -> true; "0" -> false; else -> return null },
-            )
-        }
+        fun parse(line: String): NudgeRecord? = Wire.nudge.parse(line)
     }
 }
 

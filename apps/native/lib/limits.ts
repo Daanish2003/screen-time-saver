@@ -1,4 +1,5 @@
 import type { Block } from "./groups";
+import { limit } from "./wire";
 
 export interface LimitRow {
   id: string;
@@ -11,7 +12,7 @@ export interface LimitRow {
   groupId: string | null;
 }
 
-/** Lines mirrored to the service: "KIND value perOpenOr0 pkg,pkg" with Group members resolved. */
+/** Lines mirrored to the service: one versioned JSON line per Limit, Group members resolved. */
 export function limitLines(limits: LimitRow[], blocklist: Block[]): string[] {
   const lines: string[] = [];
   for (const l of limits) {
@@ -19,7 +20,14 @@ export function limitLines(limits: LimitRow[], blocklist: Block[]): string[] {
       ? [l.pkg]
       : blocklist.filter((b) => b.groupId === l.groupId).map((b) => b.pkg);
     if (pkgs.length === 0) continue;
-    lines.push(`${l.kind.toUpperCase()} ${l.value} ${l.perOpen ?? 0} ${pkgs.sort().join(",")}`);
+    lines.push(
+      limit.encode({
+        kind: l.kind === "minutes" ? "MINUTES" : "OPENS",
+        value: l.value,
+        perOpen: l.perOpen,
+        pkgs,
+      }),
+    );
   }
   return lines;
 }

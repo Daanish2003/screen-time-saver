@@ -1,1 +1,15 @@
-export { default } from "./src/BlockerModule";
+export {
+  default,
+  health,
+  queues,
+  rules,
+  schedules,
+  sessions,
+  settings,
+  type HealthApi,
+  type QueuesApi,
+  type RulesApi,
+  type SchedulesApi,
+  type SessionsApi,
+  type SettingsApi,
+} from "./src/BlockerModule";

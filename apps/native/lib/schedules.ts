@@ -1,4 +1,5 @@
 import type { Block } from "./groups";
+import { pause, pauseRecord, schedule, type PausePeriodRow, type PauseState } from "./wire";
 
 export interface ScheduleRow {
   id: string;
@@ -15,7 +16,7 @@ export interface ScheduleRow {
   enabled: boolean;
 }
 
-/** Lines mirrored to the service: "id enabled MODE days start end pkg,pkg" with Group members resolved. */
+/** Lines mirrored to the service: one versioned JSON line per Schedule, Group members resolved. */
 export function scheduleLines(schedules: ScheduleRow[], blocklist: Block[]): string[] {
   const lines: string[] = [];
   for (const s of schedules) {
@@ -23,9 +24,16 @@ export function scheduleLines(schedules: ScheduleRow[], blocklist: Block[]): str
       ? [s.pkg]
       : blocklist.filter((b) => b.groupId === s.groupId).map((b) => b.pkg);
     if (pkgs.length === 0) continue;
-    const days = [...s.days].sort((a, b) => a - b).join("");
     lines.push(
-      `${s.id} ${s.enabled ? 1 : 0} ${s.mode} ${days} ${s.startMin} ${s.endMin} ${pkgs.sort().join(",")}`,
+      schedule.encode({
+        id: s.id,
+        enabled: s.enabled,
+        mode: s.mode,
+        days: s.days,
+        startMin: s.startMin,
+        endMin: s.endMin,
+        pkgs,
+      }),
     );
   }
   return lines;
@@ -64,33 +72,12 @@ export function describeSchedule(s: ScheduleRow): string {
   return `${describeDays(s.days)}, ${range}${overnight}`;
 }
 
-export interface PauseState {
-  startMillis: number;
-  untilMillis: number | null;
-}
+export type { PausePeriodRow, PauseState } from "./wire";
 
-/** "<start> [until]" from the service while Pause mode is on. */
+/** The service's open Pause (versioned JSON, or the old "<start> [until]"). */
 export function parsePause(line: string | null): PauseState | null {
-  if (!line) return null;
-  const [start, until] = line.trim().split(" ");
-  const startMillis = Number(start);
-  if (!Number.isFinite(startMillis) || start === "") return null;
-  const untilMillis = until ? Number(until) : null;
-  return { startMillis, untilMillis: Number.isFinite(untilMillis) ? untilMillis : null };
+  return line ? pause.parse(line) : null;
 }
 
-export interface PausePeriodRow {
-  startMillis: number;
-  endMillis: number;
-}
-
-/** "<start> <end>" for a finished Pause period. */
-export function parsePauseRecord(line: string): PausePeriodRow | null {
-  const p = line.trim().split(" ");
-  if (p.length !== 2) return null;
-  const startMillis = Number(p[0]);
-  const endMillis = Number(p[1]);
-  return Number.isFinite(startMillis) && Number.isFinite(endMillis)
-    ? { startMillis, endMillis }
-    : null;
-}
+/** A finished Pause period (versioned JSON, or the old "<start> <end>"). */
+export const parsePauseRecord = (line: string): PausePeriodRow | null => pauseRecord.parse(line);

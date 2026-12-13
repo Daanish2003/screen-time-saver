@@ -10,20 +10,19 @@ import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
 function setup() {
   const raw = new DatabaseSync(":memory:");
   for (const m of MIGRATIONS) raw.exec(m);
-  const db: NudgeDb = {
-    run: async (sql, ...p) => void raw.prepare(sql).run(...p),
-    transaction: async (fn) => {
-      raw.exec("BEGIN");
-      try {
-        await fn();
-        raw.exec("COMMIT");
-      } catch (e) {
-        raw.exec("ROLLBACK");
-        throw e;
-      }
-    },
+  const db: NudgeDb = { run: async (sql, ...p) => void raw.prepare(sql).run(...p) };
+  /** The drain transaction the Nudge insert runs inside. */
+  const inTransaction = async (fn: () => Promise<void>) => {
+    raw.exec("BEGIN");
+    try {
+      await fn();
+      raw.exec("COMMIT");
+    } catch (e) {
+      raw.exec("ROLLBACK");
+      throw e;
+    }
   };
-  return { raw, db };
+  return { raw, db, inTransaction };
 }
 
 const nudge: NudgeRow = {
@@ -44,10 +43,12 @@ describe("insertNudgeWithAward", () => {
     expect(awards).toEqual([{ xp: 2, points: 1, reason: "NUDGE_RESPONSE" }]);
   });
 
-  it("rolls the Nudge row back when the Award insert fails", async () => {
-    const { raw, db } = setup();
+  it("rolls the Nudge row back with the drain transaction when the Award insert fails", async () => {
+    const { raw, db, inTransaction } = setup();
     raw.exec("DROP TABLE award");
-    await expect(insertNudgeWithAward(db, nudge, () => "a1")).rejects.toThrow();
+    await expect(
+      inTransaction(() => insertNudgeWithAward(db, nudge, () => "a1")),
+    ).rejects.toThrow();
     expect(raw.prepare("SELECT COUNT(*) AS n FROM nudge").get()).toEqual({ n: 0 });
   });
 

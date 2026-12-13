@@ -7,20 +7,11 @@ enum class LimitKind { MINUTES, OPENS }
  * optionally [minutesPerOpen] minutes each) over [packages]: one app, or every member of a Group.
  */
 data class Limit(val kind: LimitKind, val value: Int, val minutesPerOpen: Int?, val packages: Set<String>) {
-    /** Mirror line: "KIND value perOpenOr0 pkg,pkg". */
-    fun toLine(): String = "$kind $value ${minutesPerOpen ?: 0} ${packages.sorted().joinToString(",")}"
+    /** Mirror line (versioned JSON, see [Wire]). */
+    fun toLine(): String = Wire.limit.encode(this)
 
     companion object {
-        fun parse(line: String): Limit? {
-            val p = line.trim().split(' ')
-            if (p.size != 4) return null
-            val kind = LimitKind.entries.firstOrNull { it.name == p[0] } ?: return null
-            val value = p[1].toIntOrNull()?.takeIf { it > 0 } ?: return null
-            val perOpen = p[2].toIntOrNull()?.takeIf { it > 0 }
-            val pkgs = p[3].split(',').filter { it.isNotBlank() }.toSet()
-            if (pkgs.isEmpty()) return null
-            return Limit(kind, value, if (kind == LimitKind.OPENS) perOpen else null, pkgs)
-        }
+        fun parse(line: String): Limit? = Wire.limit.parse(line)
     }
 }
 

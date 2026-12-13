@@ -53,3 +53,24 @@ vanish (UiAutomation temporarily takes over accessibility), so block checks used
 - Rewards on the You tab: created (Movie, 2 Points), edited (Tmp 9 to 8), archived (Tmp gone); with 0 Points the
   Redeem button is disabled, so redeeming without enough Points is refused. NOT verified on the emulator: a
   successful redeem (needs Points from a finished 15-minute Focus Session; covered by the rewards SQL tests).
+
+## refactor/followups round (EMULATOR ONLY: AVD stsaver, x86_64 release build, not the physical phone)
+
+- First launch race: Chrome force-stopped, added to the Blocklist, then launched immediately: block screen shown on
+  the very first launch. Pass.
+- Continue (reason "Look something up") allowed Chrome under a Pass. Pass expiry with Chrome left in front and no
+  interaction (Pass 2 min, repeated twice; once 4 min): block screen returned in place. Pass.
+- Observation, not explained: twice, when I opened this app and then Chrome again while a Pass was running, the
+  Pass expiry did not re-block the Chrome already in front (it blocked on the next app switch). The expiry logic is
+  unchanged from the base, so this is not attributed to the refactor; worth a look on the phone.
+- Limit (1 min a day): "Limit reached, N min over your 1 min limit". Pass.
+- Schedule (Focus Session, weekdays, window covering now, For Chrome): "Scheduled block" shown. Pause (not in a
+  Focus Session): Chrome allowed while paused, blocked again after Resume. Pass. Pause during a Focus Session:
+  refused. Pass.
+- Focus Session 15 min: Chrome blocked with no chips; session record drained through the JSON wire into SQLite
+  (XP 32, 14 Points, Daily Quest 1/1, badge First Focus). Pass.
+- Nudge after 1 min of continuous use: notification "Take a breather?" posted. Pass. ("Block for 30 min" action
+  not exercised.)
+- Insights: Chrome by app, "Why you opened blocked apps" reasons listed. Pass.
+- Rewards: created Movie (5 Points), Redeem dropped Points 14 to 9, "Redeemed Movie for 5 Points". Pass.
+- Settings persistence: Pass 4 min, Countdown 7 s, Nudge 1 min kept after force-stop and relaunch. Pass.
