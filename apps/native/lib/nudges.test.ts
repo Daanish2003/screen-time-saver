@@ -74,8 +74,8 @@ describe("drainNudges", () => {
 });
 
 describe("nudge migration", () => {
-  it("is the last migration and creates the nudge table keyed by shown time and app", () => {
-    const sql = MIGRATIONS[MIGRATIONS.length - 1];
+  it("creates the nudge table keyed by shown time and app", () => {
+    const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE nudge"))!;
     expect(sql).toContain("CREATE TABLE nudge");
     expect(sql).toContain("PRIMARY KEY (at_millis, pkg)");
   });

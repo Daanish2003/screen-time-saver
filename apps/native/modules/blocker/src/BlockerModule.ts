@@ -61,6 +61,8 @@ declare class BlockerModule extends NativeModule<{}> {
   removePauseRecords(count: number): void;
   /** Mirrors the Nudge toggle and thresholds (defaults: on, 10 minutes continuous, 6 opens in an hour). */
   setNudgeSettings(enabled: boolean, continuousMinutes: number, opensPerHour: number): void;
+  /** Pass length (min), daily cap per app and block-screen countdown (s). Clamped natively; defaults 5 / 3 / 10. */
+  setPassSettings(passMinutes: number, dailyCap: number, countdownSeconds: number): void;
   /** Ended Nudges as "<shownAtMillis> <package> <CONTINUOUS|OPENS> <ACCEPTED|DISMISSED|LEFT|IGNORED> <bonus 0|1>", oldest first. */
   getNudges(): string[];
   removeNudges(count: number): void;

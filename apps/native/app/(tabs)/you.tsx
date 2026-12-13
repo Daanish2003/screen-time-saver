@@ -8,14 +8,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { QuestList } from "@/components/progress-cards";
 import { RewardsCard } from "@/components/rewards-card";
 import { refreshProgress, unlockedBadgeIds } from "@/lib/db/progress";
-import { runHealthCheck } from "@/lib/health-runtime";
 import { BADGES, type ProgressResult } from "@/lib/progress";
-
-import Blocker from "../../modules/blocker";
 
 export default function You() {
   const router = useRouter();
-  const [status, setStatus] = useState({ off: false, beat: null as number | null });
   const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [badges, setBadges] = useState<string[]>([]);
   const refresh = useCallback(() => {
@@ -27,12 +23,10 @@ export default function You() {
       .catch(() => {});
   }, []);
   useFocusEffect(refresh);
-  useFocusEffect(
-    useCallback(() => {
-      setStatus({ off: runHealthCheck().blockingOff, beat: Blocker.getHeartbeat() });
-    }, []),
-  );
-  const link = (label: string, href: "/reason-log" | "/onboarding" | "/schedules") => (
+  const link = (
+    label: string,
+    href: "/reason-log" | "/onboarding" | "/schedules" | "/settings",
+  ) => (
     <Pressable
       key={href}
       testID={`link-${href.slice(1)}`}
@@ -50,11 +44,7 @@ export default function You() {
         <ThemeToggle />
       </View>
       <Card variant="secondary" className="p-4 mb-4">
-        <Card.Title>Blocking status</Card.Title>
-        <Text className="text-foreground">{status.off ? "Off" : "On"}</Text>
-        <Text className="text-muted">
-          Last heartbeat: {status.beat ? new Date(status.beat).toLocaleTimeString() : "never"}
-        </Text>
+        {link("Settings, blocking status and Heartbeat", "/settings")}
       </Card>
       {progress ? (
         <>

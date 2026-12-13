@@ -99,7 +99,14 @@ class RulesEngine(
     private val passes: PassStore = InMemoryPassStore(),
     private val counters: CounterStore = InMemoryCounterStore(),
     private val streak: StreakSource = StreakSource { 0 },
+    /** Read on every call so Settings changes apply to the next Block; always clamped. */
+    private val settings: () -> PassSettings = { PassSettings() },
 ) {
+    /** The Pass length, daily cap and countdown currently in force. */
+    fun currentSettings(): PassSettings = settings().sanitized()
+
+    private fun passMillis(): Long = currentSettings().passMinutes * MIN
+
     /**
      * [openStartMillis] is when the current open of [pkg] began (for minutes-per-open and the
      * live part of today's minutes); null when [pkg] is not in front right now.
@@ -211,20 +218,20 @@ class RulesEngine(
     }
 
     fun canContinue(pkg: String, mode: Mode): Boolean =
-        mode == Mode.NORMAL && passesToday(pkg) < MAX_PASSES_PER_DAY
+        mode == Mode.NORMAL && passesToday(pkg) < currentSettings().dailyCap
 
     /** Grants a Pass, or null when Continue is not allowed (Focus/Beast, cap reached, unknown reason chip). */
     fun grantPass(pkg: String, mode: Mode, reason: String): Pass? {
         if (reason !in REASON_CHIPS || !canContinue(pkg, mode)) return null
         val now = clock.nowMillis()
         passes.add(pkg, now)
-        return Pass(pkg, now + PASS_MILLIS)
+        return Pass(pkg, now + passMillis())
     }
 
     /** When the active Pass for [pkg] ends, or null if none is active. */
     fun passExpiresAt(pkg: String): Long? {
         val now = clock.nowMillis()
-        return passes.grants(pkg).map { it + PASS_MILLIS }.filter { it > now }.maxOrNull()
+        return passes.grants(pkg).map { it + passMillis() }.filter { it > now }.maxOrNull()
     }
 
     fun recordOutcome(pkg: String, outcome: Outcome, reason: String? = null): BlockEvent =
@@ -237,7 +244,5 @@ class RulesEngine(
 
     companion object {
         private const val MIN = 60_000L
-        const val PASS_MILLIS = 5 * 60_000L
-        const val MAX_PASSES_PER_DAY = 3
     }
 }
