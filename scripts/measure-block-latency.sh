@@ -6,7 +6,8 @@
 #   shown  = STSaverBlocker "block_shown" (logged right after the overlay window is added)
 # Latency = shown - start, per run, then min / median / max.
 #
-# Prerequisites: the release/debug APK is installed (com.anonymous.screentimesaver) and the
+# Prerequisites: a DEBUG APK is installed (the Blocklist deep link is ignored in release builds; on a
+# release build set the Blocklist in the app and the link step is a no-op) (com.anonymous.screentimesaver) and the
 # "Screen Time Saver" accessibility service is switched on (see --enable-service).
 #
 # Usage: scripts/measure-block-latency.sh [-s SERIAL] [-n RUNS] [-p PACKAGE] [--enable-service] [--disable-service]

@@ -1,9 +1,10 @@
 // Minimal Blocklist control. Deep link: screen-time-saver://blocker?block=pkg1,pkg2 sets the Blocklist
-// (used by scripts/measure-block-latency.sh).
+// (used by scripts/measure-block-latency.sh). Debug builds only: release ignores it (lib/deep-link.ts).
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { acceptDeepLinkParams } from "../lib/deep-link";
 import Blocker from "../modules/blocker";
 
 const parse = (s: string) =>
@@ -13,7 +14,8 @@ const parse = (s: string) =>
     .filter(Boolean);
 
 export default function BlockerScreen() {
-  const { block, mode } = useLocalSearchParams<{ block?: string; mode?: string }>();
+  const params = useLocalSearchParams<{ block?: string; mode?: string }>();
+  const { block, mode } = acceptDeepLinkParams(params, __DEV__);
   const [text, setText] = useState(() => Blocker.getBlocklist().join(","));
   const [enabled, setEnabled] = useState(() => Blocker.isServiceEnabled());
 
