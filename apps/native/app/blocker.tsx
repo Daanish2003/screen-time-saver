@@ -1,0 +1,55 @@
+// Minimal Blocklist control. Deep link: screen-time-saver://blocker?block=pkg1,pkg2 sets the Blocklist
+// (used by scripts/measure-block-latency.sh).
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+
+import Blocker from "../modules/blocker";
+
+const parse = (s: string) =>
+  s
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+export default function BlockerScreen() {
+  const { block } = useLocalSearchParams<{ block?: string }>();
+  const [text, setText] = useState(() => Blocker.getBlocklist().join(","));
+  const [enabled, setEnabled] = useState(() => Blocker.isServiceEnabled());
+
+  useEffect(() => {
+    if (block === undefined) return;
+    setText(block);
+    Blocker.setBlocklist(parse(block));
+  }, [block]);
+
+  useEffect(() => {
+    const id = setInterval(() => setEnabled(Blocker.isServiceEnabled()), 1500);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <View style={{ flex: 1, padding: 16, paddingTop: 56, gap: 12 }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <Text style={{ fontSize: 20, fontWeight: "700" }}>Blocklist</Text>
+      <Text testID="service-status">Blocking service: {enabled ? "on" : "off"}</Text>
+      <Pressable onPress={() => Blocker.openAccessibilitySettings()}>
+        <Text>Open Accessibility settings</Text>
+      </Pressable>
+      <Text>Package names, comma separated</Text>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        autoCapitalize="none"
+        style={{ borderWidth: 1, borderRadius: 8, padding: 10 }}
+      />
+      <Pressable onPress={() => Blocker.setBlocklist(parse(text))}>
+        <Text>Save Blocklist</Text>
+      </Pressable>
+      <Text testID="saved">Saved: {Blocker.getBlocklist().join(", ") || "(empty)"}</Text>
+      <Text testID="events">
+        Block outcomes: {Blocker.getBlockEvents().join(" | ") || "(none)"}
+      </Text>
+    </View>
+  );
+}
