@@ -4,7 +4,7 @@ A personal, local-first, Android-only screen-time app. Everything lives on the p
 
 ## Stack
 
-Expo (React Native, custom dev build), uniwind, heroui-native, Turborepo, Bun, Biome. The blocking module is a local Expo module written in Kotlin.
+Expo (React Native, custom dev build), uniwind, heroui-native, Turborepo, Bun, Oxlint, Oxfmt. The blocking module is a local Expo module written in Kotlin.
 
 ## Develop
 
@@ -12,7 +12,7 @@ Expo (React Native, custom dev build), uniwind, heroui-native, Turborepo, Bun, B
 bun install
 bun run dev:native      # Metro dev server
 bun run check-types
-bun run check           # Biome
+bun run check           # Oxlint + Oxfmt (check only; `bun run format` writes)
 ```
 
 `apps/native` is the app; `packages/config` holds shared TypeScript config.

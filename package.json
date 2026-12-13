@@ -20,15 +20,18 @@
     "dev:native": "turbo run dev -F native --",
     "env:generate": "varlock codegen --path ./apps/native/",
     "postinstall": "varlock codegen --path ./apps/native/",
-    "check": "biome check --write ."
+    "check": "oxlint && oxfmt --check .",
+    "lint": "oxlint",
+    "format": "oxfmt ."
   },
   "dependencies": {
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
     "@screen-time-saver/config": "workspace:*",
     "@types/bun": "catalog:",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "turbo": "^2.11.14",
     "typescript": "^6.0.3",
     "varlock": "catalog:"

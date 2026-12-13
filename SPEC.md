@@ -10,7 +10,7 @@ A personal, Android-only clone of the BePresent screen-time app, for one user. L
 
 ## 2. Architecture
 
-- **Monorepo:** Better-T-Stack scaffold (Turborepo, Bun, linter), trimmed to local-first. `apps/native` (Expo, `native-uniwind`, heroui-native) and `packages/config`. No server, API, auth or Postgres.
+- **Monorepo:** Better-T-Stack scaffold (Turborepo, Bun, Oxlint, Oxfmt), trimmed to local-first. `apps/native` (Expo, `native-uniwind`, heroui-native) and `packages/config`. No server, API, auth or Postgres.
 - **Native blocking module:** a local Expo module (Kotlin, Android only) in `apps/native/modules/blocker`. A custom dev build is required; Expo Go does not work.
 - **Source of truth:** on-device SQLite. The app works fully offline; there is no server and no account. Android's own app backup may cover data loss for free (unverified for a sideloaded app); an export button can be added later if wanted.
 - **App to service bridge:** the app owns SQLite and mirrors rules (Blocklist, Limits, Schedules, thresholds, Streak and Points for the block screen) into SharedPreferences for the Accessibility Service. The service appends Block events and Stays to a small native queue; the app drains it on open and reconciles usage with UsageStats.
@@ -59,7 +59,7 @@ The scaffold's Hono server, API layer, Better-Auth and server database were remo
 - **Dev:** JDK 17 and the Android SDK; local Gradle builds; USB `adb` with `adb reverse`.
 - **Release:** a locally built, signed APK sideloaded by hand; keystore out of git.
 - **Secrets:** there are none today; keep any future ones in gitignored `.env` files with a committed `.env.schema` of names only. The repo is public.
-- **Tests:** Vitest for TypeScript rules; JUnit on the JVM for the Kotlin rules engine; injected clocks; a manual adb device checklist plus script before each release (blocks Chrome, Pass expiry, swipe-away, reboot, idle); CI (GitHub Actions) runs type-check, lint, Vitest, JVM tests and a debug Android build.
+- **Tests:** Vitest for TypeScript rules; JUnit on the JVM for the Kotlin rules engine; injected clocks; a manual adb device checklist plus script before each release (blocks Chrome, Pass expiry, swipe-away, reboot, idle); CI (GitHub Actions) runs type-check, Oxlint, Oxfmt check, Vitest, JVM tests and a debug Android build.
 
 ## 9. Risks and open points
 
