@@ -20,8 +20,10 @@ export interface Award {
   reason: string;
   /** What the Award is for; (reason, sourceId) is unique so evaluation is idempotent. */
   sourceId: string;
+  /** Set on a Reward redemption: the Reward spent on. */
+  rewardId?: string | null;
 }
-export type NewAward = Omit<Award, "id" | "atMillis">;
+export type NewAward = Omit<Award, "id" | "atMillis" | "rewardId">;
 
 /** A Limit with Group members already resolved to packages. */
 export interface LimitTarget {

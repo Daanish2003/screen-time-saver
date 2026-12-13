@@ -25,6 +25,15 @@ describe("award ledger migration", () => {
   });
 });
 
+describe("rewards migration", () => {
+  const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE reward"))!;
+  it("adds reward_id to the ledger without touching the append-only triggers", () => {
+    expect(sql).toContain("ALTER TABLE award ADD COLUMN reward_id");
+    expect(sql).not.toMatch(/DROP TRIGGER/);
+    expect(sql).not.toMatch(/DROP TABLE award/);
+  });
+});
+
 describe("migrate", () => {
   it("applies every migration to a fresh database and records the version", async () => {
     const f = fakeDb();
