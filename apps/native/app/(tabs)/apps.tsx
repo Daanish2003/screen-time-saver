@@ -36,7 +36,9 @@ export default function Apps() {
   const [lPerOpen, setLPerOpen] = useState("");
   const [lQuery, setLQuery] = useState("");
   const [lError, setLError] = useState<string | null>(null);
-  const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(null);
+  const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     const r = await loadRules();
@@ -57,7 +59,10 @@ export default function Apps() {
     }, [refresh]),
   );
 
-  const labels = useMemo(() => Object.fromEntries(installed.map((a) => [a.pkg, a.label])), [installed]);
+  const labels = useMemo(
+    () => Object.fromEntries(installed.map((a) => [a.pkg, a.label])),
+    [installed],
+  );
   const nameOf = (b: BlockRow) => b.label ?? labels[b.pkg] ?? b.pkg;
   const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
   const shown = installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()));
@@ -162,7 +167,6 @@ export default function Apps() {
           blocklist.map(row)
         )}
       </Card>
-
 
       <Card variant="secondary" className="p-4 gap-2 mb-4">
         <View className="flex-row items-center justify-between">
@@ -313,7 +317,10 @@ export default function Apps() {
             <Text className="text-muted">Start from a preset</Text>
             <View className="flex-row flex-wrap gap-2">
               {GROUP_PRESETS.map((p) => {
-                const members = presetMembers(p, installed.map((a) => a.pkg));
+                const members = presetMembers(
+                  p,
+                  installed.map((a) => a.pkg),
+                );
                 return (
                   <Pressable
                     key={p.name}
@@ -323,7 +330,10 @@ export default function Apps() {
                       await addPresetGroup(p.name, members, labels);
                       await refresh();
                     }}
-                    style={{ opacity: members.length === 0 || groups.some((g) => g.name === p.name) ? 0.4 : 1 }}
+                    style={{
+                      opacity:
+                        members.length === 0 || groups.some((g) => g.name === p.name) ? 0.4 : 1,
+                    }}
                   >
                     <Chip variant="secondary">
                       <Chip.Label>
