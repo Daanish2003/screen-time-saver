@@ -27,14 +27,19 @@ export function RewardsCard({ points, onSpent }: { points: number; onSpent: () =
     setMessage("");
   };
   const save = async () => {
-    const err = await saveReward(name, Number(cost), editing === "new" ? undefined : editing!);
+    const err = await saveReward(
+      name,
+      Number(cost),
+      editing === "new" ? undefined : editing!,
+    ).catch((e: unknown) => `Could not save: ${String(e)}`);
     if (err) return setMessage(err);
     setEditing(null);
     setMessage("");
     reload();
   };
   const spend = async (r: Reward) => {
-    const res = await redeem(r.id);
+    const res = await redeem(r.id).catch(() => null);
+    if (!res) return setMessage("Could not redeem");
     setMessage(res.ok ? `Redeemed ${r.name} for ${r.cost} Points` : "Not enough Points");
     if (res.ok) onSpent();
   };

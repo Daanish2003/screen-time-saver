@@ -26,7 +26,7 @@ describe("award ledger migration", () => {
 });
 
 describe("rewards migration", () => {
-  const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE reward"))!;
+  const sql = MIGRATIONS.find((m) => m.includes("ALTER TABLE award ADD COLUMN reward_id"))!;
   it("adds reward_id to the ledger without touching the append-only triggers", () => {
     expect(sql).toContain("ALTER TABLE award ADD COLUMN reward_id");
     expect(sql).not.toMatch(/DROP TRIGGER/);

@@ -77,14 +77,14 @@ export const MIGRATIONS: string[] = [
   // Rewards (ticket #28): editable/archivable Rewards, and a nullable reward_id on the ledger so a
   // redemption (negative Points) points at its Reward. ALTER ADD COLUMN leaves the append-only
   // triggers intact.
-  `CREATE TABLE reward (
+  `CREATE TABLE IF NOT EXISTS reward (
     id TEXT PRIMARY KEY NOT NULL,
     name TEXT NOT NULL,
     cost INTEGER NOT NULL CHECK (cost > 0),
     archived INTEGER NOT NULL DEFAULT 0,
     created_at INTEGER NOT NULL
-  );
-  ALTER TABLE award ADD COLUMN reward_id TEXT REFERENCES reward(id)`,
+  )`,
+  `ALTER TABLE award ADD COLUMN reward_id TEXT`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
