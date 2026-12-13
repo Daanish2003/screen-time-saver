@@ -2,6 +2,8 @@ package expo.modules.blocker
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
 import android.graphics.PixelFormat
 import android.util.Log
 import android.view.Gravity
@@ -26,6 +28,27 @@ class BlockerService : AccessibilityService() {
   })
   private var lastPkg: String? = null
   private var overlay: View? = null
+
+  private val handler = Handler(Looper.getMainLooper())
+  private val beat = object : Runnable {
+    override fun run() {
+      BlockerPrefs.writeHeartbeat(this@BlockerService)
+      handler.postDelayed(this, HEARTBEAT_MS)
+    }
+  }
+
+  override fun onServiceConnected() {
+    super.onServiceConnected()
+    BlockingOffNotifier.cancel(this)
+    handler.removeCallbacks(beat)
+    beat.run()
+  }
+
+  override fun onUnbind(intent: android.content.Intent?): Boolean {
+    handler.removeCallbacks(beat)
+    BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
+    return super.onUnbind(intent)
+  }
 
   override fun onAccessibilityEvent(e: AccessibilityEvent) {
     if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -88,10 +111,12 @@ class BlockerService : AccessibilityService() {
 
   override fun onDestroy() {
     removeOverlay()
+    handler.removeCallbacks(beat)
     super.onDestroy()
   }
 
   private companion object {
     const val TAG = "STSaverBlocker"
+    const val HEARTBEAT_MS = 30_000L
   }
 }
