@@ -16,12 +16,13 @@ const parse = (s: string) =>
 export default function BlockerScreen() {
   const params = useLocalSearchParams<{ block?: string; mode?: string }>();
   const { block, mode } = acceptDeepLinkParams(params, __DEV__);
-  const [text, setText] = useState(() => Blocker.getBlocklist().join(","));
+  const [edited, setText] = useState<string | null>(null);
+  const [stored] = useState(() => Blocker.getBlocklist().join(","));
+  const text = edited ?? block ?? stored;
   const [enabled, setEnabled] = useState(() => Blocker.isServiceEnabled());
 
   useEffect(() => {
     if (block === undefined) return;
-    setText(block);
     Blocker.setBlocklist(parse(block));
   }, [block]);
 

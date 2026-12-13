@@ -74,7 +74,14 @@ describe("spending", () => {
     expect(levelForXp(t.xp)).toEqual(levelForXp(400));
   });
   it("evaluateProgress reports reduced Points and the same Level after a redemption", () => {
-    const spend: Award = { ...earned, id: "s", xp: 0, points: -50, reason: "REWARD", sourceId: "s" };
+    const spend: Award = {
+      ...earned,
+      id: "s",
+      xp: 0,
+      points: -50,
+      reason: "REWARD",
+      sourceId: "s",
+    };
     const base = {
       now: Date.UTC(2026, 2, 12, 12),
       firstDay: "2026-03-12",

@@ -22,7 +22,9 @@ const insertAward = (db: DatabaseSync, id: string, xp: number, points: number, r
 describe("Reward schema on real SQLite", () => {
   it("stores a negative-Points Award that points at its Reward", () => {
     const db = freshDb();
-    db.prepare("INSERT INTO reward (id, name, cost, created_at) VALUES ('r1', 'Movie', 50, 1)").run();
+    db.prepare(
+      "INSERT INTO reward (id, name, cost, created_at) VALUES ('r1', 'Movie', 50, 1)",
+    ).run();
     insertAward(db, "a1", 100, 80);
     insertAward(db, "a2", 0, -50, "r1");
     const row = db.prepare("SELECT points, xp, reward_id FROM award WHERE id = 'a2'").get();
@@ -33,7 +35,9 @@ describe("Reward schema on real SQLite", () => {
 
   it("keeps the ledger append-only after adding reward_id", () => {
     const db = freshDb();
-    db.prepare("INSERT INTO reward (id, name, cost, created_at) VALUES ('r1', 'Movie', 50, 1)").run();
+    db.prepare(
+      "INSERT INTO reward (id, name, cost, created_at) VALUES ('r1', 'Movie', 50, 1)",
+    ).run();
     insertAward(db, "a2", 0, -50, "r1");
     expect(() => db.exec("UPDATE award SET points = 0")).toThrow(/append-only/);
     expect(() => db.exec("DELETE FROM award")).toThrow(/append-only/);
@@ -41,7 +45,9 @@ describe("Reward schema on real SQLite", () => {
 
   it("lets Rewards be edited and archived, and refuses a non-positive cost", () => {
     const db = freshDb();
-    db.prepare("INSERT INTO reward (id, name, cost, created_at) VALUES ('r1', 'Movie', 50, 1)").run();
+    db.prepare(
+      "INSERT INTO reward (id, name, cost, created_at) VALUES ('r1', 'Movie', 50, 1)",
+    ).run();
     db.exec("UPDATE reward SET name = 'Film', cost = 60, archived = 1 WHERE id = 'r1'");
     expect(db.prepare("SELECT name, cost, archived FROM reward").get()).toEqual({
       name: "Film",
