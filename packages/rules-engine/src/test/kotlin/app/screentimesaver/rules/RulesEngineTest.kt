@@ -3,6 +3,7 @@ package app.screentimesaver.rules
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FakeClock(var now: Long) : Clock {
     override fun nowMillis(): Long = now
@@ -131,5 +132,25 @@ class RulesEngineTest {
         assertEquals(1_000L + 5 * min, engine.passExpiresAt(chrome))
         clock.now += 6 * min
         assertNull(engine.passExpiresAt(chrome))
+    }
+
+    @Test
+    fun theAppIsBlockedAgainAtThePassExpiryTheServiceTimerFiresAt() {
+        val bl = Blocklist.of(listOf(chrome))
+        engine.grantPass(chrome, Mode.NORMAL, "Bored")
+        val expiry = engine.passExpiresAt(chrome)!!
+        assertEquals(Decision.Allow, engine.onForegroundApp(chrome, bl))
+        clock.now = expiry - 1
+        assertEquals(Decision.Allow, engine.onForegroundApp(chrome, bl))
+        clock.now = expiry
+        assertTrue(engine.onForegroundApp(chrome, bl) is Decision.Block)
+    }
+
+    @Test
+    fun nextMidnightIsTheStartOfTheFollowingLocalDay() {
+        val day = 86_400_000L
+        assertEquals(day, clock.nextMidnight(1_000L))
+        assertEquals(2 * day, clock.nextMidnight(day)) // exactly midnight rolls to the next one
+        assertEquals(2 * day, clock.nextMidnight(2 * day - 1))
     }
 }

@@ -9,7 +9,7 @@ import app.screentimesaver.rules.Blocklist
 import app.screentimesaver.rules.CounterStore
 import app.screentimesaver.rules.Counts
 import app.screentimesaver.rules.Limit
-import app.screentimesaver.rules.Clock
+import app.screentimesaver.rules.Gaps
 import app.screentimesaver.rules.FocusSession
 import app.screentimesaver.rules.FocusSessions
 import app.screentimesaver.rules.SessionRecord
@@ -59,7 +59,7 @@ object BlockerPrefs {
   fun loadSchedules(c: Context): List<Schedule> =
     (prefs(c).getString("schedules", "") ?: "").lines().mapNotNull { Schedule.parse(it) }
 
-  private val systemClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
+  private val systemClock = SystemClock
 
   /** Pause mode rules over the SharedPreferences-backed store. */
   fun pause(c: Context): Pause = Pause(systemClock, PrefsPauseStore(c))
@@ -265,7 +265,7 @@ object BlockerPrefs {
 
   /** Focus Session / Beast Mode rules over the SharedPreferences-backed store. */
   fun sessions(c: Context): FocusSessions =
-    FocusSessions(object : Clock { override fun nowMillis() = System.currentTimeMillis() }, PrefsSessionStore(c))
+    FocusSessions(SystemClock, PrefsSessionStore(c))
 
   /** The current session and unsent outcomes, kept in the same SharedPreferences. */
   class PrefsSessionStore(private val c: Context) : SessionStore {
@@ -316,6 +316,18 @@ object BlockerPrefs {
 
   /** Epoch millis of the service's last Heartbeat, or null if it never ran. */
   fun lastHeartbeat(c: Context): Long? = prefs(c).getLong("heartbeat", -1L).takeIf { it >= 0 }
+
+  /**
+   * Records an Unprotected gap when the Heartbeat is stale as the service comes back (or at boot), so an
+   * outage the app never saw is still listed. Same key and JSON as the app's GapStore (lib/health-runtime.ts).
+   */
+  @Synchronized
+  fun recordGapIfStale(c: Context, now: Long = System.currentTimeMillis()) {
+    val gap = Gaps.detect(lastHeartbeat(c), now) ?: return
+    setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
+  }
+
+  private const val GAPS_KEY = "unprotected_gaps"
 
   fun getItem(c: Context, key: String): String? = prefs(c).getString("kv_$key", null)
   fun setItem(c: Context, key: String, value: String) {

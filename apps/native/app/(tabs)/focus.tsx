@@ -1,3 +1,4 @@
+import { minutes } from "@/lib/usage";
 import { Button, Card, Switch } from "heroui-native";
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -13,6 +14,7 @@ import {
 import { useFocusSession } from "@/lib/focus-runtime";
 
 import Blocker from "../../modules/blocker";
+import { reporter } from "@/lib/log";
 
 const OUTCOME_LABEL = {
   COMPLETED: "Completed",
@@ -29,7 +31,7 @@ export default function Focus() {
     drainSessionOutcomes()
       .then(() => recentSessions())
       .then(setHistory)
-      .catch(() => {});
+      .catch(reporter("focus"));
   }, [finishedTick, session]);
 
   const start = (minutes: number) => {
@@ -117,7 +119,7 @@ export default function Focus() {
         {history.map((h) => (
           <Text key={h.startMillis} className="text-foreground py-1">
             {new Date(h.startMillis).toLocaleString()} · {h.mode === "BEAST" ? "Beast" : "Focus"}{" "}
-            {Math.round(h.plannedMillis / 60000)} min · {OUTCOME_LABEL[h.outcome]}
+            {minutes(h.plannedMillis)} min · {OUTCOME_LABEL[h.outcome]}
           </Text>
         ))}
       </Card>

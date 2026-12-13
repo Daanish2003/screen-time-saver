@@ -9,6 +9,7 @@ import { weeklySummary, type Insights } from "@/lib/insights";
 import { formatMinutes, minutes } from "@/lib/usage";
 
 import Blocker from "../../modules/blocker";
+import { reporter } from "@/lib/log";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CHART_H = 120;
@@ -27,9 +28,7 @@ export default function InsightsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      loadInsights()
-        .then(setData)
-        .catch(() => {});
+      loadInsights().then(setData).catch(reporter("insights"));
       try {
         setLabels(Object.fromEntries(loadInstalledApps().map((a) => [a.pkg, a.label])));
       } catch {
@@ -56,7 +55,9 @@ export default function InsightsScreen() {
   const topMs = Math.max(...topApps.map((a) => a.ms), 1);
   const label = (pkg: string) => labels[pkg] ?? pkg;
   const share = () => {
-    Share.share({ message: weeklySummary(data, labels), title: "My week" }).catch(() => {});
+    Share.share({ message: weeklySummary(data, labels), title: "My week" }).catch(
+      reporter("insights"),
+    );
   };
 
   return (

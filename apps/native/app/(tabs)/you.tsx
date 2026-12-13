@@ -9,6 +9,7 @@ import { QuestList } from "@/components/progress-cards";
 import { RewardsCard } from "@/components/rewards-card";
 import { refreshProgress, unlockedBadgeIds } from "@/lib/db/progress";
 import { BADGES, type ProgressResult } from "@/lib/progress";
+import { reporter } from "@/lib/log";
 
 export default function You() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function You() {
         setProgress(p);
         setBadges(await unlockedBadgeIds());
       })
-      .catch(() => {});
+      .catch(reporter("you"));
   }, []);
   useFocusEffect(refresh);
   const link = (

@@ -1,3 +1,4 @@
+import { mirrorStreakSoon } from "./streak";
 import Blocker from "../../modules/blocker";
 import { newId } from "../uuid";
 import { limitLines, type LimitRow } from "../limits";
@@ -64,6 +65,7 @@ export async function mirrorLimits() {
     ),
   );
   await mirrorSchedules(); // Group membership resolves Schedule targets too
+  mirrorStreakSoon(); // Limits decide the Streak
 }
 
 export async function addLimit(limit: Omit<LimitRow, "id">) {

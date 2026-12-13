@@ -59,4 +59,21 @@ class PauseTest {
         assertEquals(PausePeriod(5, null), PausePeriod.parse(PausePeriod(5, null).toLine()))
         assertNull(PausePeriod.parse("x"))
     }
+
+    @Test
+    fun pauseCannotStartDuringAFocusSessionBeastModeOrAFocusSchedule() {
+        assertTrue(Pause.canStart(Mode.NORMAL, Mode.NORMAL))
+        assertFalse(Pause.canStart(Mode.FOCUS, Mode.NORMAL))
+        assertFalse(Pause.canStart(Mode.BEAST, Mode.NORMAL))
+        assertFalse(Pause.canStart(Mode.NORMAL, Mode.FOCUS))
+        assertFalse(Pause.canStart(Mode.NORMAL, Mode.BEAST))
+    }
+
+    @Test
+    fun theStrongestOpenScheduleModeAcrossAllAppsIsReported() {
+        val s = { id: String, mode: Mode -> Schedule(id, true, mode, setOf(1, 2, 3, 4, 5, 6, 7), 0, 1439, setOf("a")) }
+        assertEquals(Mode.NORMAL, Schedules.modeNow(clock, emptyList()))
+        assertEquals(Mode.FOCUS, Schedules.modeNow(clock, listOf(s("x", Mode.FOCUS))))
+        assertEquals(Mode.BEAST, Schedules.modeNow(clock, listOf(s("x", Mode.FOCUS), s("y", Mode.BEAST))))
+    }
 }

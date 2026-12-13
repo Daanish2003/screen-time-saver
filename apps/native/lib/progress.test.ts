@@ -1,3 +1,4 @@
+import { MIN } from "./usage";
 import { describe, expect, it } from "vitest";
 
 import type { SessionRecordRow } from "./focus";
@@ -20,7 +21,6 @@ const at = (day: string, h = 12) => {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(y, m - 1, d, h).getTime();
 };
-const MIN = 60_000;
 const session = (
   day: string,
   min: number,
@@ -85,9 +85,18 @@ describe("dates", () => {
 describe("daysUnderLimits", () => {
   it("is under when minutes and opens are within every Limit", () => {
     const limits = [minutesLimit, { kind: "opens" as const, value: 5, pkgs: ["a.b"] }];
-    expect(daysUnderLimits(limits, [usage("d", 60 * MIN, 5)])("d")).toBe(true);
+    expect(daysUnderLimits(limits, [usage("d", 59 * MIN, 5)])("d")).toBe(true);
     expect(daysUnderLimits(limits, [usage("d", 61 * MIN, 1)])("d")).toBe(false);
     expect(daysUnderLimits(limits, [usage("d", 1 * MIN, 6)])("d")).toBe(false);
+  });
+  it("treats hitting a minutes Limit exactly as NOT under (the engine blocks at used >= limit)", () => {
+    expect(daysUnderLimits([minutesLimit], [usage("d", 60 * MIN - 1, 0)])("d")).toBe(true);
+    expect(daysUnderLimits([minutesLimit], [usage("d", 60 * MIN, 0)])("d")).toBe(false);
+  });
+  it("allows exactly the opens Limit (the engine blocks the open after it)", () => {
+    const opens = { kind: "opens" as const, value: 5, pkgs: ["a.b"] };
+    expect(daysUnderLimits([opens], [usage("d", MIN, 5)])("d")).toBe(true);
+    expect(daysUnderLimits([opens], [usage("d", MIN, 6)])("d")).toBe(false);
   });
   it("sums usage across a Group's apps", () => {
     const g = { kind: "minutes" as const, value: 30, pkgs: ["a", "b"] };

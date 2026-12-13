@@ -1,3 +1,4 @@
+import { MIN } from "./usage";
 import { describe, expect, it } from "vitest";
 
 import { buildInsights, weeklySummary, type InsightsInput } from "./insights";
@@ -6,7 +7,6 @@ const at = (day: string, h = 12) => {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(y, m - 1, d, h).getTime();
 };
-const MIN = 60_000;
 const NOW = at("2026-12-13", 20); // a Sunday
 
 const base: InsightsInput = { now: NOW, usage: [], events: [], gaps: [] };

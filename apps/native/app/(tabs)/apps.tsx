@@ -19,6 +19,7 @@ import { GROUP_PRESETS, presetMembers, type Group } from "@/lib/groups";
 import { describeLimit, type LimitRow } from "@/lib/limits";
 import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
+import { reporter } from "@/lib/log";
 
 export default function Apps() {
   const router = useRouter();
@@ -56,7 +57,7 @@ export default function Apps() {
       } catch {
         // picker stays empty
       }
-      refresh().catch(() => {});
+      refresh().catch(reporter("apps"));
     }, [refresh]),
   );
 

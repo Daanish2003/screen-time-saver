@@ -14,6 +14,7 @@ import { loadInstalledApps } from "@/lib/installed-apps";
 import { formatMinutes, minutes, type DailyUsage } from "@/lib/usage";
 
 import Blocker from "../../modules/blocker";
+import { reporter } from "@/lib/log";
 
 const DEFAULT_GOAL_MIN = 180;
 
@@ -27,12 +28,8 @@ export default function Home() {
   // On open (and whenever the tab regains focus): roll Stays and reconcile with UsageStats.
   useFocusEffect(
     useCallback(() => {
-      todayUsage()
-        .then(setRows)
-        .catch(() => {});
-      refreshProgress()
-        .then(setProgress)
-        .catch(() => {});
+      todayUsage().then(setRows).catch(reporter("index"));
+      refreshProgress().then(setProgress).catch(reporter("index"));
       try {
         setLabels(Object.fromEntries(loadInstalledApps().map((a) => [a.pkg, a.label])));
       } catch {

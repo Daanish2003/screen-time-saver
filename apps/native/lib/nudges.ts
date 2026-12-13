@@ -1,8 +1,10 @@
 export type NudgeTrigger = "CONTINUOUS" | "OPENS";
 export type NudgeOutcome = "ACCEPTED" | "DISMISSED" | "LEFT" | "IGNORED";
 
-/** XP for a Nudge response (accepting or leaving within 2 minutes); the daily cap of 3 is enforced natively. */
+/** XP (and a little Points) for a Nudge response (accepting or leaving within 2 minutes); the daily cap of 3 is enforced natively. */
 export const NUDGE_BONUS_XP = 2;
+/** Points for the same response: small, so it never dominates Focus Sessions or Quests. */
+export const NUDGE_BONUS_POINTS = 1;
 
 export interface NudgeRow {
   /** When the Nudge was shown. */
@@ -42,7 +44,7 @@ export function nudgeAward(n: NudgeRow) {
     reason: "NUDGE_RESPONSE",
     sourceId: `nudge:${n.atMillis}:${n.pkg}`,
     xp: NUDGE_BONUS_XP,
-    points: 0,
+    points: NUDGE_BONUS_POINTS,
   };
 }
 

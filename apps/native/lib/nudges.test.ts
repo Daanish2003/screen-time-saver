@@ -6,6 +6,7 @@ import {
   nudgeAward,
   parseNudge,
   NUDGE_BONUS_XP,
+  NUDGE_BONUS_POINTS,
   type NudgeSink,
   type NudgeSource,
 } from "./nudges";
@@ -31,13 +32,13 @@ describe("parseNudge", () => {
 });
 
 describe("nudgeAward", () => {
-  it("is an idempotent XP-only Award for a bonus Nudge, else nothing", () => {
+  it("is an idempotent small XP and Points Award for a bonus Nudge, else nothing", () => {
     const base = { atMillis: 9, pkg: "com.x", trigger: "OPENS", outcome: "ACCEPTED" } as const;
     expect(nudgeAward({ ...base, bonus: true })).toEqual({
       reason: "NUDGE_RESPONSE",
       sourceId: "nudge:9:com.x",
       xp: NUDGE_BONUS_XP,
-      points: 0,
+      points: NUDGE_BONUS_POINTS,
     });
     expect(nudgeAward({ ...base, bonus: false })).toBeNull();
   });
@@ -78,5 +79,12 @@ describe("nudge migration", () => {
     const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE nudge"))!;
     expect(sql).toContain("CREATE TABLE nudge");
     expect(sql).toContain("PRIMARY KEY (at_millis, pkg)");
+  });
+});
+
+describe("nudge Award points", () => {
+  it("is a small positive number of Points (stories 23/24)", () => {
+    expect(NUDGE_BONUS_POINTS).toBeGreaterThan(0);
+    expect(NUDGE_BONUS_POINTS).toBeLessThanOrEqual(NUDGE_BONUS_XP);
   });
 });

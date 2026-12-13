@@ -119,6 +119,8 @@ export const MIGRATIONS: string[] = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   )`,
+  // `trigger` is an SQL keyword; rename it so no query has to remember to quote it (existing DBs keep their rows).
+  `ALTER TABLE nudge RENAME COLUMN "trigger" TO trigger_kind`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
@@ -131,7 +133,16 @@ export interface MigratableDb {
 export async function migrate(db: MigratableDb, migrations: string[] = MIGRATIONS): Promise<void> {
   const current = await db.getUserVersion();
   for (let i = current; i < migrations.length; i++) {
-    await db.exec(migrations[i]);
-    await db.setUserVersion(i + 1);
+    // One transaction per migration: a mid-failure rolls back both the schema change and the
+    // version bump (SQLite keeps user_version in the transactional header).
+    await db.exec("BEGIN");
+    try {
+      await db.exec(migrations[i]);
+      await db.setUserVersion(i + 1);
+      await db.exec("COMMIT");
+    } catch (e) {
+      await db.exec("ROLLBACK").catch(() => {});
+      throw e;
+    }
   }
 }

@@ -23,6 +23,7 @@ import {
 import type { Group } from "@/lib/groups";
 
 import Blocker from "../modules/blocker";
+import { reporter } from "@/lib/log";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -48,7 +49,7 @@ export default function Schedules() {
   const poll = useCallback(() => {
     setActive(Blocker.getActiveScheduleIds());
     setPause(parsePause(Blocker.getPause()));
-    drainPausePeriods().catch(() => {});
+    drainPausePeriods().catch(reporter("schedules"));
   }, []);
 
   const refresh = useCallback(async () => {
@@ -66,7 +67,7 @@ export default function Schedules() {
       } catch {
         // search stays empty
       }
-      refresh().catch(() => {});
+      refresh().catch(reporter("schedules"));
     }, [refresh]),
   );
 
@@ -103,15 +104,15 @@ export default function Schedules() {
 
   const startPause = async (untilMillis: number | null) => {
     const ok = Blocker.startPause(untilMillis);
-    setPauseNote(ok ? null : "Pause is not available during Beast Mode.");
+    setPauseNote(ok ? null : "Pause is not available during a Focus Session or Beast Mode.");
     const started = parsePause(Blocker.getPause());
-    if (ok && started) await recordPauseStart(started.startMillis).catch(() => {});
+    if (ok && started) await recordPauseStart(started.startMillis).catch(reporter("schedules"));
     poll();
   };
   const endPause = async () => {
     Blocker.endPause();
     poll();
-    await drainPausePeriods().catch(() => {});
+    await drainPausePeriods().catch(reporter("schedules"));
   };
 
   const matches = installed

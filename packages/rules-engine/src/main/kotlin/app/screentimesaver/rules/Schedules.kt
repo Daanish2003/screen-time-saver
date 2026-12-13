@@ -64,6 +64,12 @@ object Schedules {
         return if (modes.isEmpty()) null else stronger(modes.first(), *modes.toTypedArray())
     }
 
+    /** The strongest mode of any open Schedule, whatever app it covers. */
+    fun modeNow(clock: Clock, schedules: List<Schedule>): Mode {
+        val now = clock.nowMillis()
+        return stronger(null, *schedules.filter { active(clock, it, now) }.map { it.mode }.toTypedArray())
+    }
+
     fun beastActive(clock: Clock, schedules: List<Schedule>): Boolean {
         val now = clock.nowMillis()
         return schedules.any { it.mode == Mode.BEAST && active(clock, it, now) }
