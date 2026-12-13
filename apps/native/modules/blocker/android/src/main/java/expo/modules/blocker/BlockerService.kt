@@ -29,6 +29,7 @@ import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.Outcome
 import app.screentimesaver.rules.REASON_CHIPS
 import app.screentimesaver.rules.RulesEngine
+import app.screentimesaver.rules.Schedules
 
 /**
  * Reads only which app is in front (window-state events; content retrieval is off in the
@@ -82,13 +83,21 @@ class BlockerService : AccessibilityService() {
   // Session timer and session-change reactions; kept apart from uiHandler because removeOverlay() clears that one.
   private val sessionHandler = Handler(Looper.getMainLooper())
   private val sessionEnd = Runnable { onSessionChanged() }
+  private val rulesClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
 
   /** The Focus Session started, ended or ran out: re-time the end check and re-evaluate the app in front. */
   fun onSessionChanged() {
     sessionHandler.post {
       sessionHandler.removeCallbacks(sessionEnd)
-      val active = BlockerPrefs.sessions(this).active()
-      if (active != null) sessionHandler.postDelayed(sessionEnd, active.endMillis - System.currentTimeMillis() + 50)
+      // Wake at the next thing that changes the rules: session end, Schedule window edge, Pause lifting.
+      val now = System.currentTimeMillis()
+      val pause = BlockerPrefs.pause(this)
+      val next = listOfNotNull(
+        BlockerPrefs.sessions(this).active()?.endMillis,
+        Schedules.nextChange(rulesClock, BlockerPrefs.loadSchedules(this)),
+        if (pause.isPaused()) pause.untilMillis() else null,
+      ).minOrNull()
+      if (next != null) sessionHandler.postDelayed(sessionEnd, maxOf(next - now, 0L) + 50)
       removeOverlay()
       lastPkg?.let { reevaluate(it) }
     }
@@ -153,7 +162,7 @@ class BlockerService : AccessibilityService() {
       setBackgroundColor(Color.parseColor("#1a0b0b"))
       setPadding(64, 64, 64, 64)
       addView(TextView(context).apply {
-        text = if (d.over != null) "Limit reached" else "This app is blocked"
+        text = if (d.over != null) "Limit reached" else if (d.scheduled) "Scheduled block" else "This app is blocked"
         setTextColor(Color.WHITE)
         textSize = 24f
       })
@@ -196,11 +205,14 @@ class BlockerService : AccessibilityService() {
       root.addView(countdown)
       root.addView(chips)
     }
-    if (BlockerPrefs.mode(this) == Mode.BEAST) {
+    if (d.mode == Mode.BEAST) {
       root.addView(TextView(this).apply {
         text = "Beast Mode: no early end"
         setTextColor(Color.LTGRAY)
       })
+    }
+    // Only a running Beast Mode session has an emergency exit; a Beast Schedule ends with its window.
+    if (BlockerPrefs.sessions(this).active()?.mode == Mode.BEAST) {
       root.addView(Button(this).apply {
         text = "Emergency exit"
         contentDescription = "emergency_exit"
@@ -353,7 +365,7 @@ class BlockerService : AccessibilityService() {
   }
 
   private fun continueWith(pkg: String, reason: String) {
-    val pass = engine.grantPass(pkg, BlockerPrefs.mode(this), reason) ?: return
+    val pass = engine.grantPass(pkg, Schedules.stronger(BlockerPrefs.mode(this), Schedules.modeFor(rulesClock, BlockerPrefs.loadSchedules(this), pkg)), reason) ?: return
     val event = engine.recordOutcome(pkg, Outcome.CONTINUED, reason)
     BlockerPrefs.recordEvent(this, event)
     Log.i(TAG, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
@@ -367,7 +379,10 @@ class BlockerService : AccessibilityService() {
   private fun reevaluate(pkg: String) {
     val limits = BlockerPrefs.loadLimits(this)
     val start = if (lastPkg == pkg && stayStart > 0) stayStart else null
-    when (val d = engine.onForegroundApp(pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start)) {
+    when (val d = engine.onForegroundApp(
+      pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start,
+      BlockerPrefs.loadSchedules(this), BlockerPrefs.pause(this).isPaused(),
+    )) {
       is Decision.Block -> showBlockScreen(d)
       Decision.Allow -> if (start != null) {
         // Block mid-use when a minutes Limit runs out while the app stays in front.

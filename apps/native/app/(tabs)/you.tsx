@@ -17,7 +17,7 @@ export default function You() {
       setStatus({ off: runHealthCheck().blockingOff, beat: Blocker.getHeartbeat() });
     }, []),
   );
-  const link = (label: string, href: "/reason-log" | "/onboarding") => (
+  const link = (label: string, href: "/reason-log" | "/onboarding" | "/schedules") => (
     <Pressable
       key={href}
       testID={`link-${href.slice(1)}`}
@@ -42,6 +42,7 @@ export default function You() {
         </Text>
       </Card>
       <Card variant="secondary" className="p-4">
+        {link("Schedules and Pause", "/schedules")}
         {link("Reason log", "/reason-log")}
         {link("Permissions setup", "/onboarding")}
       </Card>

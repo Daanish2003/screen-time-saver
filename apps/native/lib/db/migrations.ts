@@ -54,6 +54,24 @@ export const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL,
     CHECK ((pkg IS NULL) <> (group_id IS NULL))
   )`,
+  // Schedules and Pause mode (ticket #25). days is ISO weekday digits ("12345"); an end before the
+  // start runs overnight. A Pause period is closed by the service, then drained here.
+  `CREATE TABLE schedule (
+    id TEXT PRIMARY KEY NOT NULL,
+    days TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 0 AND 1439 AND end_min <> start_min),
+    mode TEXT NOT NULL CHECK (mode IN ('FOCUS', 'BEAST')),
+    pkg TEXT,
+    group_id TEXT REFERENCES app_group(id) ON DELETE CASCADE,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL,
+    CHECK ((pkg IS NULL) <> (group_id IS NULL))
+  );
+  CREATE TABLE pause_period (
+    start_millis INTEGER PRIMARY KEY NOT NULL,
+    end_millis INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

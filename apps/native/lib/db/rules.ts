@@ -3,6 +3,7 @@ import { newId } from "../uuid";
 import { limitLines, type LimitRow } from "../limits";
 import { applyPreset, type Block, type BlocklistState, type Group } from "../groups";
 import { getDb } from "./index";
+import { mirrorSchedules } from "./schedules";
 
 export interface BlockRow extends Block {
   label: string | null;
@@ -62,6 +63,7 @@ export async function mirrorLimits() {
       blocks.map((b) => ({ pkg: b.pkg, groupId: b.group_id })),
     ),
   );
+  await mirrorSchedules(); // Group membership resolves Schedule targets too
 }
 
 export async function addLimit(limit: Omit<LimitRow, "id">) {

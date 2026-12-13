@@ -3,13 +3,16 @@ package expo.modules.blocker
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Mode
+import app.screentimesaver.rules.Schedules
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /** JS-facing API. The decision logic lives in the plain-Kotlin rules engine, not here. */
 class BlockerModule : Module() {
+  private val systemClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -73,6 +76,38 @@ class BlockerModule : Module() {
     // "<MODE> <start> <planned> <actual> <OUTCOME>", oldest first.
     Function("getSessionRecords") { BlockerPrefs.sessions(context).records().map { it.toLine() } }
     Function("removeSessionRecords") { count: Int -> BlockerPrefs.sessions(context).removeRecords(count) }
+
+    // Schedules as "id enabled MODE days start end pkg,pkg" lines (see rules-engine Schedule); the service enforces them.
+    Function("setSchedules") { lines: List<String> ->
+      BlockerPrefs.saveSchedules(context, lines)
+      FocusCoordinator.sessionChanged(context)
+    }
+    // Ids of the Schedules whose window is open right now.
+    Function("getActiveScheduleIds") {
+      Schedules.activeIds(systemClock, BlockerPrefs.loadSchedules(context))
+    }
+
+    // Pause mode suspends blocks, Limits, Schedules and Nudges. Refused while Beast Mode is running.
+    Function("startPause") { untilMillis: Double? ->
+      val beast = BlockerPrefs.sessions(context).active()?.mode == Mode.BEAST ||
+        Schedules.beastActive(systemClock, BlockerPrefs.loadSchedules(context))
+      val started = !beast && BlockerPrefs.pause(context).start(untilMillis?.toLong())
+      if (started) FocusCoordinator.sessionChanged(context)
+      started
+    }
+    Function("endPause") {
+      val ended = BlockerPrefs.pause(context).end()
+      if (ended) FocusCoordinator.sessionChanged(context)
+      ended
+    }
+    // "<startMillis> [untilMillis]" while paused, else null.
+    Function("getPause") {
+      val pause = BlockerPrefs.pause(context)
+      pause.current()?.let { "${it.startMillis} ${pause.untilMillis() ?: ""}".trim() }
+    }
+    // Finished Pause periods as "<start> <end>", oldest first.
+    Function("getPauseRecords") { BlockerPrefs.pause(context).records().map { it.toLine() } }
+    Function("removePauseRecords") { count: Int -> BlockerPrefs.pause(context).removeRecords(count) }
 
     Function("setMode") { mode: String -> BlockerPrefs.setMode(context, Mode.valueOf(mode)) }
   }

@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Button, Card, Chip } from "heroui-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -21,6 +21,7 @@ import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
 
 export default function Apps() {
+  const router = useRouter();
   const [blocklist, setBlocklist] = useState<BlockRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [usage, setUsage] = useState<Record<string, number>>({});
@@ -36,7 +37,9 @@ export default function Apps() {
   const [lPerOpen, setLPerOpen] = useState("");
   const [lQuery, setLQuery] = useState("");
   const [lError, setLError] = useState<string | null>(null);
-  const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(null);
+  const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(
+    null,
+  );
 
   const refresh = useCallback(async () => {
     const r = await loadRules();
@@ -57,7 +60,10 @@ export default function Apps() {
     }, [refresh]),
   );
 
-  const labels = useMemo(() => Object.fromEntries(installed.map((a) => [a.pkg, a.label])), [installed]);
+  const labels = useMemo(
+    () => Object.fromEntries(installed.map((a) => [a.pkg, a.label])),
+    [installed],
+  );
   const nameOf = (b: BlockRow) => b.label ?? labels[b.pkg] ?? b.pkg;
   const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
   const shown = installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()));
@@ -163,6 +169,14 @@ export default function Apps() {
         )}
       </Card>
 
+      <Pressable
+        testID="link-schedules"
+        onPress={() => router.push("/schedules")}
+        className="flex-row justify-between py-2 mb-2"
+      >
+        <Text className="text-foreground font-semibold">Schedules and Pause</Text>
+        <Text className="text-muted">›</Text>
+      </Pressable>
 
       <Card variant="secondary" className="p-4 gap-2 mb-4">
         <View className="flex-row items-center justify-between">
@@ -313,7 +327,10 @@ export default function Apps() {
             <Text className="text-muted">Start from a preset</Text>
             <View className="flex-row flex-wrap gap-2">
               {GROUP_PRESETS.map((p) => {
-                const members = presetMembers(p, installed.map((a) => a.pkg));
+                const members = presetMembers(
+                  p,
+                  installed.map((a) => a.pkg),
+                );
                 return (
                   <Pressable
                     key={p.name}
@@ -323,13 +340,18 @@ export default function Apps() {
                       await addPresetGroup(p.name, members, labels);
                       await refresh();
                     }}
-                    style={{ opacity: members.length === 0 || groups.some((g) => g.name === p.name) ? 0.4 : 1 }}
+                    style={{
+                      opacity:
+                        members.length === 0 || groups.some((g) => g.name === p.name) ? 0.4 : 1,
+                    }}
                   >
-                    <Chip variant="secondary">
-                      <Chip.Label>
-                        {p.name} ({members.length})
-                      </Chip.Label>
-                    </Chip>
+                    <View pointerEvents="none">
+                      <Chip variant="secondary">
+                        <Chip.Label>
+                          {p.name} ({members.length})
+                        </Chip.Label>
+                      </Chip>
+                    </View>
                   </Pressable>
                 );
               })}
