@@ -1,18 +1,27 @@
 import "@/global.css";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
+import { useEffect } from "react";
 import { HeroUINativeProvider } from "heroui-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider } from "@/contexts/app-theme-context";
 import { drainNativeEvents } from "@/lib/db";
+import { useBlockingHealth } from "@/lib/health-runtime";
+
+import Blocker from "../modules/blocker";
 
 export const unstable_settings = {
   anchor: "(drawer)",
 };
 
 function StackLayout() {
+  const router = useRouter();
+  // Health check on every open (and on foreground / every few seconds while open).
+  useBlockingHealth();
+  useEffect(() => {
+    if (Blocker.getItem("onboarded") !== "1") router.push("/onboarding");
+  }, [router]);
   return (
     <Stack screenOptions={{}}>
       <Stack.Screen name="(drawer)" options={{ headerShown: false }} />

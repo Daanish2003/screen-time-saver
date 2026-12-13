@@ -24,7 +24,8 @@ import app.screentimesaver.rules.RulesEngine
  * service config) and asks the rules engine whether to block it.
  */
 class BlockerService : AccessibilityService() {
-  private val handler = Handler(Looper.getMainLooper())
+  // Block-screen timers (countdown, Pass expiry); the heartbeat uses its own handler below.
+  private val uiHandler = Handler(Looper.getMainLooper())
   private val engine by lazy {
     RulesEngine(object : Clock {
       override fun nowMillis() = System.currentTimeMillis()
@@ -32,6 +33,27 @@ class BlockerService : AccessibilityService() {
   }
   private var lastPkg: String? = null
   private var overlay: View? = null
+
+  private val handler = Handler(Looper.getMainLooper())
+  private val beat = object : Runnable {
+    override fun run() {
+      BlockerPrefs.writeHeartbeat(this@BlockerService)
+      handler.postDelayed(this, HEARTBEAT_MS)
+    }
+  }
+
+  override fun onServiceConnected() {
+    super.onServiceConnected()
+    BlockingOffNotifier.cancel(this)
+    handler.removeCallbacks(beat)
+    beat.run()
+  }
+
+  override fun onUnbind(intent: android.content.Intent?): Boolean {
+    handler.removeCallbacks(beat)
+    BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
+    return super.onUnbind(intent)
+  }
 
   override fun onAccessibilityEvent(e: AccessibilityEvent) {
     if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -96,7 +118,7 @@ class BlockerService : AccessibilityService() {
           if (left > 0) {
             countdown.text = "Wait $left s to continue"
             left--
-            handler.postDelayed(this, 1000)
+            uiHandler.postDelayed(this, 1000)
           } else {
             countdown.text = "Why are you opening it?"
             chips.visibility = View.VISIBLE
@@ -104,7 +126,7 @@ class BlockerService : AccessibilityService() {
           }
         }
       }
-      handler.post(tick)
+      uiHandler.post(tick)
     }
   }
 
@@ -115,7 +137,7 @@ class BlockerService : AccessibilityService() {
     Log.i(TAG, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     removeOverlay()
     // The block screen returns when the Pass ends, if the app is still in front.
-    handler.postDelayed({
+    uiHandler.postDelayed({
       if (lastPkg == pkg) reevaluate(pkg)
     }, pass.expiresAtMillis - System.currentTimeMillis())
   }
@@ -137,7 +159,7 @@ class BlockerService : AccessibilityService() {
   }
 
   private fun removeOverlay() {
-    handler.removeCallbacksAndMessages(null)
+    uiHandler.removeCallbacksAndMessages(null)
     val v = overlay ?: return
     runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) }
     overlay = null
@@ -147,11 +169,13 @@ class BlockerService : AccessibilityService() {
 
   override fun onDestroy() {
     removeOverlay()
+    handler.removeCallbacks(beat)
     super.onDestroy()
   }
 
   private companion object {
     const val TAG = "STSaverBlocker"
     const val COUNTDOWN_SECONDS = 10
+    const val HEARTBEAT_MS = 30_000L
   }
 }

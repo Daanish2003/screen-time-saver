@@ -25,6 +25,17 @@ class BlockerModule : Module() {
       context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    Function("getHeartbeat") { BlockerPrefs.lastHeartbeat(context)?.toDouble() }
+    Function("isUsageAccessGranted") { BlockerPrefs.isUsageAccessGranted(context) }
+    Function("openUsageAccessSettings") {
+      context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    Function("showBlockingOffNotification") { BlockingOffNotifier.show(context) }
+    Function("cancelBlockingOffNotification") { BlockingOffNotifier.cancel(context) }
+    // Small key/value store in the same SharedPreferences (onboarding flag, Unprotected gaps).
+    Function("getItem") { key: String -> BlockerPrefs.getItem(context, key) }
+    Function("setItem") { key: String, value: String -> BlockerPrefs.setItem(context, key, value) }
+
     // Recorded Block outcomes, newest last, as "<epochMillis> <package> <OUTCOME>".
     // Lines are "<epochMillis> <package> <OUTCOME> [reason]". JS stores them, then removes what it read.
     Function("getBlockEvents") { BlockerPrefs.events(context).map { it.toLine() } }
