@@ -7,13 +7,7 @@ import { runHealthCheck } from "@/lib/health-runtime";
 import { drainPausePeriods, recordPauseStart } from "@/lib/db/schedules";
 import { loadSettings, saveSettings } from "@/lib/db/settings";
 import { parsePause, type PauseState } from "@/lib/schedules";
-import {
-  DEFAULT_SETTINGS,
-  RANGES,
-  adjust,
-  type NumericKey,
-  type Settings,
-} from "@/lib/settings";
+import { DEFAULT_SETTINGS, RANGES, adjust, type NumericKey, type Settings } from "@/lib/settings";
 
 import Blocker from "../modules/blocker";
 

@@ -152,9 +152,11 @@ export default function Apps() {
               <Text className="text-foreground flex-1" numberOfLines={1}>
                 {a.label}
               </Text>
-              <Chip variant={blocked.has(a.pkg) ? "primary" : "secondary"}>
-                <Chip.Label>{blocked.has(a.pkg) ? "Blocked" : "Block"}</Chip.Label>
-              </Chip>
+              <View pointerEvents="none">
+                <Chip variant={blocked.has(a.pkg) ? "primary" : "secondary"}>
+                  <Chip.Label>{blocked.has(a.pkg) ? "Blocked" : "Block"}</Chip.Label>
+                </Chip>
+              </View>
             </Pressable>
           ))}
         </Card>

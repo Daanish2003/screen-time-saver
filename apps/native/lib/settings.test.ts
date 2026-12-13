@@ -86,13 +86,20 @@ describe("adjust", () => {
 
 describe("storage encoding", () => {
   it("round-trips through key/value rows", () => {
-    const s = { ...DEFAULT_SETTINGS, passMinutes: 2, nudgesEnabled: false, sundayReportEnabled: false };
+    const s = {
+      ...DEFAULT_SETTINGS,
+      passMinutes: 2,
+      nudgesEnabled: false,
+      sundayReportEnabled: false,
+    };
     expect(decodeSettings(encodeSettings(s))).toEqual(s);
   });
 
   it("decodes missing or garbage rows to defaults", () => {
     expect(decodeSettings({})).toEqual(DEFAULT_SETTINGS);
-    expect(decodeSettings({ passMinutes: "abc", nudgesEnabled: "maybe" })).toEqual(DEFAULT_SETTINGS);
+    expect(decodeSettings({ passMinutes: "abc", nudgesEnabled: "maybe" })).toEqual(
+      DEFAULT_SETTINGS,
+    );
   });
 });
 
