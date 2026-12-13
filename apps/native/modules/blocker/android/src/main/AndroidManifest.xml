@@ -13,6 +13,11 @@
         <action android:name="android.intent.action.BOOT_COMPLETED" />
       </intent-filter>
     </receiver>
+    <receiver android:name="expo.modules.blocker.ReportReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="expo.modules.blocker.SUNDAY_REPORT" />
+      </intent-filter>
+    </receiver>
     <service
       android:name="expo.modules.blocker.FocusTileService"
       android:exported="true"
