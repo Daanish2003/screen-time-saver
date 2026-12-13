@@ -1,3 +1,4 @@
+import { reporter } from "@/lib/log";
 import { Card } from "heroui-native";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -16,7 +17,7 @@ export function RewardsCard({ points, onSpent }: { points: number; onSpent: () =
   const reload = useCallback(() => {
     loadRewards()
       .then((r) => setRewards(activeRewards(r)))
-      .catch(() => {});
+      .catch(reporter("rewards-card"));
   }, []);
   useEffect(reload, [reload]);
 
@@ -38,7 +39,10 @@ export function RewardsCard({ points, onSpent }: { points: number; onSpent: () =
     reload();
   };
   const spend = async (r: Reward) => {
-    const res = await redeem(r.id).catch(() => null);
+    const res = await redeem(r.id).catch((e) => {
+      reporter("rewards-card")(e);
+      return null;
+    });
     if (!res) return setMessage("Could not redeem");
     setMessage(res.ok ? `Redeemed ${r.name} for ${r.cost} Points` : "Not enough Points");
     if (res.ok) onSpent();

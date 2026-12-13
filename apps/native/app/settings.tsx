@@ -10,6 +10,7 @@ import { parsePause, type PauseState } from "@/lib/schedules";
 import { DEFAULT_SETTINGS, RANGES, adjust, type NumericKey, type Settings } from "@/lib/settings";
 
 import Blocker from "../modules/blocker";
+import { reporter } from "@/lib/log";
 
 const STEPPERS: { key: NumericKey; label: string; unit: string }[] = [
   { key: "passMinutes", label: "Pass length", unit: "min" },
@@ -82,17 +83,13 @@ export default function SettingsScreen() {
     useCallback(() => {
       setStatus({ off: runHealthCheck().blockingOff, beat: Blocker.getHeartbeat() });
       setPause(parsePause(Blocker.getPause()));
-      loadSettings()
-        .then(setSettings)
-        .catch(() => {});
+      loadSettings().then(setSettings).catch(reporter("settings"));
     }, []),
   );
 
   const update = (next: Settings) => {
     setSettings(next);
-    saveSettings(next)
-      .then(setSettings)
-      .catch(() => {});
+    saveSettings(next).then(setSettings).catch(reporter("settings"));
   };
   const step = (key: NumericKey) => (delta: number) => update(adjust(settings, key, delta));
 
@@ -101,10 +98,10 @@ export default function SettingsScreen() {
       const ok = Blocker.startPause(null);
       setPauseNote(ok ? null : "Pause is not available during a Focus Session or Beast Mode.");
       const started = parsePause(Blocker.getPause());
-      if (ok && started) await recordPauseStart(started.startMillis).catch(() => {});
+      if (ok && started) await recordPauseStart(started.startMillis).catch(reporter("settings"));
     } else {
       Blocker.endPause();
-      await drainPausePeriods().catch(() => {});
+      await drainPausePeriods().catch(reporter("settings"));
     }
     setPause(parsePause(Blocker.getPause()));
   };

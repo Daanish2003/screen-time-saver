@@ -1,3 +1,4 @@
+import { reporter } from "./log";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
@@ -21,7 +22,7 @@ export function useFocusSession() {
       if (prev && !s) {
         drainSessionOutcomes()
           .then(() => setFinishedTick((t) => t + 1))
-          .catch(() => {});
+          .catch(reporter("focus-runtime"));
       }
       return s;
     });
@@ -32,7 +33,7 @@ export function useFocusSession() {
     const first = setTimeout(refresh, 0);
     const id = setInterval(refresh, 1000);
     const sub = AppState.addEventListener("change", (st) => st === "active" && refresh());
-    drainSessionOutcomes().catch(() => {});
+    drainSessionOutcomes().catch(reporter("focus-runtime"));
     return () => {
       clearTimeout(first);
       clearInterval(id);

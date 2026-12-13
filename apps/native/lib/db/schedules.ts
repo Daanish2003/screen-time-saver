@@ -1,3 +1,4 @@
+import { mirrorStreakSoon } from "./streak";
 import Blocker from "../../modules/blocker";
 import { newId } from "../uuid";
 import { parsePauseRecord, scheduleLines, type ScheduleRow } from "../schedules";
@@ -91,6 +92,7 @@ export async function drainPausePeriods(): Promise<number> {
     );
   }
   Blocker.removePauseRecords(total);
+  mirrorStreakSoon(); // paused days are skipped by the Streak
   return total;
 }
 
@@ -101,4 +103,5 @@ export async function recordPauseStart(startMillis: number) {
     "INSERT OR IGNORE INTO pause_period (start_millis, end_millis) VALUES (?, NULL)",
     startMillis,
   );
+  mirrorStreakSoon();
 }

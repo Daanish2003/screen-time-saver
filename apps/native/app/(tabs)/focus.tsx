@@ -13,6 +13,7 @@ import {
 import { useFocusSession } from "@/lib/focus-runtime";
 
 import Blocker from "../../modules/blocker";
+import { reporter } from "@/lib/log";
 
 const OUTCOME_LABEL = {
   COMPLETED: "Completed",
@@ -29,7 +30,7 @@ export default function Focus() {
     drainSessionOutcomes()
       .then(() => recentSessions())
       .then(setHistory)
-      .catch(() => {});
+      .catch(reporter("focus"));
   }, [finishedTick, session]);
 
   const start = (minutes: number) => {

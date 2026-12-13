@@ -5,6 +5,7 @@ import { FlatList, Text, View } from "react-native";
 
 import type { BlockEventRow } from "../lib/block-events";
 import { drainNativeEvents, recentBlockEvents } from "../lib/db";
+import { reporter } from "@/lib/log";
 
 export default function ReasonLog() {
   const [rows, setRows] = useState<BlockEventRow[]>([]);
@@ -13,7 +14,7 @@ export default function ReasonLog() {
     drainNativeEvents()
       .then(() => recentBlockEvents())
       .then(setRows)
-      .catch(() => {});
+      .catch(reporter("reason-log"));
   }, []);
 
   return (

@@ -1,3 +1,4 @@
+import { reporter } from "../log";
 import Blocker from "../../modules/blocker";
 import { evaluateProgress, type Award, type LimitTarget, type ProgressResult } from "../progress";
 import { dayOf, type DailyUsage } from "../usage";
@@ -31,9 +32,18 @@ function firstDay(now: number): string {
 
 /** Reads everything, appends new Awards and Badges, mirrors the Streak to the block screen. */
 export async function refreshProgress(now = Date.now()): Promise<ProgressResult> {
-  await drainSessionOutcomes().catch(() => 0);
-  await drainNativeNudges().catch(() => 0);
-  await todayUsage(now).catch(() => []);
+  await drainSessionOutcomes().catch((e) => {
+    reporter("progress")(e);
+    return 0;
+  });
+  await drainNativeNudges().catch((e) => {
+    reporter("progress")(e);
+    return 0;
+  });
+  await todayUsage(now).catch((e) => {
+    reporter("progress")(e);
+    return [];
+  });
   const db = await getDb();
   const [limits, sessions, pausePeriods, usage, awards, badges] = await Promise.all([
     limitTargets(),
