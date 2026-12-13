@@ -22,11 +22,18 @@ class BlockerModule : Module() {
     Name("Blocker")
 
     // Replaces the Blocklist; mirrored to SharedPreferences where the service reads it.
-    Function("setBlocklist") { packages: List<String> -> BlockerPrefs.saveBlocklist(context, packages) }
+    Function("setBlocklist") { packages: List<String> ->
+      BlockerPrefs.saveBlocklist(context, packages)
+      // The app in front may have just become blocked (its open raced this mirror): evaluate it now.
+      BlockerService.instance?.onRulesChanged()
+    }
     Function("getBlocklist") { BlockerPrefs.loadBlocklist(context).packages.sorted() }
 
     // Limit lines "KIND value perOpen pkg,pkg" (see rules-engine Limit); the service keeps its own counters.
-    Function("setLimits") { lines: List<String> -> BlockerPrefs.saveLimits(context, lines) }
+    Function("setLimits") { lines: List<String> ->
+      BlockerPrefs.saveLimits(context, lines)
+      BlockerService.instance?.onRulesChanged()
+    }
     // Streak shown on the block screen; written by the progress ticket (#27).
     Function("setStreak") { n: Int -> BlockerPrefs.setStreak(context, n) }
 

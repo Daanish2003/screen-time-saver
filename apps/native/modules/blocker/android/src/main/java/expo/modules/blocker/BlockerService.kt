@@ -19,6 +19,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import app.screentimesaver.rules.Decision
+import app.screentimesaver.rules.ForegroundChange
+import app.screentimesaver.rules.ForegroundTracker
 import app.screentimesaver.rules.LimitOver
 import app.screentimesaver.rules.OverKind
 import app.screentimesaver.rules.StreakSource
@@ -47,15 +49,16 @@ class BlockerService : AccessibilityService() {
   // Fires when continuous use of a Blocklist app reaches the Nudge threshold.
   private val nudgeHandler = Handler(Looper.getMainLooper())
   private val passTimers = mutableMapOf<String, Runnable>()
-  private var lastPkg: String? = null
+  private val fg by lazy { ForegroundTracker(packageName) }
+  private val lastPkg: String? get() = fg.current
+  private val stayStart: Long get() = fg.stayStart
   private var overlay: View? = null
-  private var stayStart = 0L
 
   // A Stay ends when another app comes forward or the screen turns off.
   private val screenOff = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       closeStay()
-      lastPkg = null
+      fg.clear()
     }
   }
 
@@ -66,7 +69,7 @@ class BlockerService : AccessibilityService() {
       BlockerPrefs.recordStay(this, p, stayStart, end)
       if (isTracked(p)) engine.recordStay(p, stayStart, end)
     }
-    stayStart = 0
+    fg.clear()
     limitHandler.removeCallbacksAndMessages(null)
     nudgeHandler.removeCallbacksAndMessages(null)
     // Leaving an app with a Nudge showing answers it.
@@ -138,23 +141,23 @@ class BlockerService : AccessibilityService() {
   override fun onAccessibilityEvent(e: AccessibilityEvent) {
     if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
     val pkg = e.packageName?.toString() ?: return
-    if (pkg == packageName) {
-      // Our own app is in front: forget the previous app so a session starting here does not block it.
-      // (Our own overlay also reports as this package, so ignore events while it is up.)
-      if (overlay == null && lastPkg != null) { closeStay(); lastPkg = null }
-      return
+    when (val change = fg.onWindowChange(pkg, overlay != null, ::isKeyboard)) {
+      ForegroundChange.Ignore -> {}
+      ForegroundChange.OwnApp -> closeStay()
+      is ForegroundChange.Switch -> {
+        closeStay()
+        fg.begin(change.pkg, System.currentTimeMillis())
+        if (isTracked(pkg)) engine.recordOpen(pkg)
+        if (pkg in BlockerPrefs.loadBlocklist(this)) BlockerPrefs.nudges(this).recordOpen(pkg)
+        removeOverlay()
+        reevaluate(pkg)
+      }
     }
-    if (pkg == lastPkg) return
-    if (pkg == "com.android.systemui") return
-    // The keyboard opening over the emergency-exit phrase field is not the user switching apps.
-    if (isKeyboard(pkg)) return
-    closeStay()
-    lastPkg = pkg
-    stayStart = System.currentTimeMillis()
-    if (isTracked(pkg)) engine.recordOpen(pkg)
-    if (pkg in BlockerPrefs.loadBlocklist(this)) BlockerPrefs.nudges(this).recordOpen(pkg)
-    removeOverlay()
-    reevaluate(pkg)
+  }
+
+  /** The Blocklist, Limits or Schedules were mirrored: the app already in front gets evaluated against them now. */
+  fun onRulesChanged() {
+    uiHandler.post { fg.onRulesChanged()?.let { if (overlay == null) reevaluate(it) } }
   }
 
   private fun isKeyboard(pkg: String): Boolean =
@@ -443,7 +446,6 @@ class BlockerService : AccessibilityService() {
     BlockerLog.i(this, "outcome_recorded ${event.toLine()}")
     removeOverlay()
     closeStay()
-    lastPkg = null
     performGlobalAction(GLOBAL_ACTION_HOME)
   }
 
