@@ -9,6 +9,12 @@ interface Clock {
         val offset = java.util.TimeZone.getDefault().getOffset(millis)
         return Math.floorDiv(millis + offset, 86_400_000L)
     }
+
+    /** Millis at which local-calendar [day] begins (counters reset there). */
+    fun dayStart(day: Long): Long {
+        val guess = day * 86_400_000L
+        return guess - java.util.TimeZone.getDefault().getOffset(guess)
+    }
 }
 
 /** The set of all Blocks, by Android package name. */
@@ -28,7 +34,15 @@ sealed interface Decision {
     data object Allow : Decision
 
     /** [canContinue] is false in Focus Sessions, Beast Mode and once the daily Pass cap is used. */
-    data class Block(val pkg: String, val canContinue: Boolean) : Decision
+    data class Block(
+        val pkg: String,
+        val canContinue: Boolean,
+        /** The Limit that was reached, or null for a plain Blocklist block. */
+        val over: LimitOver? = null,
+        val streak: Int = 0,
+        val passesToday: Int = 0,
+        val opensThisWeek: Int = 0,
+    ) : Decision
 }
 
 enum class Outcome { WENT_BACK, CONTINUED }
@@ -67,11 +81,100 @@ data class BlockEvent(val pkg: String, val atMillis: Long, val outcome: Outcome,
 }
 
 /** Pure-Kotlin rules engine. No Android imports: it must run on the plain JVM. */
-class RulesEngine(private val clock: Clock, private val passes: PassStore = InMemoryPassStore()) {
-    fun onForegroundApp(pkg: String, blocklist: Blocklist, mode: Mode = Mode.NORMAL): Decision {
-        if (pkg !in blocklist) return Decision.Allow
+class RulesEngine(
+    private val clock: Clock,
+    private val passes: PassStore = InMemoryPassStore(),
+    private val counters: CounterStore = InMemoryCounterStore(),
+    private val streak: StreakSource = StreakSource { 0 },
+) {
+    /**
+     * [openStartMillis] is when the current open of [pkg] began (for minutes-per-open and the
+     * live part of today's minutes); null when [pkg] is not in front right now.
+     */
+    fun onForegroundApp(
+        pkg: String,
+        blocklist: Blocklist,
+        mode: Mode = Mode.NORMAL,
+        limits: List<Limit> = emptyList(),
+        openStartMillis: Long? = null,
+    ): Decision {
+        val over = limitReached(pkg, limits, openStartMillis)
+        if (pkg !in blocklist && over == null) return Decision.Allow
         if (mode == Mode.NORMAL && passExpiresAt(pkg) != null) return Decision.Allow
-        return Decision.Block(pkg, canContinue = canContinue(pkg, mode))
+        return Decision.Block(
+            pkg,
+            canContinue = canContinue(pkg, mode),
+            over = over,
+            streak = streak.current(),
+            passesToday = passesToday(pkg),
+            opensThisWeek = opensThisWeek(pkg),
+        )
+    }
+
+    /** Adds a finished Stay to today's (and, across midnight, earlier days') minutes. */
+    fun recordStay(pkg: String, startMillis: Long, endMillis: Long) {
+        var from = startMillis
+        while (from < endMillis) {
+            val day = clock.dayOf(from)
+            val to = minOf(endMillis, clock.dayStart(day + 1))
+            if (to <= from) { counters.add(day, pkg, endMillis - from, 0); return }
+            counters.add(day, pkg, to - from, 0)
+            from = to
+        }
+    }
+
+    /** Counts a fresh open of [pkg] today. */
+    fun recordOpen(pkg: String) {
+        counters.add(clock.dayOf(clock.nowMillis()), pkg, 0, 1)
+    }
+
+    /** Millis until the soonest minutes Limit on [pkg] is reached while it stays in front; null if none can be. */
+    fun msUntilLimit(pkg: String, limits: List<Limit>, openStartMillis: Long): Long? {
+        val now = clock.nowMillis()
+        return limits.filter { pkg in it.packages }.flatMap { l ->
+            when (l.kind) {
+                LimitKind.MINUTES -> listOf(l.value * MIN - usedMs(l, openStartMillis))
+                LimitKind.OPENS -> l.minutesPerOpen?.let { listOf(it * MIN - (now - openStartMillis)) }.orEmpty()
+            }
+        }.filter { it > 0 }.minOrNull()
+    }
+
+    private fun usedMs(limit: Limit, openStartMillis: Long?): Long {
+        val now = clock.nowMillis()
+        val today = clock.dayOf(now)
+        val stored = limit.packages.sumOf { counters.get(today, it).ms }
+        val live = openStartMillis?.let { now - maxOf(it, clock.dayStart(today)) } ?: 0L
+        return stored + maxOf(0L, live)
+    }
+
+    private fun limitReached(pkg: String, limits: List<Limit>, openStartMillis: Long?): LimitOver? {
+        val now = clock.nowMillis()
+        val today = clock.dayOf(now)
+        for (l in limits) {
+            if (pkg !in l.packages) continue
+            when (l.kind) {
+                LimitKind.MINUTES -> {
+                    val used = usedMs(l, openStartMillis)
+                    if (used >= l.value * MIN) {
+                        return LimitOver(OverKind.MINUTES, ((used - l.value * MIN) / MIN).toInt(), l.value)
+                    }
+                }
+                LimitKind.OPENS -> {
+                    val opens = l.packages.sumOf { counters.get(today, it).opens }
+                    if (opens > l.value) return LimitOver(OverKind.OPENS, opens - l.value, l.value)
+                    val perOpen = l.minutesPerOpen
+                    if (perOpen != null && openStartMillis != null && now - openStartMillis >= perOpen * MIN) {
+                        return LimitOver(OverKind.PER_OPEN, ((now - openStartMillis - perOpen * MIN) / MIN).toInt(), perOpen)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun opensThisWeek(pkg: String): Int {
+        val today = clock.dayOf(clock.nowMillis())
+        return (today - 6..today).sumOf { counters.get(it, pkg).opens }
     }
 
     fun canContinue(pkg: String, mode: Mode): Boolean =
@@ -94,12 +197,13 @@ class RulesEngine(private val clock: Clock, private val passes: PassStore = InMe
     fun recordOutcome(pkg: String, outcome: Outcome, reason: String? = null): BlockEvent =
         BlockEvent(pkg, clock.nowMillis(), outcome, reason)
 
-    private fun passesToday(pkg: String): Int {
+    fun passesToday(pkg: String): Int {
         val today = clock.dayOf(clock.nowMillis())
         return passes.grants(pkg).count { clock.dayOf(it) == today }
     }
 
     companion object {
+        private const val MIN = 60_000L
         const val PASS_MILLIS = 5 * 60_000L
         const val MAX_PASSES_PER_DAY = 3
     }
