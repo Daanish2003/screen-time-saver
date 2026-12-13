@@ -54,6 +54,26 @@ export const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL,
     CHECK ((pkg IS NULL) <> (group_id IS NULL))
   )`,
+  // Progress (ticket #27): the append-only Award ledger (triggers refuse edits and deletes; a
+  // redemption is a negative-Points row) and unlocked Badges. (reason, source_id) is unique so
+  // re-evaluating never double-awards. Quest progress, Streak and Level are derived, not stored.
+  `CREATE TABLE award (
+    id TEXT PRIMARY KEY NOT NULL,
+    at_millis INTEGER NOT NULL,
+    xp INTEGER NOT NULL,
+    points INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    UNIQUE (reason, source_id)
+  );
+  CREATE TRIGGER award_no_update BEFORE UPDATE ON award
+    BEGIN SELECT RAISE(ABORT, 'award is append-only'); END;
+  CREATE TRIGGER award_no_delete BEFORE DELETE ON award
+    BEGIN SELECT RAISE(ABORT, 'award is append-only'); END;
+  CREATE TABLE badge_unlocked (
+    badge_id TEXT PRIMARY KEY NOT NULL,
+    at_millis INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
