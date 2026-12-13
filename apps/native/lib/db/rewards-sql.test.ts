@@ -1,4 +1,5 @@
 // @vitest-environment node
+// @ts-ignore node:sqlite types are not installed (test-only, runs under Node)
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
