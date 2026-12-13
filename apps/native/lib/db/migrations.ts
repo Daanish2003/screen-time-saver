@@ -119,6 +119,8 @@ export const MIGRATIONS: string[] = [
     key TEXT PRIMARY KEY NOT NULL,
     value TEXT NOT NULL
   )`,
+  // `trigger` is an SQL keyword; rename it so no query has to remember to quote it (existing DBs keep their rows).
+  `ALTER TABLE nudge RENAME COLUMN "trigger" TO trigger_kind`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

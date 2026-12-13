@@ -417,10 +417,10 @@ class BlockerService : AccessibilityService() {
     }
   }
 
-  /** Nudges are silent during Schedules, Focus, Beast Mode and Pause. */
-  private fun nudgesSilenced(): Boolean =
+  /** Nudges are silent during Focus, Beast Mode, Pause, and a Schedule that covers [pkg] (not any Schedule). */
+  private fun nudgesSilenced(pkg: String): Boolean =
     BlockerPrefs.pause(this).isPaused() || BlockerPrefs.mode(this) != Mode.NORMAL ||
-      Schedules.activeIds(rulesClock, BlockerPrefs.loadSchedules(this)).isNotEmpty()
+      Schedules.modeFor(rulesClock, BlockerPrefs.loadSchedules(this), pkg) != null
 
   /** Checks for habitual use of [pkg] now and again when continuous use reaches the threshold. */
   private fun armNudge(pkg: String) {
@@ -433,7 +433,7 @@ class BlockerService : AccessibilityService() {
   }
 
   private fun fireNudge(pkg: String) {
-    val trigger = BlockerPrefs.nudges(this).maybeNudge(pkg, stayStart, nudgesSilenced()) ?: return
+    val trigger = BlockerPrefs.nudges(this).maybeNudge(pkg, stayStart, nudgesSilenced(pkg)) ?: return
     Log.i(TAG, "nudge_shown pkg=$pkg trigger=$trigger")
     NudgeNotifier.show(this, pkg, trigger)
   }

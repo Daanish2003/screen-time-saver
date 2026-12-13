@@ -2,9 +2,10 @@ import * as SQLite from "expo-sqlite";
 
 import Blocker from "../../modules/blocker";
 import { drainBlockEvents, type BlockEventRow } from "../block-events";
-import { drainNudges, nudgeAward, type NudgeRow } from "../nudges";
+import { drainNudges, type NudgeRow } from "../nudges";
 import { newId } from "../uuid";
 import { migrate } from "./migrations";
+import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -43,30 +44,11 @@ export async function drainNativeEvents(): Promise<number> {
 /** Native Nudge queue -> SQLite, plus the XP bonus Award for responses that earned it. */
 export async function drainNativeNudges(): Promise<number> {
   const db = await getDb();
-  return drainNudges(Blocker, {
-    insert: async (n) => {
-      await db.runAsync(
-        "INSERT OR IGNORE INTO nudge (at_millis, pkg, trigger, outcome, bonus) VALUES (?, ?, ?, ?, ?)",
-        n.atMillis,
-        n.pkg,
-        n.trigger,
-        n.outcome,
-        n.bonus ? 1 : 0,
-      );
-      const a = nudgeAward(n);
-      if (a) {
-        await db.runAsync(
-          "INSERT OR IGNORE INTO award (id, at_millis, xp, points, reason, source_id) VALUES (?, ?, ?, ?, ?, ?)",
-          newId(),
-          n.atMillis,
-          a.xp,
-          a.points,
-          a.reason,
-          a.sourceId,
-        );
-      }
-    },
-  });
+  const nudgeDb: NudgeDb = {
+    run: (sql, ...params) => db.runAsync(sql, ...params).then(() => undefined),
+    transaction: (fn) => db.withTransactionAsync(fn),
+  };
+  return drainNudges(Blocker, { insert: (n) => insertNudgeWithAward(nudgeDb, n, newId) });
 }
 
 export async function recentNudges(limit = 100): Promise<NudgeRow[]> {
@@ -74,14 +56,14 @@ export async function recentNudges(limit = 100): Promise<NudgeRow[]> {
   const rows = await db.getAllAsync<{
     at_millis: number;
     pkg: string;
-    trigger: NudgeRow["trigger"];
+    trigger_kind: NudgeRow["trigger"];
     outcome: NudgeRow["outcome"];
     bonus: number;
   }>("SELECT * FROM nudge ORDER BY at_millis DESC LIMIT ?", limit);
   return rows.map((r) => ({
     atMillis: r.at_millis,
     pkg: r.pkg,
-    trigger: r.trigger,
+    trigger: r.trigger_kind,
     outcome: r.outcome,
     bonus: r.bonus === 1,
   }));
