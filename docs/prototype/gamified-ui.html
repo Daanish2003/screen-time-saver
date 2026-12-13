@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: what should Stillquest's gamified UI look like (Home, Block screen, Focus, You)?
+     Three structurally different variants, switch with the bar, ←/→ keys, or #A #B #C. Fake data, no persistence. -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stillquest UI prototype</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:15px system-ui,sans-serif;background:#0b0b10;color:#eee;min-height:100vh;display:grid;place-items:center;padding-bottom:70px}
+.phone{width:360px;height:720px;border-radius:34px;overflow:hidden;position:relative;border:8px solid #222;box-shadow:0 20px 60px #000a;display:flex;flex-direction:column}
+.screen{flex:1;overflow:auto;padding:18px;position:relative}
+.tabs{display:flex;justify-content:space-around;padding:10px 4px 14px}.tabs button{background:none;border:0;font:inherit;padding:6px 10px;cursor:pointer;color:inherit;opacity:.55}.tabs button.on{opacity:1;font-weight:700}
+.bar{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#fff;color:#111;border-radius:99px;padding:8px 14px;display:flex;gap:14px;align-items:center;box-shadow:0 6px 24px #000a;font-weight:600}
+.bar button{border:0;background:#eee;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:16px}
+h1{font-size:22px}h2{font-size:15px;margin:14px 0 8px;opacity:.8}.muted{opacity:.65;font-size:13px}
+.btn{display:block;width:100%;padding:13px;border-radius:14px;border:0;font:inherit;font-weight:700;cursor:pointer;margin-top:10px}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700}
+.row{display:flex;gap:10px;align-items:center}.grow{flex:1}
+.bubble{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;font-size:44px}
+@keyframes breathe{0%,100%{transform:scale(.7)}50%{transform:scale(1.15)}}
+.breathe{animation:breathe 8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.breathe{animation:none}}
+/* A: Quest Map (light, pastel, path) */
+.A{background:#f4f1ff;color:#2b2350}.A .tabs{background:#fff}.A .card{background:#fff;border-radius:20px;padding:14px;box-shadow:0 2px 0 #ddd6ff}
+.A .btn{background:#6c4cf1;color:#fff;box-shadow:0 4px 0 #4a30c4}.A .btn.alt{background:#fff;color:#4a30c4;box-shadow:0 4px 0 #ddd6ff}
+.A .node{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:#ddd6ff;border:4px solid #fff;box-shadow:0 3px 0 #c8bff8}.A .node.done{background:#7ee0a0}.A .node.now{background:#ffd166;transform:scale(1.15)}
+/* B: Arcade HUD (dark neon, bento) */
+.B{background:#0a0f1e;color:#dff;font-family:ui-monospace,Menlo,monospace}.B .tabs{background:#0f1730;border-top:1px solid #1d2b55}
+.B .tile{background:#111b3a;border:1px solid #24367a;border-radius:6px;padding:10px}.B .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.B .btn{background:#00e5a8;color:#02261d;border-radius:4px;text-transform:uppercase;letter-spacing:.06em}.B .btn.alt{background:transparent;color:#00e5a8;border:1px solid #00e5a8}
+.B .xp{height:14px;background:#0a1230;border:1px solid #24367a}.B .xp i{display:block;height:100%;background:linear-gradient(90deg,#00e5a8,#4cc3ff)}
+/* C: Cozy Habitat (soft, one hero scene) */
+.C{background:linear-gradient(#fde7d3,#f9c9a8 55%,#b5d99c);color:#4a2d1b}.C .tabs{background:#fff8}.C .sheet{position:absolute;left:0;right:0;bottom:0;background:#fffaf3;border-radius:28px 28px 0 0;padding:16px 18px;box-shadow:0 -8px 24px #0002}
+.C .btn{background:#e76f51;color:#fff;border-radius:99px}.C .btn.alt{background:#fff;color:#a8442c;border:2px solid #f0b8a4}
+.dim{filter:saturate(.6)}
+</style>
+<div id="root"></div>
+<div class="bar"><button id="prev">‹</button><span id="label"></span><button id="next">›</button></div>
+<script>
+const V=["A","B","C"],NAMES={A:"Quest Map",B:"Arcade HUD",C:"Cozy Habitat"};
+let variant=(location.hash.slice(1)||"A").toUpperCase(),tab="home";
+const state={passes:1,paying:false,block:false};
+const tabsList=["home","block","focus","you"];
+const tabLabel={home:"Home",block:"Block screen",focus:"Focus",you:"You"};
+const EX='<div class="muted" style="margin-top:10px">🛡 Payment, banking and phone apps are never blocked.</div>';
+const PAY=()=>`<button class="btn alt" onclick="state.paying=true;render()">I'm paying: pause 60 s</button>`;
+const PAYING=`<div class="card tile" style="margin-top:10px;padding:10px;text-align:center">Payment mode on, blocking paused for 60 s</div>`;
+
+const screens={
+A:{ // Quest Map: a winding path of daily goals, companion walking it
+ home:()=>`<div class="row"><div class="bubble" style="background:#ffd166;width:64px;height:64px;font-size:34px">🦊</div><div class="grow"><h1>Level 7 · Pathfinder</h1><div class="muted">Mo the fox · 340 / 500 XP</div></div><span class="pill" style="background:#ffd166">🔥 12</span></div>
+ <div class="card" style="margin-top:14px"><b>Today's trail</b>
+ <div style="display:flex;justify-content:space-around;margin:16px 0 6px"><div class="node done">✓</div><div class="node done">✓</div><div class="node now">🦊</div><div class="node">⭐</div></div>
+ <div class="muted" style="text-align:center">Stay under 2 h social → reach the star</div></div>
+ <h2>Quests</h2><div class="card">⏱ Social under 2 h · <b>1h 20m</b><br>🧘 One Focus Session · <b>0/1</b></div>
+ <h2>Weekly boss</h2><div class="card">👾 <b>The Doomscroll Dragon</b><div class="muted">Beat last week by 20% · 60% beaten</div></div>`,
+ block:()=>`<div style="text-align:center;padding-top:20px"><div class="bubble breathe" style="background:#ddd6ff;margin:0 auto;width:130px;height:130px;font-size:60px">🦊</div>
+ <h1 style="margin-top:20px">Take a breath first</h1><div class="muted">Instagram · 42 min over your trail goal</div>
+ <div class="card" style="margin-top:18px">🔥 12-day streak at stake · 1 Pass left today</div>
+ <button class="btn">Go back (keep the streak)</button>${state.paying?PAYING:PAY()}<button class="btn alt">Continue 5 min (after breathing)</button>${EX}</div>`,
+ focus:()=>`<h1>Focus</h1><div class="card" style="margin-top:12px;text-align:center"><div class="bubble" style="margin:auto;background:#ddd6ff;width:140px;height:140px;font-size:40px">25:00</div><div class="muted" style="margin-top:8px">Plant a tree while you focus</div><button class="btn">Start quest</button></div><div class="card" style="margin-top:10px">🔥 Beast Mode · no early exit</div>`,
+ you:()=>`<h1>Mo's den</h1><div class="card" style="margin-top:12px">🏅 Badges 6/10 · 🪙 420 Points · ❄ 2 streak freezes</div><h2>Rewards</h2><div class="card">🍦 Ice cream · 300 pts <button class="btn" style="margin-top:6px">Redeem</button></div>`},
+B:{ // Arcade HUD: stats as a heads-up display
+ home:()=>`<div class="tile"><div class="row"><b class="grow">LVL 7</b><span>🔥12 · 🪙420</span></div><div class="xp" style="margin-top:8px"><i style="width:68%"></i></div><div class="muted" style="margin-top:4px">340 / 500 XP</div></div>
+ <div class="grid" style="margin-top:8px"><div class="tile"><div class="muted">TODAY</div><h1>1h20</h1></div><div class="tile"><div class="muted">LIMIT</div><h1>2h00</h1></div><div class="tile"><div class="muted">BLOCKS</div><h1>7</h1></div><div class="tile"><div class="muted">PASSES</div><h1>1/3</h1></div></div>
+ <h2>▶ DAILY MISSIONS</h2><div class="tile">[✓] Under 2h social<br>[ ] Finish Focus ×1  +50xp</div><h2>▶ WEEKLY BOSS</h2><div class="tile">DOOMSCROLL DRAGON ▮▮▮▮▮▯▯▯ 60% HP</div>`,
+ block:()=>`<div style="padding-top:12px"><div class="tile" style="text-align:center"><div class="muted">ACCESS DENIED</div><h1 style="font-size:30px;margin:8px 0">COOLDOWN 00:10</h1><div class="xp"><i style="width:30%"></i></div></div>
+ <div class="grid" style="margin-top:8px"><div class="tile">OVER LIMIT<br><b>+42m</b></div><div class="tile">STREAK RISK<br><b>🔥12</b></div></div>
+ <button class="btn">Abort: go back +5xp</button>${state.paying?PAYING:PAY()}<button class="btn alt">Burn a pass (1 left)</button>${EX}</div>`,
+ focus:()=>`<h1>▶ FOCUS RUN</h1><div class="tile" style="text-align:center;margin-top:10px"><h1 style="font-size:46px">25:00</h1><div class="muted">XP multiplier ×1.5</div></div><button class="btn">Start run</button><button class="btn alt">Beast mode (hardcore)</button>`,
+ you:()=>`<h1>▶ PROFILE</h1><div class="grid" style="margin-top:8px"><div class="tile">🏅 6/10</div><div class="tile">❄ ×2 freezes</div><div class="tile">🪙 420</div><div class="tile">🎁 3 rewards</div></div><h2>▶ LOADOUT</h2><div class="tile">Companion: Mo (lvl 7)</div>`},
+C:{ // Cozy Habitat: the companion's world is the screen; data lives in a bottom sheet
+ home:()=>`<div style="text-align:center;padding-top:6px"><div class="muted">Level 7 · 🔥 12 days</div><div style="font-size:120px;margin-top:20px">🦊</div><div style="font-size:30px;letter-spacing:8px">🌳🌱🌸</div><div class="muted" style="margin-top:6px">Mo is happy: you're under your limit</div></div>
+ <div class="sheet"><b>Today</b><div class="row" style="margin:8px 0"><div class="grow">Social 1h 20m of 2h<div style="height:8px;border-radius:9px;background:#f0d9c8;margin-top:5px"><i style="display:block;width:66%;height:100%;border-radius:9px;background:#e76f51"></i></div></div></div><div class="muted">Quest: one Focus Session → water the garden 🌱</div></div>`,
+ block:()=>`<div style="text-align:center;padding-top:30px"><div class="breathe" style="font-size:110px;display:inline-block">🦊</div><h1 style="margin-top:10px">Mo is waiting with you</h1><div class="muted">Instagram can wait. 12 days of calm are growing.</div>
+ <button class="btn" style="margin-top:26px">Take me back</button>${state.paying?PAYING:PAY()}<button class="btn alt">Not yet… 5 more minutes</button>${EX}</div>`,
+ focus:()=>`<div style="text-align:center;padding-top:20px"><div style="font-size:90px">🌱</div><h1 style="font-size:40px">25:00</h1><div class="muted">Your seed grows while you're away from your phone</div><button class="btn" style="margin-top:20px">Plant & focus</button></div>`,
+ you:()=>`<h1>The garden</h1><div style="font-size:36px;margin:14px 0">🌳🌸🌱🌷🌻🍄</div><div class="sheet"><b>Badges 6/10 · 🪙 420</b><div class="muted">❄ 2 streak freezes · 🎁 Ice cream (300)</div></div>`}
+};
+function render(){
+ const s=screens[variant][tab]();
+ root.innerHTML=`<div class="phone ${variant}"><div class="screen ${tab==="block"?"":""}">${s}</div><div class="tabs">${tabsList.map(t=>`<button class="${t===tab?"on":""}" onclick="tab='${t}';state.paying=false;render()">${tabLabel[t]}</button>`).join("")}</div></div>`;
+ label.textContent=`${variant} (${NAMES[variant]})`;location.hash=variant;
+}
+function go(d){variant=V[(V.indexOf(variant)+d+V.length)%V.length];render()}
+prev.onclick=()=>go(-1);next.onclick=()=>go(1);
+addEventListener("keydown",e=>{if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
+if(!V.includes(variant))variant="A";render();
+</script>
