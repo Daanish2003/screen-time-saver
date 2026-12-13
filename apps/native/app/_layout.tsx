@@ -8,6 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { AppThemeProvider } from "@/contexts/app-theme-context";
 import { drainNativeEvents, drainNativeNudges } from "@/lib/db";
 import { mirrorBlocklist } from "@/lib/db/rules";
+import { mirrorStoredSettings } from "@/lib/db/settings";
 import { useBlockingHealth } from "@/lib/health-runtime";
 
 import Blocker from "../modules/blocker";
@@ -26,6 +27,7 @@ function StackLayout() {
   return (
     <Stack screenOptions={{}}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="settings" options={{ title: "Settings" }} />
       <Stack.Screen name="schedules" options={{ title: "Schedules and Pause" }} />
     </Stack>
   );
@@ -37,6 +39,7 @@ export default function Layout() {
     drainNativeEvents().catch(() => {});
     drainNativeNudges().catch(() => {});
     mirrorBlocklist().catch(() => {});
+    mirrorStoredSettings().catch(() => {});
   }, []);
 
   return (

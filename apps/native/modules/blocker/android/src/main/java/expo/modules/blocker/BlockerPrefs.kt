@@ -15,6 +15,7 @@ import app.screentimesaver.rules.FocusSessions
 import app.screentimesaver.rules.SessionRecord
 import app.screentimesaver.rules.SessionStore
 import app.screentimesaver.rules.Mode
+import app.screentimesaver.rules.PassSettings
 import app.screentimesaver.rules.PassStore
 import app.screentimesaver.rules.Pause
 import app.screentimesaver.rules.PausePeriod
@@ -110,6 +111,25 @@ object BlockerPrefs {
       .putBoolean("nudge_enabled", s.enabled)
       .putInt("nudge_continuous_min", s.continuousMinutes)
       .putInt("nudge_opens_hour", s.opensPerHour)
+      .apply()
+  }
+
+  /** Pass length, daily cap and countdown mirrored by Settings (#31); defaults 5 min / 3 / 10 s, always clamped. */
+  fun passSettings(c: Context): PassSettings {
+    val d = PassSettings()
+    return PassSettings(
+      prefs(c).getInt("pass_minutes", d.passMinutes),
+      prefs(c).getInt("pass_daily_cap", d.dailyCap),
+      prefs(c).getInt("countdown_seconds", d.countdownSeconds),
+    ).sanitized()
+  }
+
+  fun setPassSettings(c: Context, s: PassSettings) {
+    val v = s.sanitized()
+    prefs(c).edit()
+      .putInt("pass_minutes", v.passMinutes)
+      .putInt("pass_daily_cap", v.dailyCap)
+      .putInt("countdown_seconds", v.countdownSeconds)
       .apply()
   }
 

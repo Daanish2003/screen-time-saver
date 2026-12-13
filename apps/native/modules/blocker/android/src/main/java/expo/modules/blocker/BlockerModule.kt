@@ -6,6 +6,7 @@ import android.provider.Settings
 import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.NudgeSettings
+import app.screentimesaver.rules.PassSettings
 import app.screentimesaver.rules.Schedules
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -117,6 +118,10 @@ class BlockerModule : Module() {
     // Nudges: thresholds mirrored from Settings; ended Nudges as "<shownAt> <pkg> <TRIGGER> <OUTCOME> <bonus 0|1>".
     Function("setNudgeSettings") { enabled: Boolean, continuousMinutes: Int, opensPerHour: Int ->
       BlockerPrefs.setNudgeSettings(context, NudgeSettings(enabled, continuousMinutes, opensPerHour))
+    }
+    // Pass length (min), daily cap per app, block-screen countdown (s); clamped to sane ranges natively.
+    Function("setPassSettings") { passMinutes: Int, dailyCap: Int, countdownSeconds: Int ->
+      BlockerPrefs.setPassSettings(context, PassSettings(passMinutes, dailyCap, countdownSeconds))
     }
     Function("getNudges") {
       BlockerPrefs.nudges(context).apply { closeStalePending() }.records().map { it.toLine() }

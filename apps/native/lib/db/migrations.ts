@@ -113,6 +113,12 @@ export const MIGRATIONS: string[] = [
     bonus INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (at_millis, pkg)
   )`,
+  // Settings (ticket #31): key/value rows, the source of truth for the owner's tunable rules.
+  // The service holds a mirror (SharedPreferences) rewritten from here on every change and app open.
+  `CREATE TABLE setting (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

@@ -41,7 +41,7 @@ class BlockerService : AccessibilityService() {
   private val engine by lazy {
     RulesEngine(object : Clock {
       override fun nowMillis() = System.currentTimeMillis()
-    }, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) })
+    }, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) }, { BlockerPrefs.passSettings(this) })
   }
   // Fires when the app in front reaches a minutes Limit while it is being used.
   private val limitHandler = Handler(Looper.getMainLooper())
@@ -184,7 +184,7 @@ class BlockerService : AccessibilityService() {
       }
       listOf(
         "cost_streak" to "Streak: ${d.streak} day${if (d.streak == 1) "" else "s"}",
-        "cost_passes" to "Passes used today: ${d.passesToday} of ${RulesEngine.MAX_PASSES_PER_DAY}",
+        "cost_passes" to "Passes used today: ${d.passesToday} of ${engine.currentSettings().dailyCap}",
         "cost_opens" to "Opens this week: ${d.opensThisWeek}",
       ).forEach { (desc, label) ->
         addView(TextView(context).apply {
@@ -243,7 +243,7 @@ class BlockerService : AccessibilityService() {
     // Timestamped by logcat; scripts/measure-block-latency.sh reads this line.
     Log.i(TAG, "block_shown pkg=$pkg canContinue=$canContinue")
     if (canContinue) {
-      var left = COUNTDOWN_SECONDS
+      var left = engine.currentSettings().countdownSeconds
       val tick = object : Runnable {
         override fun run() {
           if (overlay !== root) return
@@ -460,7 +460,6 @@ class BlockerService : AccessibilityService() {
   companion object {
     @Volatile var instance: BlockerService? = null
     private const val TAG = "STSaverBlocker"
-    private const val COUNTDOWN_SECONDS = 10
     private const val HEARTBEAT_MS = 30_000L
   }
 }
