@@ -17,7 +17,7 @@ The screen shown in place of a blocked app, with a delay, an intent prompt and "
 _Avoid_: Overlay, interstitial
 
 **Pass**:
-A short time-boxed permission (5 minutes) to use a blocked app, earned by getting through the block screen.
+A short time-boxed permission (5 minutes) to use a blocked app, earned by getting through the block screen; at most 3 per app per day, and never during a Focus Session or Beast Mode.
 _Avoid_: Unlock, snooze
 
 **Daily Limit**:
@@ -89,7 +89,7 @@ A switch that suspends Blocks and freezes the Streak for sick days or travel.
 _Avoid_: Vacation mode, snooze
 
 **Reason log**:
-The record of reasons typed on the Block screen, shown in Insights.
+The record of reasons chosen on the Block screen, shown in Insights.
 _Avoid_: Journal
 
 **Stay**:
@@ -103,3 +103,11 @@ _Avoid_: Transaction, score entry
 **Pause period**:
 A recorded span during which Pause mode is on; paused days neither extend nor break the Streak.
 _Avoid_: Break, holiday
+
+**Heartbeat**:
+The timestamp the blocking service keeps writing while it runs, used to tell when blocking was off.
+_Avoid_: Ping, keepalive
+
+**Unprotected gap**:
+A span between the last Heartbeat and the moment the app noticed the service was off, shown in Insights.
+_Avoid_: Outage, downtime
