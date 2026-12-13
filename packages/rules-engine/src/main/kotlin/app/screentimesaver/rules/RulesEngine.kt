@@ -53,6 +53,8 @@ sealed interface Decision {
         val scheduled: Boolean = false,
         val passesToday: Int = 0,
         val opensThisWeek: Int = 0,
+        /** True for the 30-minute block created by accepting a Nudge. */
+        val timed: Boolean = false,
     ) : Decision
 }
 
@@ -110,9 +112,21 @@ class RulesEngine(
         openStartMillis: Long? = null,
         schedules: List<Schedule> = emptyList(),
         paused: Boolean = false,
+        blockedUntilMillis: Long? = null,
     ): Decision {
         // Pause suspends everything: blocks, Limits and Schedules.
         if (paused) return Decision.Allow
+        // A 30-minute block from an accepted Nudge: no Continue, whatever else applies.
+        if (blockedUntilMillis != null && clock.nowMillis() < blockedUntilMillis) {
+            return Decision.Block(
+                pkg,
+                canContinue = false,
+                streak = streak.current(),
+                passesToday = passesToday(pkg),
+                opensThisWeek = opensThisWeek(pkg),
+                timed = true,
+            )
+        }
         val scheduleMode = Schedules.modeFor(clock, schedules, pkg)
         val effective = Schedules.stronger(mode, scheduleMode)
         val over = limitReached(pkg, limits, openStartMillis)
