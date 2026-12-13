@@ -31,6 +31,7 @@ class BlockerModule : Module() {
       context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     Function("showBlockingOffNotification") { BlockingOffNotifier.show(context) }
+    Function("showSessionAlert") { BlockingOffNotifier.showSessionAlert(context) }
     Function("cancelBlockingOffNotification") { BlockingOffNotifier.cancel(context) }
     // Small key/value store in the same SharedPreferences (onboarding flag, Unprotected gaps).
     Function("getItem") { key: String -> BlockerPrefs.getItem(context, key) }
@@ -50,6 +51,24 @@ class BlockerModule : Module() {
     Function("getUsageTodayMs") { UsageReader.todayMs(context) }
 
     // "NORMAL" | "FOCUS" | "BEAST"; Focus/Beast take away Continue on the block screen.
+    // Focus Sessions: the native side owns the timer so the service and Quick Settings tile work with the app closed.
+    Function("startSession") { mode: String, minutes: Int ->
+      val started = BlockerPrefs.sessions(context).start(Mode.valueOf(mode), minutes) != null
+      if (started) FocusCoordinator.sessionChanged(context)
+      started
+    }
+    // "<MODE> <startMillis> <plannedMillis>" or null.
+    Function("getSession") { BlockerPrefs.sessions(context).active()?.toLine() }
+    Function("endSessionEarly") {
+      val ended = BlockerPrefs.sessions(context).endEarly()
+      if (ended) FocusCoordinator.sessionChanged(context)
+      ended
+    }
+    Function("showEmergencyExit") { BlockerService.instance?.showEmergencyExit() ?: false }
+    // "<MODE> <start> <planned> <actual> <OUTCOME>", oldest first.
+    Function("getSessionRecords") { BlockerPrefs.sessions(context).records().map { it.toLine() } }
+    Function("removeSessionRecords") { count: Int -> BlockerPrefs.sessions(context).removeRecords(count) }
+
     Function("setMode") { mode: String -> BlockerPrefs.setMode(context, Mode.valueOf(mode)) }
   }
 }

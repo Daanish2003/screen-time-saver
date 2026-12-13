@@ -33,6 +33,15 @@ export const MIGRATIONS: string[] = [
     opens INTEGER NOT NULL,
     PRIMARY KEY (day, pkg)
   )`,
+  // Focus Sessions (ticket #26): one row per finished session, keyed by start time so drains are idempotent.
+  `CREATE TABLE focus_session (
+    start_millis INTEGER PRIMARY KEY NOT NULL,
+    mode TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'manual',
+    planned_ms INTEGER NOT NULL,
+    actual_ms INTEGER NOT NULL,
+    outcome TEXT NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

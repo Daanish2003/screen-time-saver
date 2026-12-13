@@ -13,7 +13,11 @@ object BlockingOffNotifier {
   private const val CHANNEL = "blocking_off"
   private const val ID = 4201
 
-  fun show(c: Context) {
+  /** Louder variant raised while a Focus Session or Beast Mode is running (replaces the plain one). */
+  fun showSessionAlert(c: Context) =
+    show(c, "Focus Session: blocking is off", "Your session is not protected. Tap to re-enable.")
+
+  fun show(c: Context, title: String = "Blocking is off", text: String = "Tap to re-enable") {
     val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     nm.createNotificationChannel(
       NotificationChannel(CHANNEL, "Blocking status", NotificationManager.IMPORTANCE_HIGH),
@@ -25,8 +29,8 @@ object BlockingOffNotifier {
     )
     val n = Notification.Builder(c, CHANNEL)
       .setSmallIcon(android.R.drawable.ic_dialog_alert)
-      .setContentTitle("Blocking is off")
-      .setContentText("Tap to re-enable")
+      .setContentTitle(title)
+      .setContentText(text)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setContentIntent(tap)

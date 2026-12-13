@@ -15,10 +15,14 @@ import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Decision
+import app.screentimesaver.rules.EmergencyExitGate
+import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.Outcome
 import app.screentimesaver.rules.REASON_CHIPS
 import app.screentimesaver.rules.RulesEngine
@@ -61,9 +65,26 @@ class BlockerService : AccessibilityService() {
     }
   }
 
+  // Session timer and session-change reactions; kept apart from uiHandler because removeOverlay() clears that one.
+  private val sessionHandler = Handler(Looper.getMainLooper())
+  private val sessionEnd = Runnable { onSessionChanged() }
+
+  /** The Focus Session started, ended or ran out: re-time the end check and re-evaluate the app in front. */
+  fun onSessionChanged() {
+    sessionHandler.post {
+      sessionHandler.removeCallbacks(sessionEnd)
+      val active = BlockerPrefs.sessions(this).active()
+      if (active != null) sessionHandler.postDelayed(sessionEnd, active.endMillis - System.currentTimeMillis() + 50)
+      removeOverlay()
+      lastPkg?.let { reevaluate(it) }
+    }
+  }
+
   override fun onServiceConnected() {
     super.onServiceConnected()
+    instance = this
     BlockingOffNotifier.cancel(this)
+    onSessionChanged()
     registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
     handler.removeCallbacks(beat)
     beat.run()
@@ -74,13 +95,23 @@ class BlockerService : AccessibilityService() {
     closeStay()
     runCatching { unregisterReceiver(screenOff) }
     BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
+    instance = null
+    sessionHandler.removeCallbacks(sessionEnd)
+    // Switched off mid-session: Android cannot lock the setting, so alert loudly instead.
+    if (BlockerPrefs.sessions(this).shouldAlertServiceDisabled()) BlockingOffNotifier.showSessionAlert(this)
     return super.onUnbind(intent)
   }
 
   override fun onAccessibilityEvent(e: AccessibilityEvent) {
     if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
     val pkg = e.packageName?.toString() ?: return
-    if (pkg == packageName || pkg == lastPkg) return
+    if (pkg == packageName) {
+      // Our own app is in front: forget the previous app so a session starting here does not block it.
+      if (lastPkg != null) { closeStay(); lastPkg = null }
+      removeOverlay()
+      return
+    }
+    if (pkg == lastPkg) return
     if (pkg == "com.android.systemui") return
     closeStay()
     lastPkg = pkg
@@ -119,6 +150,17 @@ class BlockerService : AccessibilityService() {
       root.addView(countdown)
       root.addView(chips)
     }
+    if (BlockerPrefs.mode(this) == Mode.BEAST) {
+      root.addView(TextView(this).apply {
+        text = "Beast Mode: no early end"
+        setTextColor(Color.LTGRAY)
+      })
+      root.addView(Button(this).apply {
+        text = "Emergency exit"
+        contentDescription = "emergency_exit"
+        setOnClickListener { showEmergencyExit() }
+      })
+    }
     root.addView(Button(this).apply {
       text = "Go back"
       contentDescription = "go_back"
@@ -153,6 +195,108 @@ class BlockerService : AccessibilityService() {
       }
       uiHandler.post(tick)
     }
+  }
+
+  /**
+   * Beast Mode emergency exit as native views in the overlay: hold the button for 30 seconds,
+   * then type the phrase. Returns false when no Beast Mode session is running.
+   */
+  fun showEmergencyExit(): Boolean {
+    if (BlockerPrefs.sessions(this).active()?.mode != Mode.BEAST) return false
+    uiHandler.post { buildEmergencyExit() }
+    return true
+  }
+
+  private fun buildEmergencyExit() {
+    removeOverlay()
+    val gate = EmergencyExitGate(object : Clock {
+      override fun nowMillis() = System.currentTimeMillis()
+    })
+    val root = LinearLayout(this).apply {
+      orientation = LinearLayout.VERTICAL
+      gravity = Gravity.CENTER
+      setBackgroundColor(Color.parseColor("#1a0b0b"))
+      setPadding(64, 64, 64, 64)
+    }
+    fun label(t: String, size: Float = 16f) = TextView(this).apply {
+      text = t
+      setTextColor(Color.WHITE)
+      textSize = size
+    }
+    root.addView(label("Emergency exit", 24f))
+    root.addView(label("Hold the button for 30 seconds, then type the phrase to leave Beast Mode."))
+    val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
+    val phrase = EditText(this).apply {
+      hint = EmergencyExitGate.PHRASE
+      setTextColor(Color.WHITE)
+      setHintTextColor(Color.GRAY)
+      contentDescription = "emergency_phrase"
+      isEnabled = false
+      setSingleLine()
+    }
+    val exit = Button(this).apply {
+      text = "Exit Beast Mode"
+      contentDescription = "emergency_confirm"
+      isEnabled = false
+    }
+    val hold = Button(this).apply {
+      text = "Hold for 30 seconds"
+      contentDescription = "emergency_hold"
+      setOnTouchListener { v, ev ->
+        when (ev.actionMasked) {
+          android.view.MotionEvent.ACTION_DOWN -> gate.pressDown()
+          android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+            gate.release()
+            v.performClick()
+          }
+        }
+        true
+      }
+    }
+    phrase.addTextChangedListener(object : android.text.TextWatcher {
+      override fun afterTextChanged(s: android.text.Editable?) { exit.isEnabled = gate.canExit(s?.toString().orEmpty()) }
+      override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+      override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+    })
+    exit.setOnClickListener {
+      if (!gate.canExit(phrase.text.toString())) return@setOnClickListener
+      if (BlockerPrefs.sessions(this).emergencyExit()) {
+        Log.i(TAG, "emergency_exit_done")
+        FocusCoordinator.sessionChanged(this)
+      }
+    }
+    root.addView(hold)
+    root.addView(progress)
+    root.addView(phrase)
+    root.addView(exit)
+    root.addView(Button(this).apply {
+      text = "Cancel"
+      contentDescription = "emergency_cancel"
+      setOnClickListener { removeOverlay(); lastPkg?.let { reevaluate(it) } }
+    })
+    val params = WindowManager.LayoutParams(
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+      WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+      PixelFormat.OPAQUE,
+    ).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE }
+    (getSystemService(WINDOW_SERVICE) as WindowManager).addView(root, params)
+    overlay = root
+    Log.i(TAG, "emergency_exit_shown")
+    val tick = object : Runnable {
+      override fun run() {
+        if (overlay !== root) return
+        progress.progress = (gate.progress() * 1000).toInt()
+        if (gate.holdComplete() && !phrase.isEnabled) {
+          phrase.isEnabled = true
+          hold.text = "Held. Now type the phrase"
+          Log.i(TAG, "emergency_hold_complete")
+        }
+        uiHandler.postDelayed(this, 100)
+      }
+    }
+    uiHandler.post(tick)
   }
 
   private fun continueWith(pkg: String, reason: String) {
@@ -199,9 +343,10 @@ class BlockerService : AccessibilityService() {
     super.onDestroy()
   }
 
-  private companion object {
-    const val TAG = "STSaverBlocker"
-    const val COUNTDOWN_SECONDS = 10
-    const val HEARTBEAT_MS = 30_000L
+  companion object {
+    @Volatile var instance: BlockerService? = null
+    private const val TAG = "STSaverBlocker"
+    private const val COUNTDOWN_SECONDS = 10
+    private const val HEARTBEAT_MS = 30_000L
   }
 }
