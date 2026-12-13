@@ -7,7 +7,42 @@ Scope of this note: how payment apps detect an active accessibility service, and
 design. The rest of #37 (package allowlists, `ApplicationInfo.category`, default dialer/SMS roles, updatable
 list without a server) was NOT researched here and is still open.
 
-## Answer in short
+## Update after owner correction (cause is UNPROVEN)
+
+The owner later noted the test device runs a debug build installed over USB with developer options and USB
+debugging on. There are three suspects, and none is confirmed: (a) accessibility service enabled,
+(b) USB debugging / developer options on, (c) debug or sideloaded build failing Play Integrity.
+The "Answer in short" below was written before this and assumed (a); read it as "what is documented about (a)",
+not as the diagnosis. Per-suspect findings are in the next section.
+
+## Per-suspect findings
+
+| Suspect | Documented way a payment app can detect it | Evidence strength |
+|---|---|---|
+| (a) Accessibility service enabled | Play Integrity `appAccessRiskVerdict` (`*_CAPTURING`, `*_CONTROLLING`, `*_OVERLAYS`); `AccessibilityManager.getEnabledAccessibilityServiceList`. Verified services are excluded. | Mechanism documented and applies to us. Whether Google Pay enforces it: unverified. |
+| (b) USB debugging / developer options | `Settings.Global.ADB_ENABLED` and `DEVELOPMENT_SETTINGS_ENABLED` exist, but the reference says each "will always return 0 for all third-party apps". No Play Integrity verdict field covers either. | Documented: a normal third-party app cannot read them through these constants. Other routes (system properties, a privileged app, OEM APIs) were not researched; Google Pay is Google-signed, whether it gets special access is unknown. |
+| (c) Debug / sideloaded build | Play Integrity `appIntegrity` and `accountDetails` verdicts are about the app that requests the token (Google Pay itself), not about other apps, so our build's signature or `debuggable` flag does not enter them. Our build only counts through app access risk: sideloaded apps get the `UNKNOWN_` prefix instead of `KNOWN_`. | Documented. So "our debug build fails integrity" is not a mechanism by itself; "our sideloaded app is an unknown app with a risky capability" is the same signal as (a). |
+
+Sources: https://developer.android.com/reference/android/provider/Settings.Global (ADB_ENABLED,
+DEVELOPMENT_SETTINGS_ENABLED), https://developer.android.com/google/play/integrity/verdicts,
+https://developer.android.com/google/play/integrity/overview (app access risk "for example, by misusing the
+accessibility permission"; `appRecognitionVerdict` and `appLicensingVerdict` are checks the requesting app makes
+on itself).
+
+Consequences:
+- (a) and (c) are not independent: a sideloaded build with an enabled accessibility service is the worst case
+  (`UNKNOWN_CAPTURING/CONTROLLING`). A Play-installed build gets `KNOWN_` but is still flagged unless the
+  service is a verified accessibility tool, which we cannot be.
+- (b) has no documented detection path for a third-party payment app. It is not ruled out (apps may use
+  undocumented means, and the device-level `deviceIntegrity` verdict is not documented to depend on it either),
+  but the evidence for it is weaker than for (a).
+- The unknown that decides this is an experiment, not more reading. Isolation matrix on the Xiaomi device:
+  1) everything on (baseline, expect refusal); 2) accessibility service off only; 3) USB debugging and
+  developer options off only (the debug APK can stay installed); 4) both off. Whichever single change clears
+  the refusal names the cause. If only (4) clears it, both contribute. Also try a release-signed build to
+  separate (c) from the rest.
+
+## Answer in short (about suspect (a) only)
 
 1. Payment apps can and do refuse to run when a non-exempt accessibility service is active. The first-party,
    documented mechanism is the Play Integrity API "app access risk" verdict. Google Pay's exact internal check
