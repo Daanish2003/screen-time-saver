@@ -74,6 +74,17 @@ export const MIGRATIONS: string[] = [
     badge_id TEXT PRIMARY KEY NOT NULL,
     at_millis INTEGER NOT NULL
   )`,
+  // Rewards (ticket #28): editable/archivable Rewards, and a nullable reward_id on the ledger so a
+  // redemption (negative Points) points at its Reward. ALTER ADD COLUMN leaves the append-only
+  // triggers intact.
+  `CREATE TABLE IF NOT EXISTS reward (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    cost INTEGER NOT NULL CHECK (cost > 0),
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
+  `ALTER TABLE award ADD COLUMN reward_id TEXT`,
   // Schedules and Pause mode (ticket #25). days is ISO weekday digits ("12345"); an end before the
   // start runs overnight. A Pause period is open (end_millis NULL) while Pause is on; the service closes it and it is drained here.
   `CREATE TABLE schedule (
