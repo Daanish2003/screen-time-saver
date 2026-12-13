@@ -7,12 +7,13 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider } from "@/contexts/app-theme-context";
 import { drainNativeEvents } from "@/lib/db";
+import { mirrorBlocklist } from "@/lib/db/rules";
 import { useBlockingHealth } from "@/lib/health-runtime";
 
 import Blocker from "../modules/blocker";
 
 export const unstable_settings = {
-  anchor: "(drawer)",
+  anchor: "(tabs)",
 };
 
 function StackLayout() {
@@ -24,8 +25,7 @@ function StackLayout() {
   }, [router]);
   return (
     <Stack screenOptions={{}}>
-      <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
-      <Stack.Screen name="modal" options={{ title: "Modal", presentation: "modal" }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
     </Stack>
   );
 }
@@ -34,6 +34,7 @@ export default function Layout() {
   // On app open: move Block events from the native queue into SQLite.
   useEffect(() => {
     drainNativeEvents().catch(() => {});
+    mirrorBlocklist().catch(() => {});
   }, []);
 
   return (

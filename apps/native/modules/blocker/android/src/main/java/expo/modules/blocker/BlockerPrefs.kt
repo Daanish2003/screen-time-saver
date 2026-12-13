@@ -13,6 +13,7 @@ import app.screentimesaver.rules.PassStore
 object BlockerPrefs {
   private const val FILE = "blocker"
   private const val MAX_EVENTS = 500
+  private const val MAX_STAYS = 5000
 
   private fun prefs(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -37,6 +38,22 @@ object BlockerPrefs {
   fun removeEvents(c: Context, count: Int) {
     val lines = events(c).map { it.toLine() }.drop(count)
     prefs(c).edit().putString("events", lines.joinToString("\n")).apply()
+  }
+
+  /** Stays ("<startMillis> <endMillis> <package>"), oldest first; the app rolls them into daily totals. */
+  @Synchronized
+  fun recordStay(c: Context, pkg: String, startMillis: Long, endMillis: Long) {
+    if (endMillis <= startMillis) return
+    val lines = stays(c) + "$startMillis $endMillis $pkg"
+    prefs(c).edit().putString("stays", lines.takeLast(MAX_STAYS).joinToString("\n")).apply()
+  }
+
+  fun stays(c: Context): List<String> =
+    (prefs(c).getString("stays", "") ?: "").lines().filter { it.isNotBlank() }
+
+  @Synchronized
+  fun removeStays(c: Context, count: Int) {
+    prefs(c).edit().putString("stays", stays(c).drop(count).joinToString("\n")).apply()
   }
 
   /** Focus Session / Beast Mode state, set by the app (Focus tickets own the writer). */
