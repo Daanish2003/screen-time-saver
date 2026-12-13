@@ -35,33 +35,6 @@ export function formatRemaining(ms: number): string {
 export const parseSessionRecord = (line: string): SessionRecordRow | null =>
   sessionRecord.parse(line);
 
-export interface SessionRecordSource {
-  getSessionRecords(): string[];
-  removeSessionRecords(count: number): void;
-}
-
-export interface SessionRecordSink {
-  insert(record: SessionRecordRow): Promise<void>;
-}
-
-/** Moves finished sessions from the native queue into SQLite; returns how many were stored. */
-export async function drainSessionRecords(
-  source: SessionRecordSource,
-  sink: SessionRecordSink,
-): Promise<number> {
-  const lines = source.getSessionRecords();
-  let stored = 0;
-  for (const line of lines) {
-    const record = parseSessionRecord(line);
-    if (!record) continue;
-    await sink.insert(record);
-    stored++;
-  }
-  // Inserts are idempotent (keyed by start time), so a crash before this line is safe.
-  if (lines.length > 0) source.removeSessionRecords(lines.length);
-  return stored;
-}
-
 /** The service being off only matters (and alerts) while a session is running. */
 export function sessionNeedsAlert(session: Session | null, serviceEnabled: boolean): boolean {
   return session !== null && !serviceEnabled;

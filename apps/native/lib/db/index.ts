@@ -1,9 +1,11 @@
 import * as SQLite from "expo-sqlite";
 
 import Blocker from "../../modules/blocker";
-import { drainBlockEvents, type BlockEventRow } from "../block-events";
-import { drainNudges, type NudgeRow } from "../nudges";
+import type { BlockEventRow } from "../block-events";
+import { drainQueue } from "../drain";
+import type { NudgeRow } from "../nudges";
 import { newId } from "../uuid";
+import { event, nudge } from "../wire";
 import { migrate } from "./migrations";
 import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
 
@@ -25,10 +27,20 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
   return dbPromise;
 }
 
+/** Runs [fn] in one SQLite transaction. */
+export async function transaction(fn: () => Promise<void>): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(fn);
+}
+
 /** Called on app open: native event queue -> SQLite. */
 export async function drainNativeEvents(): Promise<number> {
   const db = await getDb();
-  return drainBlockEvents(Blocker, {
+  const rows = await drainQueue({
+    read: () => Blocker.getBlockEvents(),
+    remove: (n) => Blocker.removeBlockEvents(n),
+    parse: event.parse,
+    transaction,
     insert: async (e) => {
       await db.runAsync(
         "INSERT OR IGNORE INTO block_event (at_millis, pkg, outcome, reason) VALUES (?, ?, ?, ?)",
@@ -39,6 +51,7 @@ export async function drainNativeEvents(): Promise<number> {
       );
     },
   });
+  return rows.length;
 }
 
 /** Native Nudge queue -> SQLite, plus the XP bonus Award for responses that earned it. */
@@ -46,9 +59,15 @@ export async function drainNativeNudges(): Promise<number> {
   const db = await getDb();
   const nudgeDb: NudgeDb = {
     run: (sql, ...params) => db.runAsync(sql, ...params).then(() => undefined),
-    transaction: (fn) => db.withTransactionAsync(fn),
   };
-  return drainNudges(Blocker, { insert: (n) => insertNudgeWithAward(nudgeDb, n, newId) });
+  const rows = await drainQueue({
+    read: () => Blocker.getNudges(),
+    remove: (n) => Blocker.removeNudges(n),
+    parse: nudge.parse,
+    transaction,
+    insert: (n) => insertNudgeWithAward(nudgeDb, n, newId),
+  });
+  return rows.length;
 }
 
 export async function recentNudges(limit = 100): Promise<NudgeRow[]> {

@@ -1,8 +1,10 @@
 import { mirrorStreakSoon } from "./streak";
 import Blocker from "../../modules/blocker";
 import { newId } from "../uuid";
-import { parsePauseRecord, scheduleLines, type ScheduleRow } from "../schedules";
-import { getDb } from "./index";
+import { drainQueue } from "../drain";
+import { scheduleLines, type ScheduleRow } from "../schedules";
+import { pauseRecord } from "../wire";
+import { getDb, transaction } from "./index";
 
 export async function loadSchedules(): Promise<ScheduleRow[]> {
   const db = await getDb();
@@ -78,22 +80,23 @@ export async function deleteSchedule(id: string) {
 
 /** Finished Pause periods from the service into SQLite; inserts are keyed by start time. */
 export async function drainPausePeriods(): Promise<number> {
-  const lines = Blocker.getPauseRecords();
-  const total = lines.length;
-  if (total === 0) return 0;
-  const rows = lines.map(parsePauseRecord).filter((r) => r !== null);
   const db = await getDb();
-  for (const r of rows) {
-    await db.runAsync(
-      `INSERT INTO pause_period (start_millis, end_millis) VALUES (?, ?)
-       ON CONFLICT(start_millis) DO UPDATE SET end_millis = excluded.end_millis`,
-      r.startMillis,
-      r.endMillis,
-    );
-  }
-  Blocker.removePauseRecords(total);
-  mirrorStreakSoon(); // paused days are skipped by the Streak
-  return total;
+  const rows = await drainQueue({
+    read: () => Blocker.getPauseRecords(),
+    remove: (n) => Blocker.removePauseRecords(n),
+    parse: pauseRecord.parse,
+    transaction,
+    insert: async (r) => {
+      await db.runAsync(
+        `INSERT INTO pause_period (start_millis, end_millis) VALUES (?, ?)
+         ON CONFLICT(start_millis) DO UPDATE SET end_millis = excluded.end_millis`,
+        r.startMillis,
+        r.endMillis,
+      );
+    },
+  });
+  if (rows.length > 0) mirrorStreakSoon(); // paused days are skipped by the Streak
+  return rows.length;
 }
 
 /** Records an open Pause period (end_millis NULL) so Streaks can skip paused days while it is on. */

@@ -20,28 +20,3 @@ export function nudgeAward(n: NudgeRow) {
     points: NUDGE_BONUS_POINTS,
   };
 }
-
-export interface NudgeSource {
-  getNudges(): string[];
-  /** Removes the first [count] lines of the native queue. */
-  removeNudges(count: number): void;
-}
-
-export interface NudgeSink {
-  insert(nudge: NudgeRow): Promise<void>;
-}
-
-/** Moves ended Nudges from the native queue into SQLite. Returns how many were stored. */
-export async function drainNudges(source: NudgeSource, sink: NudgeSink): Promise<number> {
-  const lines = source.getNudges();
-  let stored = 0;
-  for (const line of lines) {
-    const nudge = parseNudge(line);
-    if (!nudge) continue;
-    await sink.insert(nudge);
-    stored++;
-  }
-  // Removed only after every insert succeeded; inserts are idempotent, so a crash here is safe.
-  if (lines.length > 0) source.removeNudges(lines.length);
-  return stored;
-}

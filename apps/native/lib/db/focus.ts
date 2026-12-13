@@ -1,11 +1,17 @@
 import Blocker from "../../modules/blocker";
-import { drainSessionRecords, type SessionRecordRow } from "../focus";
-import { getDb } from "./index";
+import { drainQueue } from "../drain";
+import type { SessionRecordRow } from "../focus";
+import { sessionRecord } from "../wire";
+import { getDb, transaction } from "./index";
 
 /** Native session outcomes -> SQLite. Safe to call often: inserts are keyed by start time. */
 export async function drainSessionOutcomes(): Promise<number> {
   const db = await getDb();
-  return drainSessionRecords(Blocker, {
+  const rows = await drainQueue({
+    read: () => Blocker.getSessionRecords(),
+    remove: (n) => Blocker.removeSessionRecords(n),
+    parse: sessionRecord.parse,
+    transaction,
     insert: async (r) => {
       await db.runAsync(
         `INSERT OR IGNORE INTO focus_session (start_millis, mode, source, planned_ms, actual_ms, outcome)
@@ -18,6 +24,7 @@ export async function drainSessionOutcomes(): Promise<number> {
       );
     },
   });
+  return rows.length;
 }
 
 export async function recentSessions(limit = 20): Promise<SessionRecordRow[]> {
