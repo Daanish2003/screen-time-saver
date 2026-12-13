@@ -71,7 +71,9 @@ export function buildInsights(input: InsightsInput): Insights {
     days,
     totalMs: days.reduce((s, d) => s + d.ms, 0),
     apps: [...apps.values()].sort((a, b) => b.ms - a.ms),
-    reasons: [...reasons].map(([reason, count]) => ({ reason, count })).sort((a, b) => b.count - a.count),
+    reasons: [...reasons]
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count),
     wentBack,
     gaps,
     gapMs: gaps.reduce((s, g) => s + (g.end - g.start), 0),

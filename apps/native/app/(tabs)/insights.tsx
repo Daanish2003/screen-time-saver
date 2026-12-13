@@ -71,7 +71,9 @@ export default function InsightsScreen() {
         <View className="flex-row items-end justify-between" style={{ height: CHART_H + 36 }}>
           {data.days.map((d) => (
             <View key={d.day} className="items-center flex-1" testID={`bar-${d.day}`}>
-              <Text className="text-muted text-xs">{d.ms > 0 ? formatMinutes(minutes(d.ms)) : ""}</Text>
+              <Text className="text-muted text-xs">
+                {d.ms > 0 ? formatMinutes(minutes(d.ms)) : ""}
+              </Text>
               <View
                 style={{
                   height: Math.max(d.ms > 0 ? 3 : 0, (d.ms / max) * CHART_H),
@@ -122,7 +124,11 @@ export default function InsightsScreen() {
         ) : (
           <>
             {data.reasons.map((r) => (
-              <View key={r.reason} className="flex-row justify-between" testID={`reason-${r.reason}`}>
+              <View
+                key={r.reason}
+                className="flex-row justify-between"
+                testID={`reason-${r.reason}`}
+              >
                 <Text className="text-foreground">{r.reason}</Text>
                 <Text className="text-muted">{r.count}</Text>
               </View>
@@ -142,7 +148,8 @@ export default function InsightsScreen() {
         ) : (
           data.gaps.map((g) => (
             <Text key={g.start} className="text-foreground" testID="gap-row">
-              {clock(g.start)} to {clock(g.end)} ({formatMinutes(Math.max(1, minutes(g.end - g.start)))})
+              {clock(g.start)} to {clock(g.end)} (
+              {formatMinutes(Math.max(1, minutes(g.end - g.start)))})
             </Text>
           ))
         )}
