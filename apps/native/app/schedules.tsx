@@ -119,7 +119,11 @@ export default function Schedules() {
     .slice(0, 5);
 
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="p-6 gap-4">
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      className="flex-1 bg-background"
+      contentContainerClassName="p-6 gap-4"
+    >
       <Card variant="secondary" className="p-4 gap-2">
         <Card.Title>Pause mode</Card.Title>
         {pause ? (
