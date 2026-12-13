@@ -10,5 +10,6 @@ class BootReceiver : BroadcastReceiver() {
     if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
     if (BlockerPrefs.isServiceEnabled(context)) BlockingOffNotifier.cancel(context)
     else BlockingOffNotifier.show(context)
+    SundayReport.schedule(context) // alarms do not survive a reboot
   }
 }

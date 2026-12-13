@@ -39,6 +39,10 @@ class BlockerModule : Module() {
     Function("showSessionAlert") { BlockingOffNotifier.showSessionAlert(context) }
     Function("cancelBlockingOffNotification") { BlockingOffNotifier.cancel(context) }
     // Small key/value store in the same SharedPreferences (onboarding flag, Unprotected gaps).
+    // Sunday report notification (armed on open; toggled from Settings).
+    Function("scheduleSundayReport") { SundayReport.schedule(context) }
+    Function("setSundayReportEnabled") { enabled: Boolean -> SundayReport.setEnabled(context, enabled) }
+    Function("isSundayReportEnabled") { SundayReport.isEnabled(context) }
     Function("getItem") { key: String -> BlockerPrefs.getItem(context, key) }
     Function("setItem") { key: String, value: String -> BlockerPrefs.setItem(context, key, value) }
 

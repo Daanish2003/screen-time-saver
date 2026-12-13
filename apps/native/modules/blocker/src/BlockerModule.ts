@@ -16,6 +16,11 @@ declare class BlockerModule extends NativeModule<{}> {
   openUsageAccessSettings(): void;
   showBlockingOffNotification(): void;
   cancelBlockingOffNotification(): void;
+  /** Arms the Sunday-evening report notification (works with the app closed; re-armed after boot). No-op while disabled. */
+  scheduleSundayReport(): void;
+  /** Settings toggle: enabling arms the alarm, disabling cancels it. On by default. */
+  setSundayReportEnabled(enabled: boolean): void;
+  isSundayReportEnabled(): boolean;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   /** Queued Block events as "<epochMillis> <package> <OUTCOME> [reason]", oldest first. */
