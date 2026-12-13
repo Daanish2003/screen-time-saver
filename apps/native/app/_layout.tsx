@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider } from "@/contexts/app-theme-context";
-import { drainNativeEvents } from "@/lib/db";
+import { drainNativeEvents, drainNativeNudges } from "@/lib/db";
 import { mirrorBlocklist } from "@/lib/db/rules";
 import { useBlockingHealth } from "@/lib/health-runtime";
 
@@ -35,6 +35,7 @@ export default function Layout() {
   // On app open: move Block events from the native queue into SQLite.
   useEffect(() => {
     drainNativeEvents().catch(() => {});
+    drainNativeNudges().catch(() => {});
     mirrorBlocklist().catch(() => {});
   }, []);
 

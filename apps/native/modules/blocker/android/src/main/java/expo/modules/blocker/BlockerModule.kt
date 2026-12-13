@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.Settings
 import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Mode
+import app.screentimesaver.rules.NudgeSettings
 import app.screentimesaver.rules.Schedules
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -112,6 +113,15 @@ class BlockerModule : Module() {
     // Finished Pause periods as "<start> <end>", oldest first.
     Function("getPauseRecords") { BlockerPrefs.pause(context).records().map { it.toLine() } }
     Function("removePauseRecords") { count: Int -> BlockerPrefs.pause(context).removeRecords(count) }
+
+    // Nudges: thresholds mirrored from Settings; ended Nudges as "<shownAt> <pkg> <TRIGGER> <OUTCOME> <bonus 0|1>".
+    Function("setNudgeSettings") { enabled: Boolean, continuousMinutes: Int, opensPerHour: Int ->
+      BlockerPrefs.setNudgeSettings(context, NudgeSettings(enabled, continuousMinutes, opensPerHour))
+    }
+    Function("getNudges") {
+      BlockerPrefs.nudges(context).apply { closeStalePending() }.records().map { it.toLine() }
+    }
+    Function("removeNudges") { count: Int -> BlockerPrefs.nudges(context).removeRecords(count) }
 
     Function("setMode") { mode: String -> BlockerPrefs.setMode(context, Mode.valueOf(mode)) }
   }

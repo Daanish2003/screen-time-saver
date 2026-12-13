@@ -103,6 +103,16 @@ export const MIGRATIONS: string[] = [
     start_millis INTEGER PRIMARY KEY NOT NULL,
     end_millis INTEGER -- NULL while Pause is on
   )`,
+  // Nudges (ticket #29): one row per Nudge shown, written when it ends. The XP bonus is an Award
+  // in the ledger (reason NUDGE_RESPONSE), so this table only feeds Insights.
+  `CREATE TABLE nudge (
+    at_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    trigger TEXT NOT NULL CHECK (trigger IN ('CONTINUOUS', 'OPENS')),
+    outcome TEXT NOT NULL CHECK (outcome IN ('ACCEPTED', 'DISMISSED', 'LEFT', 'IGNORED')),
+    bonus INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (at_millis, pkg)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
