@@ -1,0 +1,54 @@
+# kind	input line (current or old format)	canonical current line, or - when it must be rejected
+event	{"v":1,"at":42000,"pkg":"com.android.chrome","outcome":"WENT_BACK"}	{"v":1,"at":42000,"pkg":"com.android.chrome","outcome":"WENT_BACK"}
+event	42000 com.android.chrome WENT_BACK	{"v":1,"at":42000,"pkg":"com.android.chrome","outcome":"WENT_BACK"}
+event	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Look something up"}	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Look something up"}
+event	7 com.x CONTINUED Look something up	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Look something up"}
+event	{"v":1,"at":9,"pkg":"com.x","outcome":"CONTINUED","reason":"say \"hi\" \\ ok"}	{"v":1,"at":9,"pkg":"com.x","outcome":"CONTINUED","reason":"say \"hi\" \\ ok"}
+event	garbage	-
+event	1 pkg NOPE	-
+event	{"v":2,"at":1,"pkg":"p","outcome":"WENT_BACK"}	-
+event	{"v":1,"at":1,"pkg":"p","outcome":"NOPE"}	-
+event	{"v":1,"at":"x","pkg":"p","outcome":"WENT_BACK"}	-
+stay	{"v":1,"start":1000,"end":5000,"pkg":"com.android.chrome"}	{"v":1,"start":1000,"end":5000,"pkg":"com.android.chrome"}
+stay	1000 5000 com.android.chrome	{"v":1,"start":1000,"end":5000,"pkg":"com.android.chrome"}
+stay	5000 1000 com.x	-
+stay	{"v":1,"start":5,"end":5,"pkg":"p"}	-
+stay	1 2	-
+session	{"v":1,"mode":"BEAST","start":1000000,"planned":1500000}	{"v":1,"mode":"BEAST","start":1000000,"planned":1500000}
+session	BEAST 1000000 1500000	{"v":1,"mode":"BEAST","start":1000000,"planned":1500000}
+session	NORMAL 1 2	-
+session	{"v":1,"mode":"NORMAL","start":1,"planned":2}	-
+sessionRecord	{"v":1,"mode":"FOCUS","start":1000000,"planned":1500000,"actual":900000,"outcome":"ENDED_EARLY"}	{"v":1,"mode":"FOCUS","start":1000000,"planned":1500000,"actual":900000,"outcome":"ENDED_EARLY"}
+sessionRecord	FOCUS 1000000 1500000 900000 ENDED_EARLY	{"v":1,"mode":"FOCUS","start":1000000,"planned":1500000,"actual":900000,"outcome":"ENDED_EARLY"}
+sessionRecord	junk	-
+sessionRecord	FOCUS 1 2 3 NOPE	-
+nudge	{"v":1,"at":123,"pkg":"com.android.chrome","trigger":"OPENS","outcome":"LEFT","bonus":true}	{"v":1,"at":123,"pkg":"com.android.chrome","trigger":"OPENS","outcome":"LEFT","bonus":true}
+nudge	123 com.android.chrome OPENS LEFT 1	{"v":1,"at":123,"pkg":"com.android.chrome","trigger":"OPENS","outcome":"LEFT","bonus":true}
+nudge	{"v":1,"at":124,"pkg":"com.x","trigger":"CONTINUOUS","outcome":"IGNORED","bonus":false}	{"v":1,"at":124,"pkg":"com.x","trigger":"CONTINUOUS","outcome":"IGNORED","bonus":false}
+nudge	124 com.x CONTINUOUS IGNORED 0	{"v":1,"at":124,"pkg":"com.x","trigger":"CONTINUOUS","outcome":"IGNORED","bonus":false}
+nudge	garbage	-
+nudge	1 p OPENS LEFT 2	-
+pause	{"v":1,"start":5000,"until":9000}	{"v":1,"start":5000,"until":9000}
+pause	5000 9000	{"v":1,"start":5000,"until":9000}
+pause	{"v":1,"start":5000}	{"v":1,"start":5000}
+pause	5000	{"v":1,"start":5000}
+pause	x	-
+pauseRecord	{"v":1,"start":5000,"end":9000}	{"v":1,"start":5000,"end":9000}
+pauseRecord	5000 9000	{"v":1,"start":5000,"end":9000}
+pauseRecord	x	-
+schedule	{"v":1,"id":"s1","enabled":true,"mode":"FOCUS","days":[1,2,3,4,5],"start":540,"end":1020,"pkgs":["com.a","com.b"]}	{"v":1,"id":"s1","enabled":true,"mode":"FOCUS","days":[1,2,3,4,5],"start":540,"end":1020,"pkgs":["com.a","com.b"]}
+schedule	s1 1 FOCUS 12345 540 1020 com.a,com.b	{"v":1,"id":"s1","enabled":true,"mode":"FOCUS","days":[1,2,3,4,5],"start":540,"end":1020,"pkgs":["com.a","com.b"]}
+schedule	{"v":1,"id":"s2","enabled":false,"mode":"BEAST","days":[6,7],"start":1320,"end":360,"pkgs":["com.a"]}	{"v":1,"id":"s2","enabled":false,"mode":"BEAST","days":[6,7],"start":1320,"end":360,"pkgs":["com.a"]}
+schedule	s2 0 BEAST 67 1320 360 com.a	{"v":1,"id":"s2","enabled":false,"mode":"BEAST","days":[6,7],"start":1320,"end":360,"pkgs":["com.a"]}
+schedule	s 1 NORMAL 12345 540 1020 com.a	-
+schedule	s 1 FOCUS 12345 540 540 com.a	-
+schedule	s 1 FOCUS 89 540 1020 com.a	-
+schedule	{"v":1,"id":"s","enabled":true,"mode":"FOCUS","days":[1],"start":1,"end":2,"pkgs":[]}	-
+limit	{"v":1,"kind":"MINUTES","value":30,"pkgs":["com.a","com.b"]}	{"v":1,"kind":"MINUTES","value":30,"pkgs":["com.a","com.b"]}
+limit	MINUTES 30 0 com.a,com.b	{"v":1,"kind":"MINUTES","value":30,"pkgs":["com.a","com.b"]}
+limit	{"v":1,"kind":"OPENS","value":5,"perOpen":3,"pkgs":["com.a"]}	{"v":1,"kind":"OPENS","value":5,"perOpen":3,"pkgs":["com.a"]}
+limit	OPENS 5 3 com.a	{"v":1,"kind":"OPENS","value":5,"perOpen":3,"pkgs":["com.a"]}
+limit	{"v":1,"kind":"OPENS","value":5,"pkgs":["com.a"]}	{"v":1,"kind":"OPENS","value":5,"pkgs":["com.a"]}
+limit	OPENS 5 0 com.a	{"v":1,"kind":"OPENS","value":5,"pkgs":["com.a"]}
+limit	nonsense	-
+limit	{"v":1,"kind":"MINUTES","value":0,"pkgs":["com.a"]}	-

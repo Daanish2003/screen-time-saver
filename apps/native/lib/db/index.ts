@@ -1,0 +1,105 @@
+import * as SQLite from "expo-sqlite";
+
+import Blocker from "../../modules/blocker";
+import type { BlockEventRow } from "../block-events";
+import { drainQueue } from "../drain";
+import type { NudgeRow } from "../nudges";
+import { newId } from "../uuid";
+import { event, nudge } from "../wire";
+import { migrate } from "./migrations";
+import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
+
+let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+
+/** Opens the on-device database and runs migrations once. */
+export function getDb(): Promise<SQLite.SQLiteDatabase> {
+  dbPromise ??= (async () => {
+    const db = await SQLite.openDatabaseAsync("screen-time-saver.db");
+    await migrate({
+      getUserVersion: async () =>
+        (await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version"))?.user_version ??
+        0,
+      setUserVersion: (v) => db.execAsync(`PRAGMA user_version = ${Number(v)}`),
+      exec: (sql) => db.execAsync(sql),
+    });
+    return db;
+  })();
+  return dbPromise;
+}
+
+/** Runs [fn] in one SQLite transaction. */
+export async function transaction(fn: () => Promise<void>): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(fn);
+}
+
+/** Called on app open: native event queue -> SQLite. */
+export async function drainNativeEvents(): Promise<number> {
+  const db = await getDb();
+  const rows = await drainQueue({
+    read: () => Blocker.getBlockEvents(),
+    remove: (n) => Blocker.removeBlockEvents(n),
+    parse: event.parse,
+    transaction,
+    insert: async (e) => {
+      await db.runAsync(
+        "INSERT OR IGNORE INTO block_event (at_millis, pkg, outcome, reason) VALUES (?, ?, ?, ?)",
+        e.atMillis,
+        e.pkg,
+        e.outcome,
+        e.reason,
+      );
+    },
+  });
+  return rows.length;
+}
+
+/** Native Nudge queue -> SQLite, plus the XP bonus Award for responses that earned it. */
+export async function drainNativeNudges(): Promise<number> {
+  const db = await getDb();
+  const nudgeDb: NudgeDb = {
+    run: (sql, ...params) => db.runAsync(sql, ...params).then(() => undefined),
+  };
+  const rows = await drainQueue({
+    read: () => Blocker.getNudges(),
+    remove: (n) => Blocker.removeNudges(n),
+    parse: nudge.parse,
+    transaction,
+    insert: (n) => insertNudgeWithAward(nudgeDb, n, newId),
+  });
+  return rows.length;
+}
+
+export async function recentNudges(limit = 100): Promise<NudgeRow[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    at_millis: number;
+    pkg: string;
+    trigger_kind: NudgeRow["trigger"];
+    outcome: NudgeRow["outcome"];
+    bonus: number;
+  }>("SELECT * FROM nudge ORDER BY at_millis DESC LIMIT ?", limit);
+  return rows.map((r) => ({
+    atMillis: r.at_millis,
+    pkg: r.pkg,
+    trigger: r.trigger_kind,
+    outcome: r.outcome,
+    bonus: r.bonus === 1,
+  }));
+}
+
+export async function recentBlockEvents(limit = 100): Promise<BlockEventRow[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    at_millis: number;
+    pkg: string;
+    outcome: BlockEventRow["outcome"];
+    reason: string | null;
+  }>("SELECT * FROM block_event ORDER BY at_millis DESC LIMIT ?", limit);
+  return rows.map((r) => ({
+    atMillis: r.at_millis,
+    pkg: r.pkg,
+    outcome: r.outcome,
+    reason: r.reason,
+  }));
+}

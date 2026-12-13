@@ -1,0 +1,39 @@
+import { nudgeAward, type NudgeRow } from "../nudges";
+
+/** The slice of a SQLite connection the Nudge insert needs (adapted from expo-sqlite in ./index). */
+export interface NudgeDb {
+  run(sql: string, ...params: (string | number | null)[]): Promise<void>;
+}
+
+/**
+ * Inserts the Nudge row and its Award. Call it inside the drain transaction so a crash cannot leave one
+ * without the other.
+ */
+export async function insertNudgeWithAward(
+  db: NudgeDb,
+  n: NudgeRow,
+  newId: () => string,
+): Promise<void> {
+  {
+    await db.run(
+      "INSERT OR IGNORE INTO nudge (at_millis, pkg, trigger_kind, outcome, bonus) VALUES (?, ?, ?, ?, ?)",
+      n.atMillis,
+      n.pkg,
+      n.trigger,
+      n.outcome,
+      n.bonus ? 1 : 0,
+    );
+    const a = nudgeAward(n);
+    if (a) {
+      await db.run(
+        "INSERT OR IGNORE INTO award (id, at_millis, xp, points, reason, source_id) VALUES (?, ?, ?, ?, ?, ?)",
+        newId(),
+        n.atMillis,
+        a.xp,
+        a.points,
+        a.reason,
+        a.sourceId,
+      );
+    }
+  }
+}

@@ -1,0 +1,148 @@
+/** Append-only list: index + 1 is the schema version stored in PRAGMA user_version. */
+export const MIGRATIONS: string[] = [
+  `CREATE TABLE block_event (
+    at_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    reason TEXT,
+    PRIMARY KEY (at_millis, pkg)
+  )`,
+  // Rules (ticket #23). A Block is in at most one Group; rows carry updated_at for later sync-free edits.
+  `CREATE TABLE app_group (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE block (
+    pkg TEXT PRIMARY KEY NOT NULL,
+    label TEXT,
+    group_id TEXT REFERENCES app_group(id) ON DELETE SET NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Usage (ticket #23): raw Stays (pruned after 90 days) rolled into daily per-app totals.
+  `CREATE TABLE stay (
+    start_millis INTEGER NOT NULL,
+    end_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    PRIMARY KEY (start_millis, pkg)
+  );
+  CREATE TABLE daily_usage (
+    day TEXT NOT NULL,
+    pkg TEXT NOT NULL,
+    ms INTEGER NOT NULL,
+    opens INTEGER NOT NULL,
+    PRIMARY KEY (day, pkg)
+  )`,
+  // Focus Sessions (ticket #26): one row per finished session, keyed by start time so drains are idempotent.
+  `CREATE TABLE focus_session (
+    start_millis INTEGER PRIMARY KEY NOT NULL,
+    mode TEXT NOT NULL,
+    source TEXT NOT NULL DEFAULT 'manual',
+    planned_ms INTEGER NOT NULL,
+    actual_ms INTEGER NOT NULL,
+    outcome TEXT NOT NULL
+  )`,
+  // Limits (ticket #24): a Daily Limit (minutes) or Open Limit (opens, optional minutes per open)
+  // on one app or one Group.
+  `CREATE TABLE limit_rule (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('minutes', 'opens')),
+    value INTEGER NOT NULL CHECK (value > 0),
+    per_open INTEGER,
+    pkg TEXT,
+    group_id TEXT REFERENCES app_group(id) ON DELETE CASCADE,
+    updated_at INTEGER NOT NULL,
+    CHECK ((pkg IS NULL) <> (group_id IS NULL))
+  )`,
+  // Progress (ticket #27): the append-only Award ledger (triggers refuse edits and deletes; a
+  // redemption is a negative-Points row) and unlocked Badges. (reason, source_id) is unique so
+  // re-evaluating never double-awards. Quest progress, Streak and Level are derived, not stored.
+  `CREATE TABLE award (
+    id TEXT PRIMARY KEY NOT NULL,
+    at_millis INTEGER NOT NULL,
+    xp INTEGER NOT NULL,
+    points INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    UNIQUE (reason, source_id)
+  );
+  CREATE TRIGGER award_no_update BEFORE UPDATE ON award
+    BEGIN SELECT RAISE(ABORT, 'award is append-only'); END;
+  CREATE TRIGGER award_no_delete BEFORE DELETE ON award
+    BEGIN SELECT RAISE(ABORT, 'award is append-only'); END;
+  CREATE TABLE badge_unlocked (
+    badge_id TEXT PRIMARY KEY NOT NULL,
+    at_millis INTEGER NOT NULL
+  )`,
+  // Rewards (ticket #28): editable/archivable Rewards, and a nullable reward_id on the ledger so a
+  // redemption (negative Points) points at its Reward. ALTER ADD COLUMN leaves the append-only
+  // triggers intact.
+  `CREATE TABLE IF NOT EXISTS reward (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    cost INTEGER NOT NULL CHECK (cost > 0),
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
+  `ALTER TABLE award ADD COLUMN reward_id TEXT`,
+  // Schedules and Pause mode (ticket #25). days is ISO weekday digits ("12345"); an end before the
+  // start runs overnight. A Pause period is open (end_millis NULL) while Pause is on; the service closes it and it is drained here.
+  `CREATE TABLE schedule (
+    id TEXT PRIMARY KEY NOT NULL,
+    days TEXT NOT NULL,
+    start_min INTEGER NOT NULL CHECK (start_min BETWEEN 0 AND 1439),
+    end_min INTEGER NOT NULL CHECK (end_min BETWEEN 0 AND 1439 AND end_min <> start_min),
+    mode TEXT NOT NULL CHECK (mode IN ('FOCUS', 'BEAST')),
+    pkg TEXT,
+    group_id TEXT REFERENCES app_group(id) ON DELETE CASCADE,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    updated_at INTEGER NOT NULL,
+    CHECK ((pkg IS NULL) <> (group_id IS NULL))
+  );
+  CREATE TABLE pause_period (
+    start_millis INTEGER PRIMARY KEY NOT NULL,
+    end_millis INTEGER -- NULL while Pause is on
+  )`,
+  // Nudges (ticket #29): one row per Nudge shown, written when it ends. The XP bonus is an Award
+  // in the ledger (reason NUDGE_RESPONSE), so this table only feeds Insights.
+  `CREATE TABLE nudge (
+    at_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    trigger TEXT NOT NULL CHECK (trigger IN ('CONTINUOUS', 'OPENS')),
+    outcome TEXT NOT NULL CHECK (outcome IN ('ACCEPTED', 'DISMISSED', 'LEFT', 'IGNORED')),
+    bonus INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (at_millis, pkg)
+  )`,
+  // Settings (ticket #31): key/value rows, the source of truth for the owner's tunable rules.
+  // The service holds a mirror (SharedPreferences) rewritten from here on every change and app open.
+  `CREATE TABLE setting (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  )`,
+  // `trigger` is an SQL keyword; rename it so no query has to remember to quote it (existing DBs keep their rows).
+  `ALTER TABLE nudge RENAME COLUMN "trigger" TO trigger_kind`,
+];
+
+/** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
+export interface MigratableDb {
+  getUserVersion(): Promise<number>;
+  setUserVersion(version: number): Promise<void>;
+  exec(sql: string): Promise<void>;
+}
+
+export async function migrate(db: MigratableDb, migrations: string[] = MIGRATIONS): Promise<void> {
+  const current = await db.getUserVersion();
+  for (let i = current; i < migrations.length; i++) {
+    // One transaction per migration: a mid-failure rolls back both the schema change and the
+    // version bump (SQLite keeps user_version in the transactional header).
+    await db.exec("BEGIN");
+    try {
+      await db.exec(migrations[i]);
+      await db.setUserVersion(i + 1);
+      await db.exec("COMMIT");
+    } catch (e) {
+      await db.exec("ROLLBACK").catch(() => {});
+      throw e;
+    }
+  }
+}
