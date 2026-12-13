@@ -107,18 +107,26 @@ class BlockerService : AccessibilityService() {
     val pkg = e.packageName?.toString() ?: return
     if (pkg == packageName) {
       // Our own app is in front: forget the previous app so a session starting here does not block it.
-      if (lastPkg != null) { closeStay(); lastPkg = null }
-      removeOverlay()
+      // (Our own overlay also reports as this package, so ignore events while it is up.)
+      if (overlay == null && lastPkg != null) { closeStay(); lastPkg = null }
       return
     }
     if (pkg == lastPkg) return
     if (pkg == "com.android.systemui") return
+    // The keyboard opening over the emergency-exit phrase field is not the user switching apps.
+    if (isKeyboard(pkg)) return
     closeStay()
     lastPkg = pkg
     stayStart = System.currentTimeMillis()
     removeOverlay()
     reevaluate(pkg)
   }
+
+  private fun isKeyboard(pkg: String): Boolean =
+    runCatching {
+      (getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+        .enabledInputMethodList.any { it.packageName == pkg }
+    }.getOrDefault(false)
 
   private fun showBlockScreen(pkg: String, canContinue: Boolean) {
     removeOverlay()
