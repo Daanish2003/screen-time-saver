@@ -1,3 +1,4 @@
+import { minutes } from "@/lib/usage";
 import { Button, Card, Switch } from "heroui-native";
 import { useEffect, useState } from "react";
 import { Alert, Text, View } from "react-native";
@@ -118,7 +119,7 @@ export default function Focus() {
         {history.map((h) => (
           <Text key={h.startMillis} className="text-foreground py-1">
             {new Date(h.startMillis).toLocaleString()} · {h.mode === "BEAST" ? "Beast" : "Focus"}{" "}
-            {Math.round(h.plannedMillis / 60000)} min · {OUTCOME_LABEL[h.outcome]}
+            {minutes(h.plannedMillis)} min · {OUTCOME_LABEL[h.outcome]}
           </Text>
         ))}
       </Card>

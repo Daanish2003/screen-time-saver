@@ -9,7 +9,6 @@ import app.screentimesaver.rules.Blocklist
 import app.screentimesaver.rules.CounterStore
 import app.screentimesaver.rules.Counts
 import app.screentimesaver.rules.Limit
-import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Gaps
 import app.screentimesaver.rules.FocusSession
 import app.screentimesaver.rules.FocusSessions
@@ -60,7 +59,7 @@ object BlockerPrefs {
   fun loadSchedules(c: Context): List<Schedule> =
     (prefs(c).getString("schedules", "") ?: "").lines().mapNotNull { Schedule.parse(it) }
 
-  private val systemClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
+  private val systemClock = SystemClock
 
   /** Pause mode rules over the SharedPreferences-backed store. */
   fun pause(c: Context): Pause = Pause(systemClock, PrefsPauseStore(c))
@@ -266,7 +265,7 @@ object BlockerPrefs {
 
   /** Focus Session / Beast Mode rules over the SharedPreferences-backed store. */
   fun sessions(c: Context): FocusSessions =
-    FocusSessions(object : Clock { override fun nowMillis() = System.currentTimeMillis() }, PrefsSessionStore(c))
+    FocusSessions(SystemClock, PrefsSessionStore(c))
 
   /** The current session and unsent outcomes, kept in the same SharedPreferences. */
   class PrefsSessionStore(private val c: Context) : SessionStore {

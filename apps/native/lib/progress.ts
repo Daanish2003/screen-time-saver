@@ -4,9 +4,8 @@
  * Sessions, Pause periods, the Award ledger); only Awards and unlocked Badges are written.
  */
 import type { SessionRecordRow } from "./focus";
-import { dayOf, type DailyUsage } from "./usage";
+import { dayOf, MIN, type DailyUsage } from "./usage";
 
-const MIN = 60_000;
 /** Day-under-Limits Awards are only back-filled this far, so a first open cannot flood the ledger. */
 const LOOKBACK_DAYS = 30;
 

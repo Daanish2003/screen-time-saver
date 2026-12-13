@@ -3,7 +3,6 @@ package expo.modules.blocker
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.NudgeSettings
 import app.screentimesaver.rules.PassSettings
@@ -15,7 +14,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 /** JS-facing API. The decision logic lives in the plain-Kotlin rules engine, not here. */
 class BlockerModule : Module() {
-  private val systemClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
+  private val systemClock = SystemClock
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 

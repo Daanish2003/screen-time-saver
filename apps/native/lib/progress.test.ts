@@ -1,3 +1,4 @@
+import { MIN } from "./usage";
 import { describe, expect, it } from "vitest";
 
 import type { SessionRecordRow } from "./focus";
@@ -20,7 +21,6 @@ const at = (day: string, h = 12) => {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(y, m - 1, d, h).getTime();
 };
-const MIN = 60_000;
 const session = (
   day: string,
   min: number,

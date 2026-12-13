@@ -77,7 +77,9 @@ export function reconcileWithUsageStats(
   return out;
 }
 
-export const minutes = (ms: number) => Math.round(ms / 60_000);
+/** Milliseconds in a minute; the one shared copy. */
+export const MIN = 60_000;
+export const minutes = (ms: number) => Math.round(ms / MIN);
 
 /** "2h 05m" / "42m" */
 export function formatMinutes(min: number): string {

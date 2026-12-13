@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -19,7 +18,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Decision
 import app.screentimesaver.rules.LimitOver
 import app.screentimesaver.rules.OverKind
@@ -39,9 +37,7 @@ class BlockerService : AccessibilityService() {
   // Block-screen timers (countdown, Pass expiry); the heartbeat uses its own handler below.
   private val uiHandler = Handler(Looper.getMainLooper())
   private val engine by lazy {
-    RulesEngine(object : Clock {
-      override fun nowMillis() = System.currentTimeMillis()
-    }, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) }, { BlockerPrefs.passSettings(this) })
+    RulesEngine(SystemClock, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) }, { BlockerPrefs.passSettings(this) })
   }
   // Pass expiry timers. Separate from uiHandler because removeOverlay() clears that one, which used to
   // cancel the re-block timer the moment the overlay came down after Continue.
@@ -93,7 +89,7 @@ class BlockerService : AccessibilityService() {
   // Session timer and session-change reactions; kept apart from uiHandler because removeOverlay() clears that one.
   private val sessionHandler = Handler(Looper.getMainLooper())
   private val sessionEnd = Runnable { onSessionChanged() }
-  private val rulesClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
+  private val rulesClock = SystemClock
 
   /** The Focus Session started, ended or ran out: re-time the end check and re-evaluate the app in front. */
   fun onSessionChanged() {
@@ -249,7 +245,7 @@ class BlockerService : AccessibilityService() {
     (getSystemService(WINDOW_SERVICE) as WindowManager).addView(root, params)
     overlay = root
     // Timestamped by logcat; scripts/measure-block-latency.sh reads this line.
-    Log.i(TAG, "block_shown pkg=$pkg canContinue=$canContinue")
+    BlockerLog.i(this, "block_shown pkg=$pkg canContinue=$canContinue")
     if (canContinue) {
       var left = engine.currentSettings().countdownSeconds
       val tick = object : Runnable {
@@ -262,7 +258,7 @@ class BlockerService : AccessibilityService() {
           } else {
             countdown.text = "Why are you opening it?"
             chips.visibility = View.VISIBLE
-            Log.i(TAG, "chips_shown pkg=$pkg")
+            BlockerLog.i(this, "chips_shown pkg=$pkg")
           }
         }
       }
@@ -282,9 +278,7 @@ class BlockerService : AccessibilityService() {
 
   private fun buildEmergencyExit() {
     removeOverlay()
-    val gate = EmergencyExitGate(object : Clock {
-      override fun nowMillis() = System.currentTimeMillis()
-    })
+    val gate = EmergencyExitGate(SystemClock)
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
@@ -334,7 +328,7 @@ class BlockerService : AccessibilityService() {
     exit.setOnClickListener {
       if (!gate.canExit(phrase.text.toString())) return@setOnClickListener
       if (BlockerPrefs.sessions(this).emergencyExit()) {
-        Log.i(TAG, "emergency_exit_done")
+        BlockerLog.i(this, "emergency_exit_done")
         FocusCoordinator.sessionChanged(this)
       }
     }
@@ -356,7 +350,7 @@ class BlockerService : AccessibilityService() {
     ).apply { softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE }
     (getSystemService(WINDOW_SERVICE) as WindowManager).addView(root, params)
     overlay = root
-    Log.i(TAG, "emergency_exit_shown")
+    BlockerLog.i(this, "emergency_exit_shown")
     val tick = object : Runnable {
       override fun run() {
         if (overlay !== root) return
@@ -364,7 +358,7 @@ class BlockerService : AccessibilityService() {
         if (gate.holdComplete() && !phrase.isEnabled) {
           phrase.isEnabled = true
           hold.text = "Held. Now type the phrase"
-          Log.i(TAG, "emergency_hold_complete")
+          BlockerLog.i(this, "emergency_hold_complete")
         }
         uiHandler.postDelayed(this, 100)
       }
@@ -383,7 +377,7 @@ class BlockerService : AccessibilityService() {
     val pass = engine.grantPass(pkg, Schedules.stronger(BlockerPrefs.mode(this), Schedules.modeFor(rulesClock, BlockerPrefs.loadSchedules(this), pkg)), reason) ?: return
     val event = engine.recordOutcome(pkg, Outcome.CONTINUED, reason)
     BlockerPrefs.recordEvent(this, event)
-    Log.i(TAG, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
+    BlockerLog.i(this, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     removeOverlay()
     armNudge(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
@@ -434,7 +428,7 @@ class BlockerService : AccessibilityService() {
 
   private fun fireNudge(pkg: String) {
     val trigger = BlockerPrefs.nudges(this).maybeNudge(pkg, stayStart, nudgesSilenced(pkg)) ?: return
-    Log.i(TAG, "nudge_shown pkg=$pkg trigger=$trigger")
+    BlockerLog.i(this, "nudge_shown pkg=$pkg trigger=$trigger")
     NudgeNotifier.show(this, pkg, trigger)
   }
 
@@ -446,7 +440,7 @@ class BlockerService : AccessibilityService() {
   private fun goBack(pkg: String) {
     val event = engine.recordOutcome(pkg, Outcome.WENT_BACK)
     BlockerPrefs.recordEvent(this, event)
-    Log.i(TAG, "outcome_recorded ${event.toLine()}")
+    BlockerLog.i(this, "outcome_recorded ${event.toLine()}")
     removeOverlay()
     closeStay()
     lastPkg = null
@@ -474,7 +468,6 @@ class BlockerService : AccessibilityService() {
 
   companion object {
     @Volatile var instance: BlockerService? = null
-    private const val TAG = "STSaverBlocker"
     private const val HEARTBEAT_MS = 30_000L
   }
 }
