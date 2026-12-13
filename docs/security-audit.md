@@ -28,7 +28,7 @@ No high or critical issues. The attack surface is small: nothing is exported exc
 Location: `apps/native/plugins/with-release-signing.js`.
 When neither `keystore.properties` nor the `STS_KEYSTORE_*` variables resolve to an existing file, the release build type is signed with the debug keystore, with no warning. A release APK signed with the well-known debug key can be replaced or updated by anyone, and the accessibility service holds a powerful permission. Practical risk is low while the APK is sideloaded by the owner, but it is a silent failure mode. Fix class: make the plugin (or a Gradle check) fail a release task when no release keystore is configured; keep the fallback for debug and CI debug builds only.
 Positive: the keystore is generated outside the repo, `keystore.properties` is gitignored per the script, `*.jks`, `*.key`, `*.p12` are gitignored, and passwords are random.
-Verify: confirm `keystore.properties` is covered by an ignore rule (the plugin and script refer to it; the root `.gitignore` excerpt reviewed lists `.env` and `local.db` but the `apps/native/.gitignore` lists key file extensions, not `keystore.properties` by name).
+Verified: `keystore.properties` is ignored by the root `.gitignore`, and no keystore file is tracked.
 
 ### 2. Dependency advisories (Low)
 `bun audit` reports 5 moderate advisories, all transitive:
