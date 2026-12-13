@@ -6,6 +6,9 @@ import android.os.Process
 import android.provider.Settings
 import app.screentimesaver.rules.BlockEvent
 import app.screentimesaver.rules.Blocklist
+import app.screentimesaver.rules.CounterStore
+import app.screentimesaver.rules.Counts
+import app.screentimesaver.rules.Limit
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.PassStore
 
@@ -23,6 +26,38 @@ object BlockerPrefs {
 
   fun loadBlocklist(c: Context): Blocklist =
     Blocklist.of(prefs(c).getStringSet("blocklist", emptySet()) ?: emptySet())
+
+  /** Limits mirrored by the app (group members already resolved), one per line. */
+  fun saveLimits(c: Context, lines: List<String>) {
+    prefs(c).edit().putString("limits", lines.joinToString("\n")).apply()
+  }
+
+  fun loadLimits(c: Context): List<Limit> =
+    (prefs(c).getString("limits", "") ?: "").lines().mapNotNull { Limit.parse(it) }
+
+  /** Current Streak, mirrored by the app for the block screen (ticket #27 writes it). */
+  fun streak(c: Context): Int = prefs(c).getInt("streak", 0)
+  fun setStreak(c: Context, n: Int) { prefs(c).edit().putInt("streak", n).apply() }
+
+  /** Usage counters kept by the service: per app "day:ms:opens" entries for the last 8 days. */
+  class Counters(private val c: Context) : CounterStore {
+    private fun entries(pkg: String): MutableMap<Long, Counts> =
+      (prefs(c).getString("counts_$pkg", "") ?: "").split(',').mapNotNull {
+        val p = it.split(':')
+        if (p.size != 3) null else p[0].toLongOrNull()?.let { d -> d to Counts(p[1].toLongOrNull() ?: 0, p[2].toIntOrNull() ?: 0) }
+      }.toMap().toMutableMap()
+
+    override fun get(day: Long, pkg: String): Counts = entries(pkg)[day] ?: Counts(0, 0)
+
+    @Synchronized
+    override fun add(day: Long, pkg: String, ms: Long, opens: Int) {
+      val e = entries(pkg)
+      val cur = e[day] ?: Counts(0, 0)
+      e[day] = Counts(cur.ms + ms, cur.opens + opens)
+      val kept = e.entries.sortedBy { it.key }.takeLast(8)
+      prefs(c).edit().putString("counts_$pkg", kept.joinToString(",") { "${it.key}:${it.value.ms}:${it.value.opens}" }).apply()
+    }
+  }
 
   @Synchronized
   fun recordEvent(c: Context, event: BlockEvent) {

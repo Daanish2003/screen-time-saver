@@ -4,9 +4,19 @@ import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
 import { Container } from "@/components/container";
-import { addPresetGroup, deleteGroup, loadRules, setBlocked, type BlockRow } from "@/lib/db/rules";
+import {
+  addLimit,
+  addPresetGroup,
+  deleteGroup,
+  deleteLimit,
+  loadLimits,
+  loadRules,
+  setBlocked,
+  type BlockRow,
+} from "@/lib/db/rules";
 import { todayUsage } from "@/lib/db/usage";
 import { GROUP_PRESETS, presetMembers, type Group } from "@/lib/groups";
+import { describeLimit, type LimitRow } from "@/lib/limits";
 import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
 
@@ -19,11 +29,19 @@ export default function Apps() {
   const [groupsOpen, setGroupsOpen] = useState(false); // collapsed by default
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [limits, setLimits] = useState<LimitRow[]>([]);
+  const [limitForm, setLimitForm] = useState(false);
+  const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
+  const [lValue, setLValue] = useState("");
+  const [lPerOpen, setLPerOpen] = useState("");
+  const [lQuery, setLQuery] = useState("");
+  const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(null);
 
   const refresh = useCallback(async () => {
     const r = await loadRules();
     setBlocklist(r.blocklist);
     setGroups(r.groups);
+    setLimits(await loadLimits());
     setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
   }, []);
 
@@ -47,6 +65,32 @@ export default function Apps() {
     await setBlocked(a.pkg, a.label, !blocked.has(a.pkg));
     await refresh();
   };
+
+  const targetName = (l: { pkg: string | null; groupId: string | null }) =>
+    l.groupId
+      ? `Group: ${groups.find((g) => g.id === l.groupId)?.name ?? "?"}`
+      : (labels[l.pkg ?? ""] ?? blocklist.find((b) => b.pkg === l.pkg)?.label ?? l.pkg ?? "?");
+  const valueNum = Number.parseInt(lValue, 10);
+  const perOpenNum = Number.parseInt(lPerOpen, 10);
+  const canSave = !!lTarget && valueNum > 0;
+  const saveLimit = async () => {
+    if (!lTarget || !(valueNum > 0)) return;
+    await addLimit({
+      kind: lKind,
+      value: valueNum,
+      perOpen: lKind === "opens" && perOpenNum > 0 ? perOpenNum : null,
+      ...lTarget,
+    });
+    setLimitForm(false);
+    setLValue("");
+    setLPerOpen("");
+    setLTarget(null);
+    setLQuery("");
+    await refresh();
+  };
+  const targetMatches = installed
+    .filter((a) => lQuery.length > 0 && a.label.toLowerCase().includes(lQuery.toLowerCase()))
+    .slice(0, 5);
 
   const row = (b: BlockRow) => (
     <View key={b.pkg} className="flex-row items-center justify-between py-1">
@@ -109,6 +153,105 @@ export default function Apps() {
           <Text className="text-muted">Nothing blocked yet. Tap "+ Add app" or start a Group.</Text>
         ) : (
           blocklist.map(row)
+        )}
+      </Card>
+
+
+      <Card variant="secondary" className="p-4 gap-2 mb-4">
+        <View className="flex-row items-center justify-between">
+          <Card.Title>Limits ({limits.length})</Card.Title>
+          <Pressable testID="add-limit" onPress={() => setLimitForm((f) => !f)}>
+            <Text className="text-accent">{limitForm ? "Cancel" : "+ Add limit"}</Text>
+          </Pressable>
+        </View>
+        {limits.length === 0 && !limitForm && (
+          <Text className="text-muted">
+            No Limits. Cap an app or Group by minutes a day, or by opens a day.
+          </Text>
+        )}
+        {limits.map((l) => (
+          <View key={l.id} className="flex-row items-center justify-between py-1">
+            <Text className="text-foreground flex-1" numberOfLines={1}>
+              {targetName(l)}
+            </Text>
+            <Text className="text-muted mr-3">{describeLimit(l)}</Text>
+            <Pressable
+              testID={`delete-limit-${l.pkg ?? l.groupId}`}
+              onPress={async () => {
+                await deleteLimit(l.id);
+                await refresh();
+              }}
+            >
+              <Text className="text-danger">Remove</Text>
+            </Pressable>
+          </View>
+        ))}
+        {limitForm && (
+          <View className="gap-2">
+            <View className="flex-row gap-2">
+              {(["minutes", "opens"] as const).map((k) => (
+                <Pressable key={k} testID={`limit-kind-${k}`} onPress={() => setLKind(k)}>
+                  <Chip variant={lKind === k ? "primary" : "secondary"}>
+                    <Chip.Label>{k === "minutes" ? "Minutes a day" : "Opens a day"}</Chip.Label>
+                  </Chip>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              testID="limit-value"
+              value={lValue}
+              onChangeText={setLValue}
+              keyboardType="number-pad"
+              placeholder={lKind === "minutes" ? "Minutes per day" : "Opens per day"}
+              className="text-foreground border border-border rounded-lg px-3 py-2"
+            />
+            {lKind === "opens" && (
+              <TextInput
+                testID="limit-per-open"
+                value={lPerOpen}
+                onChangeText={setLPerOpen}
+                keyboardType="number-pad"
+                placeholder="Minutes per open (optional)"
+                className="text-foreground border border-border rounded-lg px-3 py-2"
+              />
+            )}
+            <Text className="text-muted">
+              For {lTarget ? targetName(lTarget) : "(pick a Group or search an app)"}
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              {groups.map((g) => (
+                <Pressable
+                  key={g.id}
+                  testID={`limit-target-group-${g.name}`}
+                  onPress={() => setLTarget({ pkg: null, groupId: g.id })}
+                >
+                  <Chip variant={lTarget?.groupId === g.id ? "primary" : "secondary"}>
+                    <Chip.Label>{g.name}</Chip.Label>
+                  </Chip>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              testID="limit-app-search"
+              value={lQuery}
+              onChangeText={setLQuery}
+              placeholder="Search an app"
+              className="text-foreground border border-border rounded-lg px-3 py-2"
+            />
+            {targetMatches.map((a) => (
+              <Pressable
+                key={a.pkg}
+                testID={`limit-target-${a.pkg}`}
+                onPress={() => setLTarget({ pkg: a.pkg, groupId: null })}
+                className="py-1"
+              >
+                <Text className="text-foreground">{a.label}</Text>
+              </Pressable>
+            ))}
+            <Button testID="save-limit" size="sm" isDisabled={!canSave} onPress={saveLimit}>
+              <Button.Label>Save limit</Button.Label>
+            </Button>
+          </View>
         )}
       </Card>
 

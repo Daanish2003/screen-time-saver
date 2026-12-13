@@ -33,6 +33,18 @@ export const MIGRATIONS: string[] = [
     opens INTEGER NOT NULL,
     PRIMARY KEY (day, pkg)
   )`,
+  // Limits (ticket #24): a Daily Limit (minutes) or Open Limit (opens, optional minutes per open)
+  // on one app or one Group.
+  `CREATE TABLE limit_rule (
+    id TEXT PRIMARY KEY NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('minutes', 'opens')),
+    value INTEGER NOT NULL CHECK (value > 0),
+    per_open INTEGER,
+    pkg TEXT,
+    group_id TEXT REFERENCES app_group(id) ON DELETE CASCADE,
+    updated_at INTEGER NOT NULL,
+    CHECK ((pkg IS NULL) <> (group_id IS NULL))
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

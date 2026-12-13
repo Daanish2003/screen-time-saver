@@ -1,4 +1,5 @@
 import Blocker from "../../modules/blocker";
+import { limitLines, type LimitRow } from "../limits";
 import { applyPreset, type Block, type BlocklistState, type Group } from "../groups";
 import { getDb } from "./index";
 
@@ -25,6 +26,62 @@ export async function mirrorBlocklist() {
   const db = await getDb();
   const rows = await db.getAllAsync<{ pkg: string }>("SELECT pkg FROM block");
   Blocker.setBlocklist(rows.map((r) => r.pkg));
+  await mirrorLimits(); // Group membership may have changed
+}
+
+export async function loadLimits(): Promise<LimitRow[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{
+    id: string;
+    kind: "minutes" | "opens";
+    value: number;
+    per_open: number | null;
+    pkg: string | null;
+    group_id: string | null;
+  }>("SELECT id, kind, value, per_open, pkg, group_id FROM limit_rule ORDER BY updated_at");
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    value: r.value,
+    perOpen: r.per_open,
+    pkg: r.pkg,
+    groupId: r.group_id,
+  }));
+}
+
+/** Limits with Group members resolved; the service keeps its own counters against them. */
+export async function mirrorLimits() {
+  const db = await getDb();
+  const blocks = await db.getAllAsync<{ pkg: string; group_id: string | null }>(
+    "SELECT pkg, group_id FROM block",
+  );
+  Blocker.setLimits(
+    limitLines(
+      await loadLimits(),
+      blocks.map((b) => ({ pkg: b.pkg, groupId: b.group_id })),
+    ),
+  );
+}
+
+export async function addLimit(limit: Omit<LimitRow, "id">) {
+  const db = await getDb();
+  await db.runAsync(
+    "INSERT INTO limit_rule (id, kind, value, per_open, pkg, group_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    globalThis.crypto.randomUUID(),
+    limit.kind,
+    limit.value,
+    limit.kind === "opens" ? limit.perOpen : null,
+    limit.pkg,
+    limit.groupId,
+    Date.now(),
+  );
+  await mirrorLimits();
+}
+
+export async function deleteLimit(id: string) {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM limit_rule WHERE id = ?", id);
+  await mirrorLimits();
 }
 
 export async function setBlocked(pkg: string, label: string | null, blocked: boolean) {
@@ -80,4 +137,5 @@ export async function deleteGroup(id: string) {
     id,
   );
   await db.runAsync("DELETE FROM app_group WHERE id = ?", id);
+  await mirrorLimits();
 }

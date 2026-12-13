@@ -20,6 +20,11 @@ class BlockerModule : Module() {
     Function("setBlocklist") { packages: List<String> -> BlockerPrefs.saveBlocklist(context, packages) }
     Function("getBlocklist") { BlockerPrefs.loadBlocklist(context).packages.sorted() }
 
+    // Limit lines "KIND value perOpen pkg,pkg" (see rules-engine Limit); the service keeps its own counters.
+    Function("setLimits") { lines: List<String> -> BlockerPrefs.saveLimits(context, lines) }
+    // Streak shown on the block screen; written by the progress ticket (#27).
+    Function("setStreak") { n: Int -> BlockerPrefs.setStreak(context, n) }
+
     Function("isServiceEnabled") { BlockerPrefs.isServiceEnabled(context) }
     Function("openAccessibilitySettings") {
       context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
