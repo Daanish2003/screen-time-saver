@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider } from "@/contexts/app-theme-context";
+import { drainNativeEvents } from "@/lib/db";
 import { useBlockingHealth } from "@/lib/health-runtime";
 
 import Blocker from "../modules/blocker";
@@ -30,6 +31,11 @@ function StackLayout() {
 }
 
 export default function Layout() {
+  // On app open: move Block events from the native queue into SQLite.
+  useEffect(() => {
+    drainNativeEvents().catch(() => {});
+  }, []);
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>

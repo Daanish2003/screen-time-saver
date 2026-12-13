@@ -2,9 +2,9 @@ package expo.modules.blocker
 
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.os.Handler
 import android.os.Looper
-import android.graphics.PixelFormat
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -16,6 +16,7 @@ import android.widget.TextView
 import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Decision
 import app.screentimesaver.rules.Outcome
+import app.screentimesaver.rules.REASON_CHIPS
 import app.screentimesaver.rules.RulesEngine
 
 /**
@@ -23,9 +24,13 @@ import app.screentimesaver.rules.RulesEngine
  * service config) and asks the rules engine whether to block it.
  */
 class BlockerService : AccessibilityService() {
-  private val engine = RulesEngine(object : Clock {
-    override fun nowMillis() = System.currentTimeMillis()
-  })
+  // Block-screen timers (countdown, Pass expiry); the heartbeat uses its own handler below.
+  private val uiHandler = Handler(Looper.getMainLooper())
+  private val engine by lazy {
+    RulesEngine(object : Clock {
+      override fun nowMillis() = System.currentTimeMillis()
+    }, BlockerPrefs.Passes(this))
+  }
   private var lastPkg: String? = null
   private var overlay: View? = null
 
@@ -56,13 +61,11 @@ class BlockerService : AccessibilityService() {
     if (pkg == packageName || pkg == lastPkg) return
     lastPkg = pkg
     removeOverlay()
-    when (val decision = engine.onForegroundApp(pkg, BlockerPrefs.loadBlocklist(this))) {
-      is Decision.Block -> showBlockScreen(decision.pkg)
-      Decision.Allow -> Unit
-    }
+    reevaluate(pkg)
   }
 
-  private fun showBlockScreen(pkg: String) {
+  private fun showBlockScreen(pkg: String, canContinue: Boolean) {
+    removeOverlay()
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
@@ -73,12 +76,29 @@ class BlockerService : AccessibilityService() {
         setTextColor(Color.WHITE)
         textSize = 24f
       })
-      addView(Button(context).apply {
-        text = "Go back"
-        contentDescription = "go_back"
-        setOnClickListener { goBack(pkg) }
+    }
+    val countdown = TextView(this).apply {
+      setTextColor(Color.LTGRAY)
+      textSize = 16f
+      contentDescription = "countdown"
+    }
+    val chips = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+    REASON_CHIPS.forEach { reason ->
+      chips.addView(Button(this).apply {
+        text = reason
+        contentDescription = "chip_$reason"
+        setOnClickListener { continueWith(pkg, reason) }
       })
     }
+    if (canContinue) {
+      root.addView(countdown)
+      root.addView(chips)
+    }
+    root.addView(Button(this).apply {
+      text = "Go back"
+      contentDescription = "go_back"
+      setOnClickListener { goBack(pkg) }
+    })
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.MATCH_PARENT,
       WindowManager.LayoutParams.MATCH_PARENT,
@@ -89,7 +109,44 @@ class BlockerService : AccessibilityService() {
     (getSystemService(WINDOW_SERVICE) as WindowManager).addView(root, params)
     overlay = root
     // Timestamped by logcat; scripts/measure-block-latency.sh reads this line.
-    Log.i(TAG, "block_shown pkg=$pkg")
+    Log.i(TAG, "block_shown pkg=$pkg canContinue=$canContinue")
+    if (canContinue) {
+      var left = COUNTDOWN_SECONDS
+      val tick = object : Runnable {
+        override fun run() {
+          if (overlay !== root) return
+          if (left > 0) {
+            countdown.text = "Wait $left s to continue"
+            left--
+            uiHandler.postDelayed(this, 1000)
+          } else {
+            countdown.text = "Why are you opening it?"
+            chips.visibility = View.VISIBLE
+            Log.i(TAG, "chips_shown pkg=$pkg")
+          }
+        }
+      }
+      uiHandler.post(tick)
+    }
+  }
+
+  private fun continueWith(pkg: String, reason: String) {
+    val pass = engine.grantPass(pkg, BlockerPrefs.mode(this), reason) ?: return
+    val event = engine.recordOutcome(pkg, Outcome.CONTINUED, reason)
+    BlockerPrefs.recordEvent(this, event)
+    Log.i(TAG, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
+    removeOverlay()
+    // The block screen returns when the Pass ends, if the app is still in front.
+    uiHandler.postDelayed({
+      if (lastPkg == pkg) reevaluate(pkg)
+    }, pass.expiresAtMillis - System.currentTimeMillis())
+  }
+
+  private fun reevaluate(pkg: String) {
+    when (val d = engine.onForegroundApp(pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this))) {
+      is Decision.Block -> showBlockScreen(d.pkg, d.canContinue)
+      Decision.Allow -> Unit
+    }
   }
 
   private fun goBack(pkg: String) {
@@ -102,6 +159,7 @@ class BlockerService : AccessibilityService() {
   }
 
   private fun removeOverlay() {
+    uiHandler.removeCallbacksAndMessages(null)
     val v = overlay ?: return
     runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(v) }
     overlay = null
@@ -117,6 +175,7 @@ class BlockerService : AccessibilityService() {
 
   private companion object {
     const val TAG = "STSaverBlocker"
+    const val COUNTDOWN_SECONDS = 10
     const val HEARTBEAT_MS = 30_000L
   }
 }
