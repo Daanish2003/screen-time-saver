@@ -52,10 +52,6 @@ _Avoid_: Trophy, achievement
 A record that a Block was triggered (app, time, outcome), written by the blocking service and later counted into stats and Points.
 _Avoid_: Hit, interruption
 
-**Backup**:
-The server-side copy of the owner's data, used only to restore onto a new phone.
-_Avoid_: Sync account, cloud profile
-
 **Open Limit**:
 A cap on how many times a Block or Group may be opened per day, optionally with minutes allowed per open.
 _Avoid_: Launch limit

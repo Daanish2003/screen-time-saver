@@ -4,15 +4,15 @@ A personal, Android-only clone of the BePresent screen-time app, for one user. L
 
 ## 1. Scope
 
-**In v1:** Blocklist with Groups; Daily Limits and Open Limits; Schedules; Focus Sessions and Beast Mode; Passes; Nudges; Points, XP, Levels, Streaks, Quests, ~10 Badges; self-defined Rewards; Insights with a Sunday report; Reason log; Pause mode; permission health check; Quick Settings tile to start a Focus Session; Backup to a server.
+**In v1:** Blocklist with Groups; Daily Limits and Open Limits; Schedules; Focus Sessions and Beast Mode; Passes; Nudges; Points, XP, Levels, Streaks, Quests, ~10 Badges; self-defined Rewards; Insights with a Sunday report; Reason log; Pause mode; permission health check; Quick Settings tile to start a Focus Session. Everything is local: no server, no account.
 
 **Out of scope:** iOS, social features (leaderboards, friends, accountability), payments and tiers, multi-user, partner perks, data export, home widget, stakes, Play Store distribution, pickups in usage stats, automated UI end-to-end tests.
 
 ## 2. Architecture
 
-- **Monorepo:** Better-T-Stack (Turborepo, Bun, Biome). `apps/native` (Expo, `native-uniwind`, heroui-native), `apps/server` (Hono), `packages/{api,auth,db,config}`. tRPC, Drizzle, Postgres, Better-Auth, varlock for env.
+- **Monorepo:** Better-T-Stack scaffold (Turborepo, Bun, linter), trimmed to local-first. `apps/native` (Expo, `native-uniwind`, heroui-native) and `packages/config`. No server, API, auth or Postgres.
 - **Native blocking module:** a local Expo module (Kotlin, Android only) in `apps/native/modules/blocker`. A custom dev build is required; Expo Go does not work.
-- **Source of truth:** on-device SQLite. The app works fully offline. The server only holds a Backup.
+- **Source of truth:** on-device SQLite. The app works fully offline; there is no server and no account. Android's own app backup may cover data loss for free (unverified for a sideloaded app); an export button can be added later if wanted.
 - **App to service bridge:** the app owns SQLite and mirrors rules (Blocklist, Limits, Schedules, thresholds, Streak and Points for the block screen) into SharedPreferences for the Accessibility Service. The service appends Block events and Stays to a small native queue; the app drains it on open and reconciles usage with UsageStats.
 
 ## 3. Native module (Kotlin)
@@ -48,18 +48,18 @@ Five bottom tabs: **Home** (Ring layout plus today's Quests), **Apps** (Blocklis
 
 ## 6. Data model ([base](https://github.com/Daanish2003/screen-time-saver/issues/5), [amended](https://github.com/Daanish2003/screen-time-saver/issues/11))
 
-Tables: Block (at most one Group), Group, Limit (kind: minutes or opens, target Group or Block, value), Schedule (with mode), Focus Session (mode, source, planned and actual duration, how it ended), daily usage totals (per day and per app: minutes and opens), Block event (outcome and reason chip), Nudge, Quest progress, Badge unlocked, Award (append-only: XP change, Points change, reason, source id), Reward (name, Points cost, active; a redemption is a negative-Points Award), Pause period, Settings. Streaks and Level are derived. The weekly report is derived on open. Every synced row has a client UUID, `updated_at` and a soft-delete flag. Raw Stays are rolled into daily totals and dropped after 90 days.
+Tables: Block (at most one Group), Group, Limit (kind: minutes or opens, target Group or Block, value), Schedule (with mode), Focus Session (mode, source, planned and actual duration, how it ended), daily usage totals (per day and per app: minutes and opens), Block event (outcome and reason chip), Nudge, Quest progress, Badge unlocked, Award (append-only: XP change, Points change, reason, source id), Reward (name, Points cost, active; a redemption is a negative-Points Award), Pause period, Settings. Streaks and Level are derived. The weekly report is derived on open. Rows use a client-generated UUID and `updated_at`. Raw Stays are rolled into daily totals and dropped after 90 days.
 
-## 7. Backend and Backup
+## 7. No backend
 
-One-way phone-to-server Backup, last-write-wins per row, restore as a one-time pull. tRPC with push-changes and pull-snapshot only. Better-Auth with a single seeded account (no sign-up page); session in secure storage. Postgres mirrors the synced tables through Drizzle with an owner id, upserting by id. Triggers: on open, daily on Wi-Fi while charging, manual "Back up now"; failures are silent apart from a "last backed up" line.
+The scaffold's Hono server, API layer, Better-Auth and server database were removed on purpose: this is a personal app, so there is nothing to sync and no one to sign in. This supersedes the earlier Backup, sync and hosting decisions. Data loss on a lost or reset phone is an accepted risk.
 
 ## 8. Dev, test and release ([hosting](https://github.com/Daanish2003/screen-time-saver/issues/8), [testing](https://github.com/Daanish2003/screen-time-saver/issues/15))
 
-- **Dev:** Postgres in Docker Compose; JDK 17 and the Android SDK; local Gradle builds; USB `adb` with `adb reverse`.
-- **Release:** a locally built, signed APK sideloaded by hand; keystore out of git. Server on a managed host (such as Fly.io) with a managed free-tier Postgres (such as Neon); check current limits at setup.
-- **Secrets:** only in gitignored `.env` files and the host's secret store; a committed `.env.schema` lists names only. The repo is public.
-- **Tests:** Vitest for TypeScript rules; JUnit on the JVM for the Kotlin rules engine; injected clocks; a manual adb device checklist plus script before each release (blocks Chrome, Pass expiry, swipe-away, reboot, idle); CI (GitHub Actions) runs type-check, Biome, Vitest, JVM tests and a debug Android build.
+- **Dev:** JDK 17 and the Android SDK; local Gradle builds; USB `adb` with `adb reverse`.
+- **Release:** a locally built, signed APK sideloaded by hand; keystore out of git.
+- **Secrets:** there are none today; keep any future ones in gitignored `.env` files with a committed `.env.schema` of names only. The repo is public.
+- **Tests:** Vitest for TypeScript rules; JUnit on the JVM for the Kotlin rules engine; injected clocks; a manual adb device checklist plus script before each release (blocks Chrome, Pass expiry, swipe-away, reboot, idle); CI (GitHub Actions) runs type-check, lint, Vitest, JVM tests and a debug Android build.
 
 ## 9. Risks and open points
 
@@ -67,16 +67,16 @@ One-way phone-to-server Backup, last-write-wins per row, restore as a one-time p
 - Typing inside the overlay is untested, hence reason chips.
 - A force-stop silently disables blocking; mitigated, not preventable.
 - Sideloaded only. Play distribution would be a policy risk for Accessibility use.
+- No backup: a lost or reset phone loses Streaks, Points and history.
 - React Native Reusables not adopted; Expo SDK 58 support unverified.
 
 ## 10. Build slices, in order
 
-1. **CI and test scaffold:** Vitest, JVM test setup, GitHub Actions, Docker Compose Postgres, `.env.schema`.
+1. **CI and test scaffold:** Vitest, JVM test setup, GitHub Actions, `.env.schema`.
 2. **Rules and data:** pure TypeScript and Kotlin rule modules with injected clocks; SQLite schema and migrations.
 3. **Native blocker:** Accessibility Service, overlay block screen with chips, Passes, Heartbeat, event queue, SharedPreferences mirror, adb device script.
 4. **Core app:** tab navigation, Onboarding, Apps (Blocklist, Groups, Limits), Home, Settings with blocking status and health check.
 5. **Focus and Schedules:** Focus Sessions, Beast Mode with emergency exit, Schedules, Quick Settings tile.
 6. **Progress:** Awards, Points, XP, Streaks, Quests, Badges, Rewards.
 7. **Insights and Nudges:** daily totals, 7-day chart, reason breakdown, Unprotected gaps, Nudges, Sunday report.
-8. **Backend and Backup:** Hono, tRPC push and pull, Better-Auth seed, Drizzle schema, scheduled and manual sync, deploy.
-9. **Release hardening:** unplugged release-build device checklist, signing, sideload.
+8. **Release hardening:** unplugged release-build device checklist, signing, sideload.
