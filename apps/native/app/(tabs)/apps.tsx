@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Button, Card, Chip } from "heroui-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
@@ -21,6 +21,7 @@ import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
 
 export default function Apps() {
+  const router = useRouter();
   const [blocklist, setBlocklist] = useState<BlockRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [usage, setUsage] = useState<Record<string, number>>({});
@@ -167,6 +168,15 @@ export default function Apps() {
           blocklist.map(row)
         )}
       </Card>
+
+      <Pressable
+        testID="link-schedules"
+        onPress={() => router.push("/schedules")}
+        className="flex-row justify-between py-2 mb-2"
+      >
+        <Text className="text-foreground font-semibold">Schedules and Pause</Text>
+        <Text className="text-muted">›</Text>
+      </Pressable>
 
       <Card variant="secondary" className="p-4 gap-2 mb-4">
         <View className="flex-row items-center justify-between">
@@ -335,11 +345,13 @@ export default function Apps() {
                         members.length === 0 || groups.some((g) => g.name === p.name) ? 0.4 : 1,
                     }}
                   >
-                    <Chip variant="secondary">
-                      <Chip.Label>
-                        {p.name} ({members.length})
-                      </Chip.Label>
-                    </Chip>
+                    <View pointerEvents="none">
+                      <Chip variant="secondary">
+                        <Chip.Label>
+                          {p.name} ({members.length})
+                        </Chip.Label>
+                      </Chip>
+                    </View>
                   </Pressable>
                 );
               })}

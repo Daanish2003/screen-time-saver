@@ -47,6 +47,18 @@ declare class BlockerModule extends NativeModule<{}> {
   removeSessionRecords(count: number): void;
   /** Louder "blocking is off" notification used while a session runs. */
   showSessionAlert(): void;
+  /** Replaces Schedules as "id enabled(0|1) FOCUS|BEAST days start end pkg,pkg" lines; the service enforces them. */
+  setSchedules(lines: string[]): void;
+  /** Ids of the Schedules whose window is open right now. */
+  getActiveScheduleIds(): string[];
+  /** Pause mode: suspends blocks, Limits, Schedules and Nudges. False if already paused or Beast Mode is running. */
+  startPause(untilMillis: number | null): boolean;
+  endPause(): boolean;
+  /** "<startMillis> [untilMillis]" while Pause is on, else null. */
+  getPause(): string | null;
+  /** Finished Pause periods as "<start> <end>", oldest first. */
+  getPauseRecords(): string[];
+  removePauseRecords(count: number): void;
   /** Focus Session / Beast Mode remove Continue from the block screen. */
   setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
 }
