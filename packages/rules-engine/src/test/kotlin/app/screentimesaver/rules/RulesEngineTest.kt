@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 
 class FakeClock(var now: Long) : Clock {
     override fun nowMillis(): Long = now
-    override fun dayOf(millis: Long): Long = millis / 86_400_000L // UTC days, deterministic
+    override fun offsetMillis(millis: Long): Long = 0 // UTC, deterministic
 }
 
 class RulesEngineTest {
@@ -91,8 +91,8 @@ class RulesEngineTest {
 
     @Test
     fun noContinueInFocusSessionOrBeastMode() {
-        assertEquals(Decision.Block(chrome, canContinue = false), engine.onForegroundApp(chrome, list, Mode.FOCUS))
-        assertEquals(Decision.Block(chrome, canContinue = false), engine.onForegroundApp(chrome, list, Mode.BEAST))
+        assertEquals(Decision.Block(chrome, canContinue = false, mode = Mode.FOCUS), engine.onForegroundApp(chrome, list, Mode.FOCUS))
+        assertEquals(Decision.Block(chrome, canContinue = false, mode = Mode.BEAST), engine.onForegroundApp(chrome, list, Mode.BEAST))
         assertNull(engine.grantPass(chrome, Mode.FOCUS, "Bored"))
         assertNull(engine.grantPass(chrome, Mode.BEAST, "Bored"))
     }
@@ -100,7 +100,7 @@ class RulesEngineTest {
     @Test
     fun anActivePassDoesNotSurviveIntoAFocusSession() {
         engine.grantPass(chrome, Mode.NORMAL, "Bored")
-        assertEquals(Decision.Block(chrome, canContinue = false, passesToday = 1), engine.onForegroundApp(chrome, list, Mode.FOCUS))
+        assertEquals(Decision.Block(chrome, canContinue = false, mode = Mode.FOCUS, passesToday = 1), engine.onForegroundApp(chrome, list, Mode.FOCUS))
     }
 
     @Test
