@@ -16,6 +16,15 @@ function fakeDb(version = 0) {
   return { db, ran, version: () => version };
 }
 
+describe("award ledger migration", () => {
+  const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE award"))!;
+  it("is append-only and idempotent per source", () => {
+    expect(sql).toContain("BEFORE UPDATE ON award");
+    expect(sql).toContain("BEFORE DELETE ON award");
+    expect(sql).toContain("UNIQUE (reason, source_id)");
+  });
+});
+
 describe("migrate", () => {
   it("applies every migration to a fresh database and records the version", async () => {
     const f = fakeDb();

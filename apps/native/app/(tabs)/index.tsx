@@ -6,7 +6,10 @@ import { Text, View } from "react-native";
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { Container } from "@/components/container";
 import { Ring } from "@/components/ring";
+import { QuestList } from "@/components/progress-cards";
+import { refreshProgress } from "@/lib/db/progress";
 import { todayUsage } from "@/lib/db/usage";
+import type { ProgressResult } from "@/lib/progress";
 import { loadInstalledApps } from "@/lib/installed-apps";
 import { formatMinutes, minutes, type DailyUsage } from "@/lib/usage";
 
@@ -17,6 +20,7 @@ const DEFAULT_GOAL_MIN = 180;
 export default function Home() {
   const accent = useThemeColor("accent");
   const [rows, setRows] = useState<DailyUsage[]>([]);
+  const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const goal = Number(Blocker.getItem("daily_goal_min")) || DEFAULT_GOAL_MIN;
 
@@ -25,6 +29,9 @@ export default function Home() {
     useCallback(() => {
       todayUsage()
         .then(setRows)
+        .catch(() => {});
+      refreshProgress()
+        .then(setProgress)
         .catch(() => {});
       try {
         setLabels(Object.fromEntries(loadInstalledApps().map((a) => [a.pkg, a.label])));
@@ -49,6 +56,20 @@ export default function Home() {
           <Text className="text-muted">of {formatMinutes(goal)} goal</Text>
         </Ring>
       </View>
+      <View className="flex-row justify-around mb-4">
+        <Text testID="home-streak" className="text-foreground font-semibold">
+          {progress?.streak ?? 0}-day Streak
+        </Text>
+        <Text testID="home-points" className="text-foreground font-semibold">
+          {progress?.points ?? 0} Points
+        </Text>
+      </View>
+      {progress ? (
+        <QuestList
+          title="Today's Quests"
+          quests={progress.quests.filter((q) => q.period === "daily")}
+        />
+      ) : null}
       <Card variant="secondary" className="p-4 gap-3">
         <Card.Title>Most used today</Card.Title>
         {top.length === 0 ? (
