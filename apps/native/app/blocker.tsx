@@ -1,6 +1,6 @@
 // Minimal Blocklist control. Deep link: screen-time-saver://blocker?block=pkg1,pkg2 sets the Blocklist
 // (used by scripts/measure-block-latency.sh).
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
@@ -13,7 +13,7 @@ const parse = (s: string) =>
     .filter(Boolean);
 
 export default function BlockerScreen() {
-  const { block } = useLocalSearchParams<{ block?: string }>();
+  const { block, mode } = useLocalSearchParams<{ block?: string; mode?: string }>();
   const [text, setText] = useState(() => Blocker.getBlocklist().join(","));
   const [enabled, setEnabled] = useState(() => Blocker.isServiceEnabled());
 
@@ -22,6 +22,10 @@ export default function BlockerScreen() {
     setText(block);
     Blocker.setBlocklist(parse(block));
   }, [block]);
+
+  useEffect(() => {
+    if (mode === "NORMAL" || mode === "FOCUS" || mode === "BEAST") Blocker.setMode(mode);
+  }, [mode]);
 
   useEffect(() => {
     const id = setInterval(() => setEnabled(Blocker.isServiceEnabled()), 1500);
@@ -47,6 +51,7 @@ export default function BlockerScreen() {
         <Text>Save Blocklist</Text>
       </Pressable>
       <Text testID="saved">Saved: {Blocker.getBlocklist().join(", ") || "(empty)"}</Text>
+      <Link href="/reason-log">Reason log</Link>
       <Text testID="events">
         Block outcomes: {Blocker.getBlockEvents().join(" | ") || "(none)"}
       </Text>

@@ -3,6 +3,7 @@ package expo.modules.blocker
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import app.screentimesaver.rules.Mode
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -25,6 +26,11 @@ class BlockerModule : Module() {
     }
 
     // Recorded Block outcomes, newest last, as "<epochMillis> <package> <OUTCOME>".
+    // Lines are "<epochMillis> <package> <OUTCOME> [reason]". JS stores them, then removes what it read.
     Function("getBlockEvents") { BlockerPrefs.events(context).map { it.toLine() } }
+    Function("removeBlockEvents") { count: Int -> BlockerPrefs.removeEvents(context, count) }
+
+    // "NORMAL" | "FOCUS" | "BEAST"; Focus/Beast take away Continue on the block screen.
+    Function("setMode") { mode: String -> BlockerPrefs.setMode(context, Mode.valueOf(mode)) }
   }
 }

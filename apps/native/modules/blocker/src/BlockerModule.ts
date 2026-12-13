@@ -6,8 +6,12 @@ declare class BlockerModule extends NativeModule<{}> {
   getBlocklist(): string[];
   isServiceEnabled(): boolean;
   openAccessibilitySettings(): void;
-  /** Recorded Block outcomes as "<epochMillis> <package> <OUTCOME>", oldest first. */
+  /** Queued Block events as "<epochMillis> <package> <OUTCOME> [reason]", oldest first. */
   getBlockEvents(): string[];
+  /** Removes the first [count] queued events once they are safely stored. */
+  removeBlockEvents(count: number): void;
+  /** Focus Session / Beast Mode remove Continue from the block screen. */
+  setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
 }
 
 export default requireNativeModule<BlockerModule>("Blocker");
