@@ -42,7 +42,8 @@ if [ "$ACTION" = enable ]; then
 fi
 if [ "$ACTION" = disable ]; then
   new=$(enabled_services | tr ':' '\n' | grep -vxF "$SERVICE" | paste -sd: - || true)
-  adb shell settings put secure enabled_accessibility_services "${new:-""}"
+  if [ -n "$new" ]; then adb shell settings put secure enabled_accessibility_services "$new"
+  else adb shell settings delete secure enabled_accessibility_services; fi
   echo "service disabled: $(enabled_services)"; exit 0
 fi
 
