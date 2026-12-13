@@ -43,10 +43,14 @@ class BlockerService : AccessibilityService() {
       override fun nowMillis() = System.currentTimeMillis()
     }, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) }, { BlockerPrefs.passSettings(this) })
   }
+  // Pass expiry timers. Separate from uiHandler because removeOverlay() clears that one, which used to
+  // cancel the re-block timer the moment the overlay came down after Continue.
+  private val passHandler = Handler(Looper.getMainLooper())
   // Fires when the app in front reaches a minutes Limit while it is being used.
   private val limitHandler = Handler(Looper.getMainLooper())
   // Fires when continuous use of a Blocklist app reaches the Nudge threshold.
   private val nudgeHandler = Handler(Looper.getMainLooper())
+  private val passTimers = mutableMapOf<String, Runnable>()
   private var lastPkg: String? = null
   private var overlay: View? = null
   private var stayStart = 0L
@@ -381,9 +385,14 @@ class BlockerService : AccessibilityService() {
     removeOverlay()
     armNudge(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
-    uiHandler.postDelayed({
+    // One timer per app: a newer Pass for the same app replaces the older timer.
+    passTimers.remove(pkg)?.let { passHandler.removeCallbacks(it) }
+    val timer = Runnable {
+      passTimers.remove(pkg)
       if (lastPkg == pkg) reevaluate(pkg)
-    }, pass.expiresAtMillis - System.currentTimeMillis())
+    }
+    passTimers[pkg] = timer
+    passHandler.postDelayed(timer, maxOf(pass.expiresAtMillis - System.currentTimeMillis(), 0L) + 50)
   }
 
   private fun reevaluate(pkg: String) {
@@ -456,6 +465,8 @@ class BlockerService : AccessibilityService() {
     handler.removeCallbacks(beat)
     limitHandler.removeCallbacksAndMessages(null)
     nudgeHandler.removeCallbacksAndMessages(null)
+    passHandler.removeCallbacksAndMessages(null)
+    passTimers.clear()
     super.onDestroy()
   }
 
