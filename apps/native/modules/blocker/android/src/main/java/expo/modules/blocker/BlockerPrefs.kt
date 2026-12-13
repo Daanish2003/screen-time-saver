@@ -9,6 +9,11 @@ import app.screentimesaver.rules.Blocklist
 import app.screentimesaver.rules.CounterStore
 import app.screentimesaver.rules.Counts
 import app.screentimesaver.rules.Limit
+import app.screentimesaver.rules.Clock
+import app.screentimesaver.rules.FocusSession
+import app.screentimesaver.rules.FocusSessions
+import app.screentimesaver.rules.SessionRecord
+import app.screentimesaver.rules.SessionStore
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.PassStore
 
@@ -93,7 +98,35 @@ object BlockerPrefs {
 
   /** Focus Session / Beast Mode state, set by the app (Focus tickets own the writer). */
   fun mode(c: Context): Mode =
-    Mode.entries.firstOrNull { it.name == prefs(c).getString("mode", "NORMAL") } ?: Mode.NORMAL
+    sessions(c).mode().takeIf { it != Mode.NORMAL }
+      ?: Mode.entries.firstOrNull { it.name == prefs(c).getString("mode", "NORMAL") } ?: Mode.NORMAL
+
+  /** Focus Session / Beast Mode rules over the SharedPreferences-backed store. */
+  fun sessions(c: Context): FocusSessions =
+    FocusSessions(object : Clock { override fun nowMillis() = System.currentTimeMillis() }, PrefsSessionStore(c))
+
+  /** The current session and unsent outcomes, kept in the same SharedPreferences. */
+  class PrefsSessionStore(private val c: Context) : SessionStore {
+    override fun current() = prefs(c).getString("session", null)?.let { FocusSession.parse(it) }
+
+    override fun setCurrent(session: FocusSession?) {
+      prefs(c).edit().apply { if (session == null) remove("session") else putString("session", session.toLine()) }.apply()
+    }
+
+    override fun records(): List<SessionRecord> =
+      (prefs(c).getString("session_records", "") ?: "").lines().mapNotNull { SessionRecord.parse(it) }
+
+    @Synchronized
+    override fun addRecord(record: SessionRecord) {
+      val lines = records().map { it.toLine() } + record.toLine()
+      prefs(c).edit().putString("session_records", lines.takeLast(200).joinToString("\n")).apply()
+    }
+
+    @Synchronized
+    override fun removeRecords(count: Int) {
+      prefs(c).edit().putString("session_records", records().map { it.toLine() }.drop(count).joinToString("\n")).apply()
+    }
+  }
 
   fun setMode(c: Context, mode: Mode) { prefs(c).edit().putString("mode", mode.name).apply() }
 
