@@ -87,7 +87,7 @@ export function totals(awards: Award[]): { xp: number; points: number } {
 
 // ---- Limits, Pause, Streak ---------------------------------------------------------------------
 
-/** Whether a day stayed within every Limit. With no Limits there is nothing to be under. */
+/** Whether a day stayed under every Limit (reaching a minutes Limit exactly is not under, as in the rules engine). With no Limits there is nothing to be under. */
 export function daysUnderLimits(
   limits: LimitTarget[],
   usage: DailyUsage[],
@@ -96,7 +96,7 @@ export function daysUnderLimits(
     if (limits.length === 0) return false;
     return limits.every((l) => {
       const rows = usage.filter((u) => u.day === day && l.pkgs.includes(u.pkg));
-      if (l.kind === "minutes") return rows.reduce((s, r) => s + r.ms, 0) <= l.value * MIN;
+      if (l.kind === "minutes") return rows.reduce((s, r) => s + r.ms, 0) < l.value * MIN; // engine blocks at used >= limit
       return rows.reduce((s, r) => s + r.opens, 0) <= l.value;
     });
   };
