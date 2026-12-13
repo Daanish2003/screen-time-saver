@@ -16,6 +16,10 @@ import app.screentimesaver.rules.SessionRecord
 import app.screentimesaver.rules.SessionStore
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.PassStore
+import app.screentimesaver.rules.Pause
+import app.screentimesaver.rules.PausePeriod
+import app.screentimesaver.rules.PauseStore
+import app.screentimesaver.rules.Schedule
 
 /** SharedPreferences mirror shared by the Expo module (JS side) and the AccessibilityService. */
 object BlockerPrefs {
@@ -39,6 +43,48 @@ object BlockerPrefs {
 
   fun loadLimits(c: Context): List<Limit> =
     (prefs(c).getString("limits", "") ?: "").lines().mapNotNull { Limit.parse(it) }
+
+  /** Schedules mirrored by the app (Group members resolved), one per line; see rules-engine Schedule. */
+  fun saveSchedules(c: Context, lines: List<String>) {
+    prefs(c).edit().putString("schedules", lines.joinToString("\n")).apply()
+  }
+
+  fun loadSchedules(c: Context): List<Schedule> =
+    (prefs(c).getString("schedules", "") ?: "").lines().mapNotNull { Schedule.parse(it) }
+
+  private val systemClock = object : Clock { override fun nowMillis() = System.currentTimeMillis() }
+
+  /** Pause mode rules over the SharedPreferences-backed store. */
+  fun pause(c: Context): Pause = Pause(systemClock, PrefsPauseStore(c))
+
+  /** The open Pause ("start [until]") and unsent finished periods ("start end"). */
+  class PrefsPauseStore(private val c: Context) : PauseStore {
+    override fun current(): Pair<PausePeriod, Long?>? {
+      val p = (prefs(c).getString("pause", null) ?: return null).trim().split(' ')
+      val start = p.getOrNull(0)?.toLongOrNull() ?: return null
+      return PausePeriod(start, null) to p.getOrNull(1)?.toLongOrNull()
+    }
+
+    override fun setCurrent(period: PausePeriod?, untilMillis: Long?) {
+      prefs(c).edit().apply {
+        if (period == null) remove("pause") else putString("pause", "${period.startMillis} ${untilMillis ?: ""}".trim())
+      }.apply()
+    }
+
+    override fun records(): List<PausePeriod> =
+      (prefs(c).getString("pause_records", "") ?: "").lines().mapNotNull { PausePeriod.parse(it) }
+
+    @Synchronized
+    override fun addRecord(period: PausePeriod) {
+      val lines = records().map { it.toLine() } + period.toLine()
+      prefs(c).edit().putString("pause_records", lines.takeLast(200).joinToString("\n")).apply()
+    }
+
+    @Synchronized
+    override fun removeRecords(count: Int) {
+      prefs(c).edit().putString("pause_records", records().map { it.toLine() }.drop(count).joinToString("\n")).apply()
+    }
+  }
 
   /** Current Streak, mirrored by the app for the block screen (ticket #27 writes it). */
   fun streak(c: Context): Int = prefs(c).getInt("streak", 0)

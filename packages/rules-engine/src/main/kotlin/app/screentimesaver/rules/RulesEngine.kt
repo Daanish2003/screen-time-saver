@@ -4,17 +4,24 @@ package app.screentimesaver.rules
 interface Clock {
     fun nowMillis(): Long
 
+    /** Offset of local time from UTC at [millis]; tests override it to stay timezone-independent. */
+    fun offsetMillis(millis: Long): Long = java.util.TimeZone.getDefault().getOffset(millis).toLong()
+
     /** Local-calendar day number of [millis]; Passes are capped per day. */
-    fun dayOf(millis: Long): Long {
-        val offset = java.util.TimeZone.getDefault().getOffset(millis)
-        return Math.floorDiv(millis + offset, 86_400_000L)
-    }
+    fun dayOf(millis: Long): Long = Math.floorDiv(millis + offsetMillis(millis), 86_400_000L)
 
     /** Millis at which local-calendar [day] begins (counters reset there). */
     fun dayStart(day: Long): Long {
         val guess = day * 86_400_000L
-        return guess - java.util.TimeZone.getDefault().getOffset(guess)
+        return guess - offsetMillis(guess)
     }
+
+    /** Local minutes since midnight at [millis], 0..1439. */
+    fun minuteOfDay(millis: Long): Int =
+        (Math.floorMod(millis + offsetMillis(millis), 86_400_000L) / 60_000L).toInt()
+
+    /** ISO weekday of a local day number from [dayOf]: 1 = Monday .. 7 = Sunday. */
+    fun weekdayOfDay(day: Long): Int = Math.floorMod(day + 3, 7L).toInt() + 1
 }
 
 /** The set of all Blocks, by Android package name. */
@@ -40,6 +47,10 @@ sealed interface Decision {
         /** The Limit that was reached, or null for a plain Blocklist block. */
         val over: LimitOver? = null,
         val streak: Int = 0,
+        /** The mode that applied: a Focus Session, Beast Mode, or a Schedule running as one. */
+        val mode: Mode = Mode.NORMAL,
+        /** True when a Schedule is part of why this was blocked. */
+        val scheduled: Boolean = false,
         val passesToday: Int = 0,
         val opensThisWeek: Int = 0,
     ) : Decision
@@ -97,15 +108,23 @@ class RulesEngine(
         mode: Mode = Mode.NORMAL,
         limits: List<Limit> = emptyList(),
         openStartMillis: Long? = null,
+        schedules: List<Schedule> = emptyList(),
+        paused: Boolean = false,
     ): Decision {
+        // Pause suspends everything: blocks, Limits and Schedules.
+        if (paused) return Decision.Allow
+        val scheduleMode = Schedules.modeFor(clock, schedules, pkg)
+        val effective = Schedules.stronger(mode, scheduleMode)
         val over = limitReached(pkg, limits, openStartMillis)
-        if (pkg !in blocklist && over == null) return Decision.Allow
-        if (mode == Mode.NORMAL && passExpiresAt(pkg) != null) return Decision.Allow
+        if (pkg !in blocklist && over == null && scheduleMode == null) return Decision.Allow
+        if (effective == Mode.NORMAL && passExpiresAt(pkg) != null) return Decision.Allow
         return Decision.Block(
             pkg,
-            canContinue = canContinue(pkg, mode),
+            canContinue = canContinue(pkg, effective),
             over = over,
             streak = streak.current(),
+            mode = effective,
+            scheduled = scheduleMode != null,
             passesToday = passesToday(pkg),
             opensThisWeek = opensThisWeek(pkg),
         )

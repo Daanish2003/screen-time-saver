@@ -26,6 +26,7 @@ function StackLayout() {
   return (
     <Stack screenOptions={{}}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="schedules" options={{ title: "Schedules and Pause" }} />
     </Stack>
   );
 }
