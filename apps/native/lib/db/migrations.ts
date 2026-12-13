@@ -55,7 +55,7 @@ export const MIGRATIONS: string[] = [
     CHECK ((pkg IS NULL) <> (group_id IS NULL))
   )`,
   // Schedules and Pause mode (ticket #25). days is ISO weekday digits ("12345"); an end before the
-  // start runs overnight. A Pause period is closed by the service, then drained here.
+  // start runs overnight. A Pause period is open (end_millis NULL) while Pause is on; the service closes it and it is drained here.
   `CREATE TABLE schedule (
     id TEXT PRIMARY KEY NOT NULL,
     days TEXT NOT NULL,
@@ -70,7 +70,7 @@ export const MIGRATIONS: string[] = [
   );
   CREATE TABLE pause_period (
     start_millis INTEGER PRIMARY KEY NOT NULL,
-    end_millis INTEGER NOT NULL
+    end_millis INTEGER -- NULL while Pause is on
   )`,
 ];
 

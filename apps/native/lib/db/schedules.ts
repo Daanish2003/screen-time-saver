@@ -84,11 +84,21 @@ export async function drainPausePeriods(): Promise<number> {
   const db = await getDb();
   for (const r of rows) {
     await db.runAsync(
-      "INSERT OR IGNORE INTO pause_period (start_millis, end_millis) VALUES (?, ?)",
+      `INSERT INTO pause_period (start_millis, end_millis) VALUES (?, ?)
+       ON CONFLICT(start_millis) DO UPDATE SET end_millis = excluded.end_millis`,
       r.startMillis,
       r.endMillis,
     );
   }
   Blocker.removePauseRecords(total);
   return total;
+}
+
+/** Records an open Pause period (end_millis NULL) so Streaks can skip paused days while it is on. */
+export async function recordPauseStart(startMillis: number) {
+  const db = await getDb();
+  await db.runAsync(
+    "INSERT OR IGNORE INTO pause_period (start_millis, end_millis) VALUES (?, NULL)",
+    startMillis,
+  );
 }

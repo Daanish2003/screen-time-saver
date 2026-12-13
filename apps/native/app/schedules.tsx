@@ -7,6 +7,7 @@ import { loadRules } from "@/lib/db/rules";
 import {
   addSchedule,
   drainPausePeriods,
+  recordPauseStart,
   deleteSchedule,
   loadSchedules,
   setScheduleEnabled,
@@ -103,6 +104,8 @@ export default function Schedules() {
   const startPause = async (untilMillis: number | null) => {
     const ok = Blocker.startPause(untilMillis);
     setPauseNote(ok ? null : "Pause is not available during Beast Mode.");
+    const started = parsePause(Blocker.getPause());
+    if (ok && started) await recordPauseStart(started.startMillis).catch(() => {});
     poll();
   };
   const endPause = async () => {

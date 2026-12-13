@@ -37,3 +37,13 @@ describe("migrate", () => {
     expect(f.version()).toBe(MIGRATIONS.length + 1);
   });
 });
+
+describe("pause_period schema", () => {
+  const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE pause_period")) ?? "";
+
+  it("uses start_millis and end_millis, with end_millis NULL while Pause is on", () => {
+    const body = sql.slice(sql.indexOf("CREATE TABLE pause_period"));
+    expect(body).toContain("start_millis INTEGER PRIMARY KEY NOT NULL");
+    expect(body).toMatch(/end_millis INTEGER(?! NOT NULL)/);
+  });
+});
