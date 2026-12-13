@@ -35,6 +35,7 @@ export default function Apps() {
   const [lValue, setLValue] = useState("");
   const [lPerOpen, setLPerOpen] = useState("");
   const [lQuery, setLQuery] = useState("");
+  const [lError, setLError] = useState<string | null>(null);
   const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(null);
 
   const refresh = useCallback(async () => {
@@ -75,12 +76,18 @@ export default function Apps() {
   const canSave = !!lTarget && valueNum > 0;
   const saveLimit = async () => {
     if (!lTarget || !(valueNum > 0)) return;
-    await addLimit({
-      kind: lKind,
-      value: valueNum,
-      perOpen: lKind === "opens" && perOpenNum > 0 ? perOpenNum : null,
-      ...lTarget,
-    });
+    try {
+      await addLimit({
+        kind: lKind,
+        value: valueNum,
+        perOpen: lKind === "opens" && perOpenNum > 0 ? perOpenNum : null,
+        ...lTarget,
+      });
+    } catch (e) {
+      setLError(String(e));
+      return;
+    }
+    setLError(null);
     setLimitForm(false);
     setLValue("");
     setLPerOpen("");
@@ -191,9 +198,11 @@ export default function Apps() {
             <View className="flex-row gap-2">
               {(["minutes", "opens"] as const).map((k) => (
                 <Pressable key={k} testID={`limit-kind-${k}`} onPress={() => setLKind(k)}>
-                  <Chip variant={lKind === k ? "primary" : "secondary"}>
-                    <Chip.Label>{k === "minutes" ? "Minutes a day" : "Opens a day"}</Chip.Label>
-                  </Chip>
+                  <View pointerEvents="none">
+                    <Chip variant={lKind === k ? "primary" : "secondary"}>
+                      <Chip.Label>{k === "minutes" ? "Minutes a day" : "Opens a day"}</Chip.Label>
+                    </Chip>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -225,9 +234,11 @@ export default function Apps() {
                   testID={`limit-target-group-${g.name}`}
                   onPress={() => setLTarget({ pkg: null, groupId: g.id })}
                 >
-                  <Chip variant={lTarget?.groupId === g.id ? "primary" : "secondary"}>
-                    <Chip.Label>{g.name}</Chip.Label>
-                  </Chip>
+                  <View pointerEvents="none">
+                    <Chip variant={lTarget?.groupId === g.id ? "primary" : "secondary"}>
+                      <Chip.Label>{g.name}</Chip.Label>
+                    </Chip>
+                  </View>
                 </Pressable>
               ))}
             </View>
@@ -251,6 +262,7 @@ export default function Apps() {
             <Button testID="save-limit" size="sm" isDisabled={!canSave} onPress={saveLimit}>
               <Button.Label>Save limit</Button.Label>
             </Button>
+            {lError && <Text className="text-danger">{lError}</Text>}
           </View>
         )}
       </Card>
