@@ -52,14 +52,14 @@ Expected: the block screen appears over Chrome within about a second; Chrome con
 Also try opening Chrome from a link in another app and from Recents.
 
 - [x] Pass (plugged in) [ ] Fail. Result: with Chrome on the Blocklist the block screen came up for a cold
-  `am start` (Chrome force-stopped first), a `VIEW https://example.com -p com.android.chrome` link, and the Chrome
-  card in Recents (focus went to the Screen Time Saver overlay window each time). Time to block, measured from the
-  device logcat clock (ActivityTaskManager `START ... chrome` to the first Screen Time Saver window taking focus /
-  its surface being shown), 5 cold launches: window added 80 to 102 ms (median 85), surface shown 152 to 182 ms
-  (median 170). Release builds do not log `block_shown`, so this uses system log lines only. Not tested with
-  the phone unplugged. See "App Lock" in xiaomi-findings.md: this phone has MIUI App Lock on Chrome, whose
-  confirm screen sits in front of Chrome after a force-stop or reboot, and it must be passed before the block
-  screen can show.
+      `am start` (Chrome force-stopped first), a `VIEW https://example.com -p com.android.chrome` link, and the Chrome
+      card in Recents (focus went to the Screen Time Saver overlay window each time). Time to block, measured from the
+      device logcat clock (ActivityTaskManager `START ... chrome` to the first Screen Time Saver window taking focus /
+      its surface being shown), 5 cold launches: window added 80 to 102 ms (median 85), surface shown 152 to 182 ms
+      (median 170). Release builds do not log `block_shown`, so this uses system log lines only. Not tested with
+      the phone unplugged. See "App Lock" in xiaomi-findings.md: this phone has MIUI App Lock on Chrome, whose
+      confirm screen sits in front of Chrome after a force-stop or reboot, and it must be passed before the block
+      screen can show.
 
 ### T2. Pass expiry
 
@@ -72,9 +72,9 @@ Expected: Chrome works during the Pass; at expiry the block screen returns. Taki
 app per day and is refused in Focus Session and Beast Mode.
 
 - [x] Pass (plugged in) [ ] Fail. Result: Pass taken 02:55:49 (reason chip "Work", after the 3 s wait); Chrome
-  worked; the block screen returned at 03:00:50 (5 min 1 s later, polled every second). Passes shown: "0 of 3"
-  before, "1 of 3" after. In Focus Session and Beast Mode the block screen had no Continue and no reason chips
-  (see T8).
+      worked; the block screen returned at 03:00:50 (5 min 1 s later, polled every second). Passes shown: "0 of 3"
+      before, "1 of 3" after. In Focus Session and Beast Mode the block screen had no Continue and no reason chips
+      (see T8).
 
 ### T3. Swipe-away from recents
 
@@ -83,10 +83,10 @@ unlock first; this test is the swipe case). Wait 10 seconds. Open Chrome.
 Expected: Chrome is still blocked without opening the app again.
 
 - [ ] Pass [ ] Fail. Result: NOT DONE. adb `input swipe` on the HyperOS recents screen only scrolled the card
-  grid (the card was never dismissed, five attempts with different speeds, `dumpsys activity recents` still listed
-  the app task and the process kept the same pid), so a real swipe-away was not reproduced. The process also
-  cannot be killed from adb (`kill`/`am kill` refused or ignored while the Accessibility Service is bound).
-  Owner: please do this one by hand (steps above).
+      grid (the card was never dismissed, five attempts with different speeds, `dumpsys activity recents` still listed
+      the app task and the process kept the same pid), so a real swipe-away was not reproduced. The process also
+      cannot be killed from adb (`kill`/`am kill` refused or ignored while the Accessibility Service is bound).
+      Owner: please do this one by hand (steps above).
 
 ### T4. Reboot
 
@@ -95,11 +95,11 @@ Expected: Chrome is blocked (accessibility service restarted by the system). The
 shows blocking on and a fresh Heartbeat.
 
 - [x] Pass (blocking part) [ ] Fail. Result: `adb reboot` at 03:14:22; `sys.boot_completed` at about 03:15:04
-  (uptime 33 s); at 03:15:22 `enabled_accessibility_services` still listed the service, it was bound, the app
-  process was already running (pid 4160) without the app ever being opened, and there was no "Blocking is off"
-  notification. Opening Chrome at 03:15:30 showed the block screen (seen in a screenshot about 8 s later). The
-  Beast Mode session started before the reboot was still running afterwards (T8). Not checked: Settings
-  "fresh Heartbeat" screen text (not opened after boot).
+      (uptime 33 s); at 03:15:22 `enabled_accessibility_services` still listed the service, it was bound, the app
+      process was already running (pid 4160) without the app ever being opened, and there was no "Blocking is off"
+      notification. Opening Chrome at 03:15:30 showed the block screen (seen in a screenshot about 8 s later). The
+      Beast Mode session started before the reboot was still running afterwards (T8). Not checked: Settings
+      "fresh Heartbeat" screen text (not opened after boot).
 
 ### T5. Long idle (Doze and App Standby)
 
@@ -110,12 +110,12 @@ Expected: Chrome is blocked on the first open; no Unprotected gap covers the idl
 explained by findings you record).
 
 - [ ] Pass (2 h) [ ] Pass (overnight) [ ] Fail. Result: NOT DONE (needs the owner, unplugged, hours). What was
-  checked instead, plugged in with a simulated unplug (`dumpsys battery unplug`), `dumpsys deviceidle
+      checked instead, plugged in with a simulated unplug (`dumpsys battery unplug`), `dumpsys deviceidle
   force-idle` (deep state IDLE) and `am set-standby-bucket ... restricted` (bucket 45): the Accessibility Service
-  stayed bound with the same pid (4160) through screen-off, wake and a Calculator launch (blocked), at 03:18 to
-  03:19. All forced states were restored (`unforce`, `battery reset`, bucket `active`). This is not a substitute
-  for the real run. Owner steps: unplug, leave the phone untouched and screen off for 2 h (ideally overnight),
-  then open a Blocklist app (not one behind App Lock), then Settings (Heartbeat) and Insights (Unprotected gaps).
+      stayed bound with the same pid (4160) through screen-off, wake and a Calculator launch (blocked), at 03:18 to
+      03:19. All forced states were restored (`unforce`, `battery reset`, bucket `active`). This is not a substitute
+      for the real run. Owner steps: unplug, leave the phone untouched and screen off for 2 h (ideally overnight),
+      then open a Blocklist app (not one behind App Lock), then Settings (Heartbeat) and Insights (Unprotected gaps).
 
 ### T6. Force-stop warning
 
@@ -126,14 +126,14 @@ blocked again afterwards. Force-stop is only mitigated, never prevented: write d
 and how you were told.
 
 - [x] Pass with a caveat [ ] Fail. Result: `am force-stop` at 03:09:54 (same code path as Settings > Force
-  stop). The system immediately dropped the service from `enabled_accessibility_services` (it became null) and
-  nothing was bound; Chrome was NOT blocked. No notification appeared by itself: after 1 min the app process was
-  gone and no alarm was left, so nothing could post one. At 03:11:04 I opened the app: a red "apps are NOT being
-  blocked" banner and a persistent high-importance "Blocking is off / Tap to re-enable" notification appeared at
-  once. Tapping it opened Settings > Accessibility (the general page, not the app's own entry; the service is
-  under Downloaded apps). After re-enabling the service the notification cleared and Chrome was blocked again.
-  Blocking was off from 03:09:54 until I opened the app (about 70 s here; with nobody opening the app it stays
-  off until the next boot or app open). That matches SPEC: mitigated, not prevented.
+      stop). The system immediately dropped the service from `enabled_accessibility_services` (it became null) and
+      nothing was bound; Chrome was NOT blocked. No notification appeared by itself: after 1 min the app process was
+      gone and no alarm was left, so nothing could post one. At 03:11:04 I opened the app: a red "apps are NOT being
+      blocked" banner and a persistent high-importance "Blocking is off / Tap to re-enable" notification appeared at
+      once. Tapping it opened Settings > Accessibility (the general page, not the app's own entry; the service is
+      under Downloaded apps). After re-enabling the service the notification cleared and Chrome was blocked again.
+      Blocking was off from 03:09:54 until I opened the app (about 70 s here; with nobody opening the app it stays
+      off until the next boot or app open). That matches SPEC: mitigated, not prevented.
 
 ### T7. Sunday report
 
@@ -146,9 +146,9 @@ time), wait for 18:00, then set automatic time back on. Tap the notification.
 Expected: a "Your week is ready" notification (channel "Weekly report") appears; tapping opens the app.
 
 - [ ] Pass (A) [ ] Pass (B) [ ] Fail. Result: NOT DONE (it is Monday; the phone clock was not touched). Observed:
-  the alarm is armed and survived the reboot: `dumpsys alarm` shows `expo.modules.blocker.SUNDAY_REPORT`,
-  RTC_WAKEUP, origWhen 2026-12-20 18:00:00, window +1 h. Owner: leave the phone to Sunday 18:00 (option A) and
-  note the delay.
+      the alarm is armed and survived the reboot: `dumpsys alarm` shows `expo.modules.blocker.SUNDAY_REPORT`,
+      RTC_WAKEUP, origWhen 2026-12-20 18:00:00, window +1 h. Owner: leave the phone to Sunday 18:00 (option A) and
+      note the delay.
 
 ### T8. Beast Mode emergency exit
 
@@ -166,19 +166,19 @@ off in Accessibility settings) and record whether the alert appeared. A missing 
 gap, not a regression; the Heartbeat gap is still recorded on Insights when blocking returns.
 
 - [x] Pass (plugged in; swipe-away not done) [ ] Fail. Result: Beast Mode 60 min started 03:11 after the warning
-  dialog; the Focus tab showed only "Emergency exit" (no early end). Chrome: block screen with "Beast Mode: no
-  early end", no Continue and no reason chips, still none after 12 s. Emergency exit (native overlay button, driven
-  with `input`): a 10 s hold did nothing (exit stayed disabled); after a 32 s hold the button read "Held. Now type
-  the phrase"; the wrong phrase "wrong phrase" left "Exit Beast Mode" disabled; the phrase "I choose to quit my
-  focus session" enabled it. Reboot in the middle (03:14:22) kept the session: Chrome was still blocked in Beast
-  Mode after boot, and the hold had to be done again from scratch (progress is not kept across reboot). Second run
-  after the reboot: 32 s hold, phrase, Exit: the session ended 03:16; Focus > Recent sessions shows
-  "14/12/2026, 3:11:56 am . Beast 60 min . Emergency exit". Force-stop during Beast Mode at 03:12:18: the service
-  was dropped and NO alert appeared (known gap, confirmed). Opening the app afterwards showed the plain "Blocking
-  is off" banner and notification, not the "Focus Session: blocking is off" wording. Switching the service off via
-  settings mid-session: a "Blocking is off / Tap to re-enable" notification appeared within 4 s, with the plain
-  title (it is not obvious from this whether `onUnbind` or the app raised it). Swipe-away during Beast Mode: not
-  done (see T3).
+      dialog; the Focus tab showed only "Emergency exit" (no early end). Chrome: block screen with "Beast Mode: no
+      early end", no Continue and no reason chips, still none after 12 s. Emergency exit (native overlay button, driven
+      with `input`): a 10 s hold did nothing (exit stayed disabled); after a 32 s hold the button read "Held. Now type
+      the phrase"; the wrong phrase "wrong phrase" left "Exit Beast Mode" disabled; the phrase "I choose to quit my
+      focus session" enabled it. Reboot in the middle (03:14:22) kept the session: Chrome was still blocked in Beast
+      Mode after boot, and the hold had to be done again from scratch (progress is not kept across reboot). Second run
+      after the reboot: 32 s hold, phrase, Exit: the session ended 03:16; Focus > Recent sessions shows
+      "14/12/2026, 3:11:56 am . Beast 60 min . Emergency exit". Force-stop during Beast Mode at 03:12:18: the service
+      was dropped and NO alert appeared (known gap, confirmed). Opening the app afterwards showed the plain "Blocking
+      is off" banner and notification, not the "Focus Session: blocking is off" wording. Switching the service off via
+      settings mid-session: a "Blocking is off / Tap to re-enable" notification appeared within 4 s, with the plain
+      title (it is not obvious from this whether `onUnbind` or the app raised it). Swipe-away during Beast Mode: not
+      done (see T3).
 
 ### T9. Nudge
 
@@ -190,13 +190,13 @@ for 30 min" blocks the app for 30 minutes; Dismiss clears it; it stays silent du
 Mode and Pause.
 
 - [x] Pass (plugged in) [ ] Fail. Result: a "Take a breather?" / "You keep opening Chrome." notification with
-  "Block for 30 min" and "Dismiss" appeared at 02:55 right after a Pass was taken in Chrome with 10 opens this week
-  (screen on, USB plugged in, so the "while unplugged" part is untested). Dismiss: the notification cleared and
-  Chrome stayed usable. "Block for 30 min": worked for Compass and Clock (the block screen "Blocked for 30 min"
-  with no Continue came up at once and again after leaving and re-opening). It did NOT work on one attempt with
-  Calculator (03:27 to 03:28): after tapping "Block for 30 min" the app stayed usable and a re-launch 14 s later
-  was not blocked; I could not reproduce it (cooldown) and have no log (release build). Treat as an open question.
-  The Nudge only fired when a Pass was taken (7 quick opens alone did not fire it before the Pass).
+      "Block for 30 min" and "Dismiss" appeared at 02:55 right after a Pass was taken in Chrome with 10 opens this week
+      (screen on, USB plugged in, so the "while unplugged" part is untested). Dismiss: the notification cleared and
+      Chrome stayed usable. "Block for 30 min": worked for Compass and Clock (the block screen "Blocked for 30 min"
+      with no Continue came up at once and again after leaving and re-opening). It did NOT work on one attempt with
+      Calculator (03:27 to 03:28): after tapping "Block for 30 min" the app stayed usable and a re-launch 14 s later
+      was not blocked; I could not reproduce it (cooldown) and have no log (release build). Treat as an open question.
+      The Nudge only fired when a Pass was taken (7 quick opens alone did not fire it before the Pass).
 
 ## 3. Sign-off
 
