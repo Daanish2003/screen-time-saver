@@ -131,7 +131,16 @@ export interface MigratableDb {
 export async function migrate(db: MigratableDb, migrations: string[] = MIGRATIONS): Promise<void> {
   const current = await db.getUserVersion();
   for (let i = current; i < migrations.length; i++) {
-    await db.exec(migrations[i]);
-    await db.setUserVersion(i + 1);
+    // One transaction per migration: a mid-failure rolls back both the schema change and the
+    // version bump (SQLite keeps user_version in the transactional header).
+    await db.exec("BEGIN");
+    try {
+      await db.exec(migrations[i]);
+      await db.setUserVersion(i + 1);
+      await db.exec("COMMIT");
+    } catch (e) {
+      await db.exec("ROLLBACK").catch(() => {});
+      throw e;
+    }
   }
 }
