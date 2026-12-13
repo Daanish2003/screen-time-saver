@@ -25,6 +25,19 @@ declare class BlockerModule extends NativeModule<{}> {
   getInstalledApps(): string[];
   /** Foreground millis per package since local midnight (UsageStats); {} without Usage access. */
   getUsageTodayMs(): Record<string, number>;
+  /** Starts a Focus Session (or Beast Mode); false if one is already running. Native owns the timer. */
+  startSession(mode: "FOCUS" | "BEAST", minutes: number): boolean;
+  /** "<MODE> <startMillis> <plannedMillis>" while a session runs, else null. */
+  getSession(): string | null;
+  /** Ends a Focus Session early; always false in Beast Mode. */
+  endSessionEarly(): boolean;
+  /** Shows the native emergency-exit screen (hold 30 s, type the phrase); false outside Beast Mode. */
+  showEmergencyExit(): boolean;
+  /** Finished sessions as "<MODE> <start> <planned> <actual> <OUTCOME>", oldest first. */
+  getSessionRecords(): string[];
+  removeSessionRecords(count: number): void;
+  /** Louder "blocking is off" notification used while a session runs. */
+  showSessionAlert(): void;
   /** Focus Session / Beast Mode remove Continue from the block screen. */
   setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
 }
