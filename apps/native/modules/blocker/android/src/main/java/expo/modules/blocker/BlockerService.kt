@@ -258,7 +258,7 @@ class BlockerService : AccessibilityService() {
           } else {
             countdown.text = "Why are you opening it?"
             chips.visibility = View.VISIBLE
-            BlockerLog.i(this, "chips_shown pkg=$pkg")
+            BlockerLog.i(this@BlockerService, "chips_shown pkg=$pkg")
           }
         }
       }
@@ -358,7 +358,7 @@ class BlockerService : AccessibilityService() {
         if (gate.holdComplete() && !phrase.isEnabled) {
           phrase.isEnabled = true
           hold.text = "Held. Now type the phrase"
-          BlockerLog.i(this, "emergency_hold_complete")
+          BlockerLog.i(this@BlockerService, "emergency_hold_complete")
         }
         uiHandler.postDelayed(this, 100)
       }
