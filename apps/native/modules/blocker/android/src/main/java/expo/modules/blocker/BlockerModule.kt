@@ -7,6 +7,7 @@ import app.screentimesaver.rules.Clock
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.NudgeSettings
 import app.screentimesaver.rules.PassSettings
+import app.screentimesaver.rules.Pause
 import app.screentimesaver.rules.Schedules
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -93,11 +94,13 @@ class BlockerModule : Module() {
       Schedules.activeIds(systemClock, BlockerPrefs.loadSchedules(context))
     }
 
-    // Pause mode suspends blocks, Limits, Schedules and Nudges. Refused while Beast Mode is running.
+    // Pause mode suspends blocks, Limits, Schedules and Nudges. Refused during a Focus Session, Beast Mode or a Schedule running as one.
     Function("startPause") { untilMillis: Double? ->
-      val beast = BlockerPrefs.sessions(context).active()?.mode == Mode.BEAST ||
-        Schedules.beastActive(systemClock, BlockerPrefs.loadSchedules(context))
-      val started = !beast && BlockerPrefs.pause(context).start(untilMillis?.toLong())
+      val allowed = Pause.canStart(
+        BlockerPrefs.sessions(context).mode(),
+        Schedules.modeNow(systemClock, BlockerPrefs.loadSchedules(context)),
+      )
+      val started = allowed && BlockerPrefs.pause(context).start(untilMillis?.toLong())
       if (started) FocusCoordinator.sessionChanged(context)
       started
     }

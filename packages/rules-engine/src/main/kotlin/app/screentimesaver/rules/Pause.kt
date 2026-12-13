@@ -50,6 +50,12 @@ class Pause(private val clock: Clock, private val store: PauseStore) {
 
     fun isPaused(): Boolean = current() != null
 
+    companion object {
+        /** Pause is refused during any Focus Session, Beast Mode, or Schedule running as one. */
+        fun canStart(sessionMode: Mode, scheduleMode: Mode): Boolean =
+            Schedules.stronger(sessionMode, scheduleMode) == Mode.NORMAL
+    }
+
     /** Starts Pause now, lifting itself at [untilMillis] if given; false if already paused. */
     @Synchronized
     fun start(untilMillis: Long? = null): Boolean {

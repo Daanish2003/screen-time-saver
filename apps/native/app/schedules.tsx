@@ -103,7 +103,7 @@ export default function Schedules() {
 
   const startPause = async (untilMillis: number | null) => {
     const ok = Blocker.startPause(untilMillis);
-    setPauseNote(ok ? null : "Pause is not available during Beast Mode.");
+    setPauseNote(ok ? null : "Pause is not available during a Focus Session or Beast Mode.");
     const started = parsePause(Blocker.getPause());
     if (ok && started) await recordPauseStart(started.startMillis).catch(() => {});
     poll();

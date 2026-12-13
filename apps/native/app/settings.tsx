@@ -99,7 +99,7 @@ export default function SettingsScreen() {
   const togglePause = async (on: boolean) => {
     if (on) {
       const ok = Blocker.startPause(null);
-      setPauseNote(ok ? null : "Pause is not available during Beast Mode.");
+      setPauseNote(ok ? null : "Pause is not available during a Focus Session or Beast Mode.");
       const started = parsePause(Blocker.getPause());
       if (ok && started) await recordPauseStart(started.startMillis).catch(() => {});
     } else {
