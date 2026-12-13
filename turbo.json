@@ -22,31 +22,10 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": ["*"]
-    },
-    "db:push": {
-      "cache": false,
-      "interactive": true
-    },
-    "db:generate": {
-      "cache": false,
-      "interactive": true
-    },
-    "db:migrate": {
-      "cache": false,
-      "interactive": true
-    },
-    "db:studio": {
-      "cache": false,
-      "persistent": true
     }
   },
   "globalEnv": [
-    "BETTER_AUTH_SECRET",
-    "BETTER_AUTH_URL",
     "CI",
-    "CORS_ORIGIN",
-    "DATABASE_URL",
-    "EXPO_PUBLIC_SERVER_URL",
     "NODE_ENV",
     "VERCEL",
     "VERCEL_ENV",
