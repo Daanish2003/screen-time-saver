@@ -41,7 +41,8 @@ function applyReleaseSigning(gradle) {
   const before = out;
   out = out.replace(
     /(buildTypes \{[\s\S]*?\n        release \{[\s\S]*?)signingConfig signingConfigs\.debug/,
-    (_m, a) => `${a}signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug`,
+    (_m, a) =>
+      `${a}signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug`,
   );
   if (out === before) throw new Error("with-release-signing: release buildType not found");
   return out;

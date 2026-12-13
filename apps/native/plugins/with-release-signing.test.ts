@@ -28,7 +28,9 @@ describe("applyReleaseSigning", () => {
   it("adds a release signing config and uses it in the release build type", () => {
     const out = applyReleaseSigning(TEMPLATE);
     expect(out).toContain("keystore.properties");
-    expect(out).toMatch(/signingConfigs \{[\s\S]*\n        release \{\n\s+if \(hasReleaseKeystore\)/);
+    expect(out).toMatch(
+      /signingConfigs \{[\s\S]*\n        release \{\n\s+if \(hasReleaseKeystore\)/,
+    );
     expect(out).toContain(
       "signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug",
     );

@@ -48,7 +48,8 @@ Use this template for every test: do the steps unplugged, tick Pass or Fail, and
 Steps: Blocklist contains Chrome, service ON, no Focus Session. Press home, open Chrome from the launcher.
 Expected: the block screen appears over Chrome within about a second; Chrome content is not usable.
 Also try opening Chrome from a link in another app and from Recents.
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ### T2. Pass expiry
 
@@ -56,21 +57,24 @@ Steps: open Chrome, get through the block screen and take a Pass (5 minutes). Us
 time. After 5 minutes (stay in Chrome, or leave and come back after expiry) look at what happens.
 Expected: Chrome works during the Pass; at expiry the block screen returns. Taking Passes is capped at 3 per
 app per day and is refused in Focus Session and Beast Mode.
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ### T3. Swipe-away from recents
 
 Steps: with blocking on, open Recents, swipe the Screen Time Saver card away (if you locked it in recents,
 unlock first; this test is the swipe case). Wait 10 seconds. Open Chrome.
 Expected: Chrome is still blocked without opening the app again.
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ### T4. Reboot
 
 Steps: restart the phone. Do not open Screen Time Saver. Unlock, then open Chrome.
 Expected: Chrome is blocked (accessibility service restarted by the system). Then open the app: Settings
 shows blocking on and a fresh Heartbeat.
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ### T5. Long idle (Doze and App Standby)
 
@@ -79,7 +83,8 @@ overnight, 8 hours). Wake it and open Chrome. Then open the app and look at Sett
 Insights (Unprotected gaps).
 Expected: Chrome is blocked on the first open; no Unprotected gap covers the idle period (or any gap is
 explained by findings you record).
-- [ ] Pass (2 h)  [ ] Pass (overnight)  [ ] Fail. Result:
+
+- [ ] Pass (2 h) [ ] Pass (overnight) [ ] Fail. Result:
 
 ### T6. Force-stop warning
 
@@ -88,7 +93,8 @@ re-enable" notification (it may take a short while, or show on next unlock). Tap
 Expected: the warning appears, tapping it leads to re-enabling the accessibility service, and Chrome is
 blocked again afterwards. Force-stop is only mitigated, never prevented: write down how long blocking was off
 and how you were told.
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ### T7. Sunday report
 
@@ -99,7 +105,8 @@ the notification arrives (Doze may delay it; note the delay).
 Option B (faster): on a Saturday or Sunday, set the phone clock to Sunday 17:58 (turn off automatic date and
 time), wait for 18:00, then set automatic time back on. Tap the notification.
 Expected: a "Your week is ready" notification (channel "Weekly report") appears; tapping opens the app.
-- [ ] Pass (A)  [ ] Pass (B)  [ ] Fail. Result:
+
+- [ ] Pass (A) [ ] Pass (B) [ ] Fail. Result:
 
 ### T8. Beast Mode emergency exit
 
@@ -109,7 +116,8 @@ for 30 seconds, then type the phrase and confirm.
 Expected: the exit button stays disabled until the 30-second hold finishes; the wrong phrase does not exit;
 the right phrase ends the session and the session shows as ended by emergency exit. Then test that swipe-away
 and reboot during Beast Mode keep the session running (it survives).
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ### T9. Nudge
 
@@ -119,7 +127,8 @@ Nudges: "Block for 30 min" and "Dismiss". Cooldown is 30 min per app, 5 a day.
 Expected: a "Take a breather?" notification appears while the phone is unplugged and the screen on; "Block
 for 30 min" blocks the app for 30 minutes; Dismiss clears it; it stays silent during Schedules, Focus, Beast
 Mode and Pause.
-- [ ] Pass  [ ] Fail. Result:
+
+- [ ] Pass [ ] Fail. Result:
 
 ## 3. Sign-off
 
