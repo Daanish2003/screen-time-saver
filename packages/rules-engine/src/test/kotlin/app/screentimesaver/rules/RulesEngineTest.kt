@@ -145,4 +145,12 @@ class RulesEngineTest {
         clock.now = expiry
         assertTrue(engine.onForegroundApp(chrome, bl) is Decision.Block)
     }
+
+    @Test
+    fun nextMidnightIsTheStartOfTheFollowingLocalDay() {
+        val day = 86_400_000L
+        assertEquals(day, clock.nextMidnight(1_000L))
+        assertEquals(2 * day, clock.nextMidnight(day)) // exactly midnight rolls to the next one
+        assertEquals(2 * day, clock.nextMidnight(2 * day - 1))
+    }
 }

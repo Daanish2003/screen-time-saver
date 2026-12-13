@@ -16,6 +16,9 @@ interface Clock {
         return guess - offsetMillis(guess)
     }
 
+    /** The next local midnight strictly after [millis]: when per-day counters reset. */
+    fun nextMidnight(millis: Long): Long = dayStart(dayOf(millis) + 1)
+
     /** Local minutes since midnight at [millis], 0..1439. */
     fun minuteOfDay(millis: Long): Int =
         (Math.floorMod(millis + offsetMillis(millis), 86_400_000L) / 60_000L).toInt()

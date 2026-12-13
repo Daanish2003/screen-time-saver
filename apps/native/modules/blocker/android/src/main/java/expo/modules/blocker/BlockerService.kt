@@ -106,6 +106,8 @@ class BlockerService : AccessibilityService() {
         BlockerPrefs.sessions(this).active()?.endMillis,
         Schedules.nextChange(rulesClock, BlockerPrefs.loadSchedules(this)),
         if (pause.isPaused()) pause.untilMillis() else null,
+        // Local midnight: Limits and Pass caps reset, so an app in front at 00:00 is re-evaluated.
+        rulesClock.nextMidnight(now),
       ).minOrNull()
       if (next != null) sessionHandler.postDelayed(sessionEnd, maxOf(next - now, 0L) + 50)
       removeOverlay()
