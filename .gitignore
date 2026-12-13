@@ -59,3 +59,8 @@ temp
 
 # Claude Code local state
 .claude/
+
+# Release signing (never commit)
+*.jks
+*.keystore
+keystore.properties
