@@ -1,4 +1,5 @@
 import Blocker from "../../modules/blocker";
+import { newId } from "../uuid";
 import { limitLines, type LimitRow } from "../limits";
 import { applyPreset, type Block, type BlocklistState, type Group } from "../groups";
 import { getDb } from "./index";
@@ -67,7 +68,7 @@ export async function addLimit(limit: Omit<LimitRow, "id">) {
   const db = await getDb();
   await db.runAsync(
     "INSERT INTO limit_rule (id, kind, value, per_open, pkg, group_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    globalThis.crypto.randomUUID(),
+    newId(),
     limit.kind,
     limit.value,
     limit.kind === "opens" ? limit.perOpen : null,
@@ -107,7 +108,7 @@ export async function addPresetGroup(
   const db = await getDb();
   const current = await loadRules();
   const state: BlocklistState = { blocklist: current.blocklist, groups: current.groups };
-  const group = { id: globalThis.crypto.randomUUID(), name };
+  const group = { id: newId(), name };
   if (applyPreset(state, group, members) === state) return;
   const now = Date.now();
   await db.runAsync(
