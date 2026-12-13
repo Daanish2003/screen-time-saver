@@ -20,6 +20,12 @@ import app.screentimesaver.rules.Pause
 import app.screentimesaver.rules.PausePeriod
 import app.screentimesaver.rules.PauseStore
 import app.screentimesaver.rules.Schedule
+import app.screentimesaver.rules.NudgeRecord
+import app.screentimesaver.rules.NudgeSettings
+import app.screentimesaver.rules.NudgeStore
+import app.screentimesaver.rules.NudgeTrigger
+import app.screentimesaver.rules.Nudges
+import app.screentimesaver.rules.PendingNudge
 
 /** SharedPreferences mirror shared by the Expo module (JS side) and the AccessibilityService. */
 object BlockerPrefs {
@@ -83,6 +89,96 @@ object BlockerPrefs {
     @Synchronized
     override fun removeRecords(count: Int) {
       prefs(c).edit().putString("pause_records", records().map { it.toLine() }.drop(count).joinToString("\n")).apply()
+    }
+  }
+
+  /**
+   * Nudge thresholds and toggle, mirrored by Settings (#31) as nudge_enabled, nudge_continuous_min
+   * and nudge_opens_hour; defaults are 10 minutes continuous and 6 opens in an hour.
+   */
+  fun nudgeSettings(c: Context): NudgeSettings {
+    val d = NudgeSettings()
+    return NudgeSettings(
+      prefs(c).getBoolean("nudge_enabled", d.enabled),
+      prefs(c).getInt("nudge_continuous_min", d.continuousMinutes),
+      prefs(c).getInt("nudge_opens_hour", d.opensPerHour),
+    )
+  }
+
+  fun setNudgeSettings(c: Context, s: NudgeSettings) {
+    prefs(c).edit()
+      .putBoolean("nudge_enabled", s.enabled)
+      .putInt("nudge_continuous_min", s.continuousMinutes)
+      .putInt("nudge_opens_hour", s.opensPerHour)
+      .apply()
+  }
+
+  /** Nudge rules over the SharedPreferences-backed store, read with the current settings. */
+  fun nudges(c: Context): Nudges = Nudges(systemClock, PrefsNudgeStore(c), nudgeSettings(c))
+
+  class PrefsNudgeStore(private val c: Context) : NudgeStore {
+    private fun longs(key: String) =
+      (prefs(c).getString(key, "") ?: "").split(',').mapNotNull { it.toLongOrNull() }
+
+    override fun opens(pkg: String) = longs("nudge_opens_$pkg")
+
+    @Synchronized
+    override fun addOpen(pkg: String, atMillis: Long) {
+      prefs(c).edit().putString("nudge_opens_$pkg", (opens(pkg) + atMillis).takeLast(30).joinToString(",")).apply()
+    }
+
+    override fun shown(): List<Pair<String, Long>> =
+      (prefs(c).getString("nudge_shown", "") ?: "").lines().mapNotNull {
+        val p = it.split(' ')
+        if (p.size != 2) null else p[1].toLongOrNull()?.let { t -> p[0] to t }
+      }
+
+    @Synchronized
+    override fun addShown(pkg: String, atMillis: Long) {
+      val lines = shown().map { "${it.first} ${it.second}" } + "$pkg $atMillis"
+      prefs(c).edit().putString("nudge_shown", lines.takeLast(100).joinToString("\n")).apply()
+    }
+
+    override fun bonuses() = longs("nudge_bonus")
+
+    @Synchronized
+    override fun addBonus(atMillis: Long) {
+      prefs(c).edit().putString("nudge_bonus", (bonuses() + atMillis).takeLast(30).joinToString(",")).apply()
+    }
+
+    override fun pending(): PendingNudge? {
+      val p = (prefs(c).getString("nudge_pending", null) ?: return null).split(' ')
+      if (p.size != 3) return null
+      return PendingNudge(
+        p[0], p[1].toLongOrNull() ?: return null,
+        NudgeTrigger.entries.firstOrNull { it.name == p[2] } ?: return null,
+      )
+    }
+
+    override fun setPending(p: PendingNudge?) {
+      prefs(c).edit().apply {
+        if (p == null) remove("nudge_pending") else putString("nudge_pending", "${p.pkg} ${p.atMillis} ${p.trigger}")
+      }.apply()
+    }
+
+    override fun blockedUntil(pkg: String): Long? = prefs(c).getLong("nudge_block_$pkg", -1L).takeIf { it >= 0 }
+
+    override fun setBlockedUntil(pkg: String, untilMillis: Long) {
+      prefs(c).edit().putLong("nudge_block_$pkg", untilMillis).apply()
+    }
+
+    override fun records(): List<NudgeRecord> =
+      (prefs(c).getString("nudge_records", "") ?: "").lines().mapNotNull { NudgeRecord.parse(it) }
+
+    @Synchronized
+    override fun addRecord(record: NudgeRecord) {
+      val lines = records().map { it.toLine() } + record.toLine()
+      prefs(c).edit().putString("nudge_records", lines.takeLast(200).joinToString("\n")).apply()
+    }
+
+    @Synchronized
+    override fun removeRecords(count: Int) {
+      prefs(c).edit().putString("nudge_records", records().map { it.toLine() }.drop(count).joinToString("\n")).apply()
     }
   }
 

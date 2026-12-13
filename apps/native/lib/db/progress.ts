@@ -3,7 +3,7 @@ import { evaluateProgress, type Award, type LimitTarget, type ProgressResult } f
 import { dayOf, type DailyUsage } from "../usage";
 import { newId } from "../uuid";
 import { drainSessionOutcomes, recentSessions } from "./focus";
-import { getDb } from "./index";
+import { drainNativeNudges, getDb } from "./index";
 import { loadPausePeriods } from "./pause";
 import { loadLimits, loadRules } from "./rules";
 import { todayUsage } from "./usage";
@@ -32,6 +32,7 @@ function firstDay(now: number): string {
 /** Reads everything, appends new Awards and Badges, mirrors the Streak to the block screen. */
 export async function refreshProgress(now = Date.now()): Promise<ProgressResult> {
   await drainSessionOutcomes().catch(() => 0);
+  await drainNativeNudges().catch(() => 0);
   await todayUsage(now).catch(() => []);
   const db = await getDb();
   const [limits, sessions, pausePeriods, usage, awards, badges] = await Promise.all([

@@ -45,6 +45,8 @@ class BlockerService : AccessibilityService() {
   }
   // Fires when the app in front reaches a minutes Limit while it is being used.
   private val limitHandler = Handler(Looper.getMainLooper())
+  // Fires when continuous use of a Blocklist app reaches the Nudge threshold.
+  private val nudgeHandler = Handler(Looper.getMainLooper())
   private var lastPkg: String? = null
   private var overlay: View? = null
   private var stayStart = 0L
@@ -66,6 +68,10 @@ class BlockerService : AccessibilityService() {
     }
     stayStart = 0
     limitHandler.removeCallbacksAndMessages(null)
+    nudgeHandler.removeCallbacksAndMessages(null)
+    // Leaving an app with a Nudge showing answers it.
+    BlockerPrefs.nudges(this).onLeft(p)
+    NudgeNotifier.cancel(this, p)
   }
 
   /** Counters are kept for Blocklist apps and apps with a Limit. */
@@ -142,6 +148,7 @@ class BlockerService : AccessibilityService() {
     lastPkg = pkg
     stayStart = System.currentTimeMillis()
     if (isTracked(pkg)) engine.recordOpen(pkg)
+    if (pkg in BlockerPrefs.loadBlocklist(this)) BlockerPrefs.nudges(this).recordOpen(pkg)
     removeOverlay()
     reevaluate(pkg)
   }
@@ -162,7 +169,7 @@ class BlockerService : AccessibilityService() {
       setBackgroundColor(Color.parseColor("#1a0b0b"))
       setPadding(64, 64, 64, 64)
       addView(TextView(context).apply {
-        text = if (d.over != null) "Limit reached" else if (d.scheduled) "Scheduled block" else "This app is blocked"
+        text = if (d.timed) "Blocked for 30 min" else if (d.over != null) "Limit reached" else if (d.scheduled) "Scheduled block" else "This app is blocked"
         setTextColor(Color.WHITE)
         textSize = 24f
       })
@@ -370,6 +377,7 @@ class BlockerService : AccessibilityService() {
     BlockerPrefs.recordEvent(this, event)
     Log.i(TAG, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     removeOverlay()
+    armNudge(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
     uiHandler.postDelayed({
       if (lastPkg == pkg) reevaluate(pkg)
@@ -382,9 +390,11 @@ class BlockerService : AccessibilityService() {
     when (val d = engine.onForegroundApp(
       pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start,
       BlockerPrefs.loadSchedules(this), BlockerPrefs.pause(this).isPaused(),
+      BlockerPrefs.nudges(this).blockedUntil(pkg),
     )) {
       is Decision.Block -> showBlockScreen(d)
       Decision.Allow -> if (start != null) {
+        armNudge(pkg)
         // Block mid-use when a minutes Limit runs out while the app stays in front.
         engine.msUntilLimit(pkg, limits, start)?.let { ms ->
           limitHandler.removeCallbacksAndMessages(null)
@@ -392,6 +402,32 @@ class BlockerService : AccessibilityService() {
         }
       }
     }
+  }
+
+  /** Nudges are silent during Schedules, Focus, Beast Mode and Pause. */
+  private fun nudgesSilenced(): Boolean =
+    BlockerPrefs.pause(this).isPaused() || BlockerPrefs.mode(this) != Mode.NORMAL ||
+      Schedules.activeIds(rulesClock, BlockerPrefs.loadSchedules(this)).isNotEmpty()
+
+  /** Checks for habitual use of [pkg] now and again when continuous use reaches the threshold. */
+  private fun armNudge(pkg: String) {
+    nudgeHandler.removeCallbacksAndMessages(null)
+    if (pkg !in BlockerPrefs.loadBlocklist(this) || overlay != null || lastPkg != pkg || stayStart <= 0) return
+    fireNudge(pkg)
+    BlockerPrefs.nudges(this).msUntilContinuous(stayStart)?.let { ms ->
+      nudgeHandler.postDelayed({ if (lastPkg == pkg && overlay == null) fireNudge(pkg) }, ms + 50)
+    }
+  }
+
+  private fun fireNudge(pkg: String) {
+    val trigger = BlockerPrefs.nudges(this).maybeNudge(pkg, stayStart, nudgesSilenced()) ?: return
+    Log.i(TAG, "nudge_shown pkg=$pkg trigger=$trigger")
+    NudgeNotifier.show(this, pkg, trigger)
+  }
+
+  /** Block for 30 min was accepted on a Nudge: re-evaluate so the block screen goes up now. */
+  fun onNudgeBlock(pkg: String) {
+    uiHandler.post { if (lastPkg == pkg) reevaluate(pkg) }
   }
 
   private fun goBack(pkg: String) {
@@ -417,6 +453,7 @@ class BlockerService : AccessibilityService() {
     removeOverlay()
     handler.removeCallbacks(beat)
     limitHandler.removeCallbacksAndMessages(null)
+    nudgeHandler.removeCallbacksAndMessages(null)
     super.onDestroy()
   }
 

@@ -13,6 +13,7 @@
         <action android:name="android.intent.action.BOOT_COMPLETED" />
       </intent-filter>
     </receiver>
+    <receiver android:name="expo.modules.blocker.NudgeReceiver" android:exported="false" />
     <service
       android:name="expo.modules.blocker.FocusTileService"
       android:exported="true"

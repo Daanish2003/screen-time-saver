@@ -54,6 +54,11 @@ declare class BlockerModule extends NativeModule<{}> {
   /** Finished Pause periods as "<start> <end>", oldest first. */
   getPauseRecords(): string[];
   removePauseRecords(count: number): void;
+  /** Mirrors the Nudge toggle and thresholds (defaults: on, 10 minutes continuous, 6 opens in an hour). */
+  setNudgeSettings(enabled: boolean, continuousMinutes: number, opensPerHour: number): void;
+  /** Ended Nudges as "<shownAtMillis> <package> <CONTINUOUS|OPENS> <ACCEPTED|DISMISSED|LEFT|IGNORED> <bonus 0|1>", oldest first. */
+  getNudges(): string[];
+  removeNudges(count: number): void;
   /** Focus Session / Beast Mode remove Continue from the block screen. */
   setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
 }
