@@ -7,15 +7,10 @@ enum class SessionOutcome { COMPLETED, ENDED_EARLY, EMERGENCY_EXIT }
 data class FocusSession(val mode: Mode, val startMillis: Long, val plannedMillis: Long) {
     val endMillis: Long get() = startMillis + plannedMillis
 
-    fun toLine(): String = "$mode $startMillis $plannedMillis"
+    fun toLine(): String = Wire.session.encode(this)
 
     companion object {
-        fun parse(line: String): FocusSession? {
-            val p = line.trim().split(' ')
-            if (p.size != 3) return null
-            val mode = Mode.entries.firstOrNull { it.name == p[0] && it != Mode.NORMAL } ?: return null
-            return FocusSession(mode, p[1].toLongOrNull() ?: return null, p[2].toLongOrNull() ?: return null)
-        }
+        fun parse(line: String): FocusSession? = Wire.session.parse(line)
     }
 }
 
@@ -27,22 +22,10 @@ data class SessionRecord(
     val actualMillis: Long,
     val outcome: SessionOutcome,
 ) {
-    fun toLine(): String = "$mode $startMillis $plannedMillis $actualMillis $outcome"
+    fun toLine(): String = Wire.sessionRecord.encode(this)
 
     companion object {
-        fun parse(line: String): SessionRecord? {
-            val p = line.trim().split(' ')
-            if (p.size != 5) return null
-            val mode = Mode.entries.firstOrNull { it.name == p[0] && it != Mode.NORMAL } ?: return null
-            val outcome = SessionOutcome.entries.firstOrNull { it.name == p[4] } ?: return null
-            return SessionRecord(
-                mode,
-                p[1].toLongOrNull() ?: return null,
-                p[2].toLongOrNull() ?: return null,
-                p[3].toLongOrNull() ?: return null,
-                outcome,
-            )
-        }
+        fun parse(line: String): SessionRecord? = Wire.sessionRecord.parse(line)
     }
 }
 

@@ -8,6 +8,7 @@ import app.screentimesaver.rules.NudgeSettings
 import app.screentimesaver.rules.PassSettings
 import app.screentimesaver.rules.Pause
 import app.screentimesaver.rules.Schedules
+import app.screentimesaver.rules.Wire
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -118,7 +119,7 @@ class BlockerModule : Module() {
     // "<startMillis> [untilMillis]" while paused, else null.
     Function("getPause") {
       val pause = BlockerPrefs.pause(context)
-      pause.current()?.let { "${it.startMillis} ${pause.untilMillis() ?: ""}".trim() }
+      pause.current()?.let { Wire.pause.encode(Wire.PauseState(it.startMillis, pause.untilMillis())) }
     }
     // Finished Pause periods as "<start> <end>", oldest first.
     Function("getPauseRecords") { BlockerPrefs.pause(context).records().map { it.toLine() } }

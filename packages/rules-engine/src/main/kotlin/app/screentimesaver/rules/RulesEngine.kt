@@ -83,16 +83,10 @@ class InMemoryPassStore : PassStore {
 
 /** A record that a Block was triggered (app, time, outcome, and the reason chip when continuing). */
 data class BlockEvent(val pkg: String, val atMillis: Long, val outcome: Outcome, val reason: String? = null) {
-    fun toLine(): String = listOfNotNull("$atMillis $pkg $outcome", reason).joinToString(" ")
+    fun toLine(): String = Wire.event.encode(this)
 
     companion object {
-        fun parse(line: String): BlockEvent? {
-            val parts = line.trim().split(' ', limit = 4)
-            if (parts.size < 3) return null
-            val at = parts[0].toLongOrNull() ?: return null
-            val outcome = Outcome.entries.firstOrNull { it.name == parts[2] } ?: return null
-            return BlockEvent(parts[1], at, outcome, parts.getOrNull(3))
-        }
+        fun parse(line: String): BlockEvent? = Wire.event.parse(line)
     }
 }
 

@@ -15,23 +15,11 @@ data class Schedule(
     val endMinute: Int,
     val packages: Set<String>,
 ) {
-    /** Mirror line: "id enabled(0|1) MODE days start end pkg,pkg" with days as digits, e.g. 12345. */
-    fun toLine(): String =
-        "$id ${if (enabled) 1 else 0} $mode ${days.sorted().joinToString("")} $startMinute $endMinute ${packages.sorted().joinToString(",")}"
+    /** Mirror line (versioned JSON, see [Wire]). */
+    fun toLine(): String = Wire.schedule.encode(this)
 
     companion object {
-        fun parse(line: String): Schedule? {
-            val p = line.trim().split(' ')
-            if (p.size != 7) return null
-            val mode = Mode.entries.firstOrNull { it.name == p[2] && it != Mode.NORMAL } ?: return null
-            val days = p[3].mapNotNull { it.digitToIntOrNull()?.takeIf { d -> d in 1..7 } }.toSet()
-            if (days.isEmpty()) return null
-            val start = p[4].toIntOrNull()?.takeIf { it in 0..1439 } ?: return null
-            val end = p[5].toIntOrNull()?.takeIf { it in 0..1439 && it != start } ?: return null
-            val pkgs = p[6].split(',').filter { it.isNotBlank() }.toSet()
-            if (pkgs.isEmpty()) return null
-            return Schedule(p[0], p[1] == "1", mode, days, start, end, pkgs)
-        }
+        fun parse(line: String): Schedule? = Wire.schedule.parse(line)
     }
 }
 

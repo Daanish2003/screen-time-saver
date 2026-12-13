@@ -44,7 +44,7 @@ class RulesEngineTest {
     @Test
     fun blockEventsRoundTripThroughTheirStoredLine() {
         val event = BlockEvent("com.android.chrome", 42_000L, Outcome.WENT_BACK)
-        assertEquals("42000 com.android.chrome WENT_BACK", event.toLine())
+        assertEquals("""{"v":1,"at":42000,"pkg":"com.android.chrome","outcome":"WENT_BACK"}""", event.toLine())
         assertEquals(event, BlockEvent.parse(event.toLine()))
         assertEquals(null, BlockEvent.parse("garbage"))
     }
@@ -117,7 +117,7 @@ class RulesEngineTest {
     @Test
     fun eventLinesRoundTripWithAReasonContainingSpaces() {
         val e = BlockEvent(chrome, 7L, Outcome.CONTINUED, "Message someone")
-        assertEquals("7 $chrome CONTINUED Message someone", e.toLine())
+        assertEquals("""{"v":1,"at":7,"pkg":"$chrome","outcome":"CONTINUED","reason":"Message someone"}""", e.toLine())
         assertEquals(e, BlockEvent.parse(e.toLine()))
     }
 

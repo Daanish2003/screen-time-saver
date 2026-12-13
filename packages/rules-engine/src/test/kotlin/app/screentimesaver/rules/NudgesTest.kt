@@ -198,7 +198,7 @@ class NudgesTest {
     @Test
     fun recordsRoundTripAndCanBeRemovedAfterDraining() {
         val r = NudgeRecord(123L, app, NudgeTrigger.OPENS, NudgeOutcome.LEFT, bonus = true)
-        assertEquals("123 $app OPENS LEFT 1", r.toLine())
+        assertEquals("""{"v":1,"at":123,"pkg":"$app","trigger":"OPENS","outcome":"LEFT","bonus":true}""", r.toLine())
         assertEquals(r, NudgeRecord.parse(r.toLine()))
         assertNull(NudgeRecord.parse("garbage"))
         val start = clock.now

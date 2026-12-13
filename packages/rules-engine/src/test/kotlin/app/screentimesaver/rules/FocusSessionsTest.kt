@@ -110,7 +110,7 @@ class FocusSessionsTest {
         clock.now += 25 * minute
         val r = sessions.records().single()
         assertEquals(r, SessionRecord.parse(r.toLine()))
-        assertEquals("BEAST 1000000 1500000 1500000 COMPLETED", r.toLine())
+        assertEquals("""{"v":1,"mode":"BEAST","start":1000000,"planned":1500000,"actual":1500000,"outcome":"COMPLETED"}""", r.toLine())
         sessions.removeRecords(1)
         assertTrue(sessions.records().isEmpty())
         assertNull(SessionRecord.parse("junk"))
