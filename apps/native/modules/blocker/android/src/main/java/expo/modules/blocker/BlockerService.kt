@@ -113,6 +113,8 @@ class BlockerService : AccessibilityService() {
     super.onServiceConnected()
     instance = this
     BlockingOffNotifier.cancel(this)
+    // Back after an outage the app never saw: record the gap before the first beat overwrites the evidence.
+    BlockerPrefs.recordGapIfStale(this)
     onSessionChanged()
     registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
     handler.removeCallbacks(beat)
