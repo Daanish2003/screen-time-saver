@@ -11,6 +11,8 @@ import {
   getReview,
   saveReview,
   summarizeWeek,
+  weekExtras,
+  type WeekExtras,
   weekStartOf,
   type ReviewChoice,
   type WeekHabitSummary,
@@ -31,6 +33,7 @@ export default function WeeklyReview() {
   const [choices, setChoices] = useState<Record<string, ReviewChoice>>({});
   const [note, setNote] = useState("");
   const [journal, setJournal] = useState<WeekJournalSummary | null>(null);
+  const [extras, setExtras] = useState<WeekExtras | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -44,6 +47,7 @@ export default function WeeklyReview() {
       );
       setNote(saved?.note ?? "");
       setJournal(await weekJournalSummary(db, weekStart));
+      setExtras(await weekExtras(db, weekStart));
     })().catch(reporter("weekly-review"));
   }, [weekStart]);
 
@@ -87,6 +91,24 @@ export default function WeeklyReview() {
           ) : null}
         </QCard>
       ))}
+      {extras && extras.trends.length > 0 ? (
+        <QCard testID="review-trends" style={{ gap: spacing.xs }}>
+          <QText variant="label">Trends</QText>
+          {extras.trends.map((t) => (
+            <QText key={t.habitId}>
+              {t.name}: {t.line}
+            </QText>
+          ))}
+        </QCard>
+      ) : null}
+      {extras && extras.milestonesDone > 0 ? (
+        <QCard testID="review-milestones">
+          <QText>
+            {extras.milestonesDone} {extras.milestonesDone === 1 ? "milestone" : "milestones"} done
+            this week.
+          </QText>
+        </QCard>
+      ) : null}
       {journal && journal.count > 0 ? (
         <QCard testID="review-journal" style={{ gap: spacing.sm }}>
           <QText variant="label">Journal</QText>

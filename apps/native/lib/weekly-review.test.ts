@@ -5,13 +5,16 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { MIGRATIONS } from "./db/migrations";
+import { addMilestone, completeMilestone, createGoal } from "./goal-store";
 import { createHabit, logHabit, setIdentity } from "./habit-store";
+import { logMeasurement, setMeasurement } from "./measurement-store";
 import {
   getReview,
   habitTargets,
   isReviewDue,
   saveReview,
   summarizeWeek,
+  weekExtras,
   weekStartOf,
 } from "./weekly-review";
 
@@ -113,5 +116,46 @@ describe("habit targets from the review", () => {
     expect((await habitTargets(db))[a.id]).toBe("starter"); // keep changes nothing
     await saveReview(db, "2026-12-21", { [a.id]: "grow" }, "", 30);
     expect((await habitTargets(db))[a.id]).toBe("full");
+  });
+});
+
+describe("review extras", () => {
+  it("gives a trend line per Measurement Habit and the milestones done that week", async () => {
+    const db = fresh();
+    await setIdentity(db, "I am a writer", 1);
+    const r = await createHabit(db, { ...input, name: "Write" }, 1);
+    if (!r.ok) throw new Error(r.error);
+    await setMeasurement(
+      db,
+      r.id,
+      { unit: "words", cadence: "daily", direction: "up", target: null },
+      1,
+    );
+    await logMeasurement(db, r.id, 400, "2026-12-09", at("2026-12-09"));
+    const g = await createGoal(db, { title: "Draft", areaId: "craft", targetDate: null }, 1);
+    if (!g.ok) throw new Error(g.error);
+    const a = await addMilestone(db, g.id, "Ch 1", 1);
+    const b = await addMilestone(db, g.id, "Ch 2", 1);
+    if (!a.ok || !b.ok) throw new Error("setup");
+    await completeMilestone(db, a.id, at("2026-12-10"));
+    await completeMilestone(db, b.id, at("2026-12-20"));
+    const x = await weekExtras(db, "2026-12-07", "2026-12-13");
+    expect(x.trends).toEqual([
+      { habitId: r.id, name: "Write", line: "400 words in the last 7 days" },
+    ]);
+    expect(x.milestonesDone).toBe(1);
+  });
+  it("leaves out Measurement Habits with no entries", async () => {
+    const db = fresh();
+    await setIdentity(db, "I am a writer", 1);
+    const r = await createHabit(db, input, 1);
+    if (!r.ok) throw new Error(r.error);
+    await setMeasurement(
+      db,
+      r.id,
+      { unit: "min", cadence: "daily", direction: "up", target: null },
+      1,
+    );
+    expect((await weekExtras(db, "2026-12-07", "2026-12-13")).trends).toEqual([]);
   });
 });
