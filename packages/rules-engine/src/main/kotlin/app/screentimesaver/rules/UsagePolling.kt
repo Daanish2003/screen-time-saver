@@ -41,7 +41,12 @@ sealed interface BlockingStatus {
 
     data class Off(val fix: Fix) : BlockingStatus
 
-    enum class Fix { USAGE_ACCESS, OVERLAY, RESTART }
+    /** What turns blocking back on; [needsPermission] fixes open a settings screen, RESTART restarts the service. */
+    enum class Fix(val needsPermission: Boolean) {
+        USAGE_ACCESS(true),
+        OVERLAY(true),
+        RESTART(false),
+    }
 
     companion object {
         fun of(usageAccess: Boolean, overlay: Boolean, running: Boolean): BlockingStatus = when {
