@@ -9,6 +9,7 @@ import { Companion } from "@/components/ui";
 import { Ring } from "@/components/ring";
 import { QuestList } from "@/components/progress-cards";
 import { refreshProgress } from "@/lib/db/progress";
+import { useCompanionState } from "@/lib/use-companion-state";
 import { todayUsage } from "@/lib/db/usage";
 import type { ProgressResult } from "@/lib/progress";
 import { loadInstalledApps } from "@/lib/installed-apps";
@@ -25,6 +26,7 @@ export default function Home() {
   const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [labels, setLabels] = useState<Record<string, string>>({});
   const goal = Number(Blocker.getItem("daily_goal_min")) || DEFAULT_GOAL_MIN;
+  const mood = useCompanionState({ progress });
 
   // On open (and whenever the tab regains focus): roll Stays and reconcile with UsageStats.
   useFocusEffect(
@@ -46,7 +48,10 @@ export default function Home() {
     <Container className="p-6">
       <BlockingOffBanner />
       <View className="items-center">
-        <Companion state={total > goal ? "idle" : "happy"} size={96} />
+        <Companion
+          state={mood === "celebrating" ? mood : total > goal ? "idle" : "happy"}
+          size={96}
+        />
       </View>
       <Text className="text-muted text-center">Today</Text>
       <View className="items-center my-5">
