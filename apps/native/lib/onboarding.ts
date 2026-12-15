@@ -5,7 +5,7 @@ export const ONBOARDING_STEPS: { id: StepId; title: string; disclosure: string }
     id: "accessibility",
     title: "Accessibility Service",
     disclosure:
-      "Screen Time Saver uses Android's Accessibility Service only to know which app is in front, so it can show the block screen. It only reads which app is in front: never screen content, text or taps.",
+      "Stillquest uses Android's Accessibility Service only to know which app is in front, so it can show the block screen. It only reads which app is in front: never screen content, text or taps.",
   },
   {
     id: "notifications",

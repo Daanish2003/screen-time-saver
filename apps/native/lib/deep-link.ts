@@ -1,4 +1,4 @@
-// The test link screen-time-saver://blocker?block=...&mode=... can set the Blocklist and mode.
+// The test link stillquest://blocker?block=...&mode=... can set the Blocklist and mode.
 // It exists only for debug builds (scripts/measure-block-latency.sh); release builds ignore it so no
 // other app can change the Blocklist or mode via a link.
 export type DeepLinkParams = { block?: string; mode?: string };
