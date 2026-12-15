@@ -26,12 +26,8 @@ describe("levelForValue", () => {
     expect(levelForValue(m(), 900)).toBe("full");
   });
   it("down direction meets the target at or below it", () => {
-    expect(levelForValue(m({ direction: "down", target: 2000 }), 1800)).toBe(
-      "full",
-    );
-    expect(levelForValue(m({ direction: "down", target: 2000 }), 2500)).toBe(
-      "starter",
-    );
+    expect(levelForValue(m({ direction: "down", target: 2000 }), 1800)).toBe("full");
+    expect(levelForValue(m({ direction: "down", target: 2000 }), 2500)).toBe("starter");
   });
   it("maintain meets the target within 5 percent", () => {
     const x = m({ direction: "maintain", target: 100 });

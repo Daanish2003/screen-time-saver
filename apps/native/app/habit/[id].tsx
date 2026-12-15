@@ -9,12 +9,7 @@ import { loadAreas, moveHabit } from "@/lib/area-store";
 import type { Area } from "@/lib/areas";
 import { mirrorHabitGates } from "@/lib/db/habit-gates";
 import { habitDb } from "@/lib/db/habits";
-import {
-  archiveHabit,
-  loadHabitLogs,
-  loadHabits,
-  updateHabit,
-} from "@/lib/habit-store";
+import { archiveHabit, loadHabitLogs, loadHabits, updateHabit } from "@/lib/habit-store";
 import { habitStatus, type Habit, type HabitLog } from "@/lib/habits";
 import { reporter } from "@/lib/log";
 import { canRemind, loadReminderIds } from "@/lib/reminders";
@@ -50,12 +45,8 @@ export default function HabitDetail() {
   const habit = habits.find((h) => h.id === id);
   if (!habit) return <QScreen>{null}</QScreen>;
   const status = habitStatus(habit, logs, today);
-  const done = new Set(
-    logs.filter((l) => l.habitId === habit.id).map((l) => l.day),
-  );
-  const trail = Array.from({ length: TRAIL_DAYS }, (_, i) =>
-    addDays(today, i - TRAIL_DAYS + 1),
-  );
+  const done = new Set(logs.filter((l) => l.habitId === habit.id).map((l) => l.day));
+  const trail = Array.from({ length: TRAIL_DAYS }, (_, i) => addDays(today, i - TRAIL_DAYS + 1));
 
   return (
     <QScreen>
@@ -80,9 +71,7 @@ export default function HabitDetail() {
       </QCard>
       <QCard style={{ gap: spacing.sm }}>
         <QText variant="label">Area</QText>
-        <View
-          style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}
-        >
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
           {areas.map((a) => (
             <QChip
               key={a.id}
@@ -106,18 +95,12 @@ export default function HabitDetail() {
           </QText>
           <QButton
             testID="habit-reminder"
-            label={
-              remind ? "Reminder on: turn off" : "Remind me at the Cue time"
-            }
+            label={remind ? "Reminder on: turn off" : "Remind me at the Cue time"}
             variant="secondary"
             onPress={async () => {
               const ok = await toggleReminder(habit.id, !remind);
               if (ok) setRemind(!remind);
-              setRemindNote(
-                ok
-                  ? null
-                  : "Notifications are off for this app in system settings.",
-              );
+              setRemindNote(ok ? null : "Notifications are off for this app in system settings.");
             }}
           />
           {remindNote ? <QText tone="muted">{remindNote}</QText> : null}
@@ -125,9 +108,7 @@ export default function HabitDetail() {
       ) : null}
       <HabitForm
         initial={habit}
-        others={habits.filter(
-          (h) => h.archivedAt === null && h.id !== habit.id,
-        )}
+        others={habits.filter((h) => h.archivedAt === null && h.id !== habit.id)}
         submitLabel="Save"
         error={error}
         onSubmit={async (v) => {

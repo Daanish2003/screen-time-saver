@@ -2,14 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
-import {
-  QButton,
-  QCard,
-  QInput,
-  QProgressBar,
-  QSkeletonCard,
-  QText,
-} from "@/components/ui";
+import { QButton, QCard, QInput, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
 import { groupByArea } from "@/lib/areas";
 import { reporter } from "@/lib/log";
 import { EVENT_AWARDS } from "@/lib/progress-events";
@@ -25,8 +18,7 @@ import { useQuestTheme } from "@/theme/use-theme";
 export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const router = useRouter();
   const { colors } = useQuestTheme();
-  const { loaded, identity, areas, today, log, logNumber, reviewDue, next } =
-    useHabitsData();
+  const { loaded, identity, areas, today, log, logNumber, reviewDue, next } = useHabitsData();
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
   const [numberText, setNumberText] = useState("");
@@ -35,10 +27,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const doLog = (id: string, level: HabitLevel) =>
     log(id, level)
       .then(() => {
-        const xp =
-          level === "starter"
-            ? EVENT_AWARDS.habitStarter.xp
-            : EVENT_AWARDS.habitFull.xp;
+        const xp = level === "starter" ? EVENT_AWARDS.habitStarter.xp : EVENT_AWARDS.habitFull.xp;
         onXp(`+${xp} XP`);
       })
       .catch(reporter("habits"));
@@ -64,11 +53,8 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
       { text: "Cancel", style: "cancel" },
     ]);
 
-  const due = today.filter(
-    (t) => !t.status.doneToday && !skipped.includes(t.habit.id),
-  );
-  const heroHabit =
-    (next && due.find((t) => t.habit.id === next.habit.id)) ?? due[0] ?? null;
+  const due = today.filter((t) => !t.status.doneToday && !skipped.includes(t.habit.id));
+  const heroHabit = (next && due.find((t) => t.habit.id === next.habit.id)) ?? due[0] ?? null;
 
   let hero: React.ReactNode;
   if (today.length === 0) {
@@ -87,9 +73,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
         <QText variant="title" accessibilityRole="header">
           Who do you want to become?
         </QText>
-        <QText>
-          Pick an Identity, then add the first small Habit that proves it.
-        </QText>
+        <QText>Pick an Identity, then add the first small Habit that proves it.</QText>
         <QButton
           testID="habit-new"
           label="Add your first Habit"
@@ -164,10 +148,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
       ) : null}
       {hero}
       {today.length > 0 ? (
-        <QCard
-          testID="today-habits"
-          style={{ gap: 0, paddingVertical: spacing.sm }}
-        >
+        <QCard testID="today-habits" style={{ gap: 0, paddingVertical: spacing.sm }}>
           <View style={{ gap: spacing.xs, paddingVertical: spacing.sm }}>
             <QText testID="today-progress-label" variant="caption" tone="muted">
               {doneCount} of {today.length} done today
@@ -182,9 +163,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
           <View style={{ height: 1, backgroundColor: colors.border }} />
           {groups.map((g, gi) => (
             <View key={g.area.id} testID={`area-${g.area.id}`}>
-              {gi > 0 ? (
-                <View style={{ height: 1, backgroundColor: colors.border }} />
-              ) : null}
+              {gi > 0 ? <View style={{ height: 1, backgroundColor: colors.border }} /> : null}
               <View
                 accessible
                 accessibilityRole="header"
@@ -234,8 +213,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                           onAccessibilityAction={(e) => {
                             const a = e.nativeEvent.actionName;
                             if (a === "starter") doLog(habit.id, "starter");
-                            else if (a === "edit")
-                              router.push(`/habit/${habit.id}`);
+                            else if (a === "edit") router.push(`/habit/${habit.id}`);
                             else if (a === "skip") skip(habit.id);
                           }}
                           disabled={status.doneToday}
@@ -268,11 +246,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                               {habit.name}
                             </QText>
                             {status.recoveryPrompt ? (
-                              <QText
-                                testID={`recovery-${habit.id}`}
-                                variant="caption"
-                                tone="muted"
-                              >
+                              <QText testID={`recovery-${habit.id}`} variant="caption" tone="muted">
                                 {status.recoveryPrompt}
                               </QText>
                             ) : null}
@@ -285,9 +259,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
             </View>
           ))}
           <View style={{ height: 1, backgroundColor: colors.border }} />
-          <View
-            style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}
-          >
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             <QButton
               testID="habit-new"
               label="New Habit"

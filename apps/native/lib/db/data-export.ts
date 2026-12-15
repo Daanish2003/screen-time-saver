@@ -70,18 +70,12 @@ export const EXPORT_TABLES: ExportTable[] = [
 export class ImportError extends Error {}
 
 async function columnsOf(db: ExportDb, table: string): Promise<string[]> {
-  return (await db.all(`PRAGMA table_info(${table})`)).map((c) =>
-    String(c.name),
-  );
+  return (await db.all(`PRAGMA table_info(${table})`)).map((c) => String(c.name));
 }
 
-export async function exportData(
-  db: ExportDb,
-  now = Date.now(),
-): Promise<string> {
+export async function exportData(db: ExportDb, now = Date.now()): Promise<string> {
   const tables: Record<string, unknown[]> = {};
-  for (const t of EXPORT_TABLES)
-    tables[t.name] = await db.all(`SELECT * FROM ${t.name}`);
+  for (const t of EXPORT_TABLES) tables[t.name] = await db.all(`SELECT * FROM ${t.name}`);
   return JSON.stringify({
     app: APP_ID,
     formatVersion: EXPORT_FORMAT_VERSION,
@@ -116,12 +110,10 @@ async function parse(db: ExportDb, text: string) {
       "This file comes from a newer version of Stillquest. Update the app first.",
     );
   }
-  if (file.formatVersion < 1)
-    throw new ImportError("This is not a Stillquest export file.");
+  if (file.formatVersion < 1) throw new ImportError("This is not a Stillquest export file.");
   const known = new Set(EXPORT_TABLES.map((t) => t.name));
   for (const name of Object.keys(file.tables)) {
-    if (!known.has(name))
-      throw new ImportError(`Unknown table in file: ${name}.`);
+    if (!known.has(name)) throw new ImportError(`Unknown table in file: ${name}.`);
   }
   const plan: {
     table: ExportTable;
@@ -131,22 +123,18 @@ async function parse(db: ExportDb, text: string) {
   for (const table of EXPORT_TABLES) {
     const rows = file.tables[table.name];
     if (rows === undefined) continue;
-    if (!Array.isArray(rows))
-      throw new ImportError(`Table ${table.name} is malformed.`);
+    if (!Array.isArray(rows)) throw new ImportError(`Table ${table.name} is malformed.`);
     const columns = await columnsOf(db, table.name);
     for (const row of rows) {
       if (!row || typeof row !== "object" || Array.isArray(row)) {
         throw new ImportError(`Table ${table.name} has a malformed row.`);
       }
       for (const [col, v] of Object.entries(row)) {
-        if (!columns.includes(col))
-          throw new ImportError(`Unknown column ${table.name}.${col}.`);
-        if (!isScalar(v))
-          throw new ImportError(`Bad value in ${table.name}.${col}.`);
+        if (!columns.includes(col)) throw new ImportError(`Unknown column ${table.name}.${col}.`);
+        if (!isScalar(v)) throw new ImportError(`Bad value in ${table.name}.${col}.`);
       }
       for (const k of table.key) {
-        if (!(k in row))
-          throw new ImportError(`Row in ${table.name} is missing ${k}.`);
+        if (!(k in row)) throw new ImportError(`Row in ${table.name} is missing ${k}.`);
       }
     }
     plan.push({ table, columns, rows });
@@ -186,9 +174,7 @@ export async function importData(db: ExportDb, text: string): Promise<void> {
         const sql = `INSERT ${verb} INTO ${table.name} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`;
         const params = cols.map((c) => row[c]);
         if (table.merge === "updated") {
-          const set = cols
-            .filter((c) => !table.key.includes(c))
-            .map((c) => `${c}=excluded.${c}`);
+          const set = cols.filter((c) => !table.key.includes(c)).map((c) => `${c}=excluded.${c}`);
           await db.run(
             `${sql} ON CONFLICT(${table.key.join(",")}) DO UPDATE SET ${set.join(",")} WHERE excluded.updated_at > ${table.name}.updated_at`,
             ...params,

@@ -5,20 +5,10 @@ import { loadAreas } from "./area-store";
 import type { Area } from "./areas";
 import { mirrorHabitGates } from "./db/habit-gates";
 import { habitDb } from "./db/habits";
-import {
-  loadMeasurementEntries,
-  loadMeasurements,
-  logMeasurement,
-} from "./measurement-store";
+import { loadMeasurementEntries, loadMeasurements, logMeasurement } from "./measurement-store";
 import { loggedThisWeek, weeklyStreak, type Measurement } from "./measurements";
 import { allProgressEvents } from "./db/progress-events";
-import {
-  getIdentity,
-  loadHabitLogs,
-  loadHabits,
-  logHabit,
-  type Identity,
-} from "./habit-store";
+import { getIdentity, loadHabitLogs, loadHabits, logHabit, type Identity } from "./habit-store";
 import {
   nextInStack,
   todaysHabits,
@@ -66,8 +56,7 @@ export function useHabitsData() {
     setTargets(await habitTargets(db));
     setMeasurements(await loadMeasurements(db));
     const days: Record<string, string[]> = {};
-    for (const e of await loadMeasurementEntries(db))
-      (days[e.habitId] ??= []).push(e.day);
+    for (const e of await loadMeasurementEntries(db)) (days[e.habitId] ??= []).push(e.day);
     setEntryDays(days);
     const now = Date.now();
     setScore(identityScore(await allProgressEvents(), now));
@@ -109,8 +98,7 @@ export function useHabitsData() {
         // A hidden Area leaves Today alone; its Habits are kept.
         .filter((t) => !areas.find((a) => a.id === t.habit.areaId)?.hidden)
         .map((t) => {
-          const measurement =
-            measurements.find((m) => m.habitId === t.habit.id) ?? null;
+          const measurement = measurements.find((m) => m.habitId === t.habit.id) ?? null;
           const days = entryDays[t.habit.id] ?? [];
           // A weekly Habit is done for the whole week and keeps never-miss-two-weeks.
           const status: HabitStatus =
@@ -127,8 +115,7 @@ export function useHabitsData() {
           return { ...t, status, measurement, target };
         })
     : [];
-  const nextHabit =
-    loaded && justLogged ? nextInStack(habits, logs, justLogged, today) : null;
+  const nextHabit = loaded && justLogged ? nextInStack(habits, logs, justLogged, today) : null;
   return {
     loaded,
     identity,
@@ -142,8 +129,6 @@ export function useHabitsData() {
     reviewDue,
     identityScore: score,
     /** The Habit stacked after the one just logged, still due: shown as the next card. */
-    next: nextHabit
-      ? { habit: nextHabit, target: targets[nextHabit.id] ?? "full" }
-      : null,
+    next: nextHabit ? { habit: nextHabit, target: targets[nextHabit.id] ?? "full" } : null,
   };
 }

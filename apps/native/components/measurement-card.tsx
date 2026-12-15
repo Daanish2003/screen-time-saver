@@ -41,12 +41,8 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
 
   const reload = useCallback(async () => {
     const db = await habitDb();
-    setM(
-      (await loadMeasurements(db)).find((x) => x.habitId === habitId) ?? null,
-    );
-    setEntries(
-      (await loadMeasurementEntries(db)).filter((e) => e.habitId === habitId),
-    );
+    setM((await loadMeasurements(db)).find((x) => x.habitId === habitId) ?? null);
+    setEntries((await loadMeasurementEntries(db)).filter((e) => e.habitId === habitId));
   }, [habitId]);
   useEffect(() => {
     reload().catch(reporter("measurement"));
@@ -85,8 +81,7 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
   );
   const logIt = async () => {
     const n = Number(value.replace(",", "."));
-    if (value.trim() === "" || !Number.isFinite(n))
-      return setError("Enter a number.");
+    if (value.trim() === "" || !Number.isFinite(n)) return setError("Enter a number.");
     setError(null);
     await logMeasurement(await habitDb(), habitId, n, day, Date.now());
     setValue("");
@@ -114,12 +109,7 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
             />
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
               {CADENCES.map((c) => (
-                <QChip
-                  key={c}
-                  label={c}
-                  selected={c === cadence}
-                  onPress={() => setCadence(c)}
-                />
+                <QChip key={c} label={c} selected={c === cadence} onPress={() => setCadence(c)} />
               ))}
             </View>
             <View style={{ flexDirection: "row", gap: spacing.sm }}>
@@ -140,16 +130,8 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
               onChangeText={setTarget}
             />
             {error ? <QText tone="danger">{error}</QText> : null}
-            <QButton
-              testID="measurement-save"
-              label="Save number"
-              onPress={save}
-            />
-            <QButton
-              label="Cancel"
-              variant="ghost"
-              onPress={() => setEditing(false)}
-            />
+            <QButton testID="measurement-save" label="Save number" onPress={save} />
+            <QButton label="Cancel" variant="ghost" onPress={() => setEditing(false)} />
           </>
         )}
       </QCard>

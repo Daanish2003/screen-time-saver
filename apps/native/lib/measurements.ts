@@ -32,10 +32,7 @@ export const BACKFILL_DAYS = 7;
 export const MAINTAIN_TOLERANCE = 0.05;
 
 /** Why a Measurement cannot be saved, or null. */
-export function validateMeasurement(m: {
-  unit: string;
-  target: number | null;
-}): string | null {
+export function validateMeasurement(m: { unit: string; target: number | null }): string | null {
   if (!m.unit.trim()) return "Give the number a unit, such as kg or words.";
   if (m.target !== null && (!Number.isFinite(m.target) || m.target < 0)) {
     return "The target must be a number of zero or more.";

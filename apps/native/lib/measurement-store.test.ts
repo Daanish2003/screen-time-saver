@@ -104,9 +104,7 @@ describe("logMeasurement", () => {
     });
     await logMeasurement(db, "h1", 600, "2026-12-16", NOW);
     expect((await loadHabitLogs(db))[0].level).toBe("full");
-    expect(await loadMeasurementEntries(db)).toMatchObject([
-      { day: "2026-12-16", value: 600 },
-    ]);
+    expect(await loadMeasurementEntries(db)).toMatchObject([{ day: "2026-12-16", value: 600 }]);
   });
 
   it("earns XP for logging, never for the number", async () => {
@@ -129,15 +127,9 @@ describe("logMeasurement", () => {
   });
 
   it("refuses older than seven days, the future and non-numbers", async () => {
-    await expect(
-      logMeasurement(db, "h1", 1, "2026-12-08", NOW),
-    ).rejects.toThrow();
-    await expect(
-      logMeasurement(db, "h1", 1, "2026-12-17", NOW),
-    ).rejects.toThrow();
-    await expect(
-      logMeasurement(db, "h1", Number.NaN, "2026-12-16", NOW),
-    ).rejects.toThrow();
+    await expect(logMeasurement(db, "h1", 1, "2026-12-08", NOW)).rejects.toThrow();
+    await expect(logMeasurement(db, "h1", 1, "2026-12-17", NOW)).rejects.toThrow();
+    await expect(logMeasurement(db, "h1", Number.NaN, "2026-12-16", NOW)).rejects.toThrow();
   });
 
   it("XP only on the original day: logging late never pays", async () => {

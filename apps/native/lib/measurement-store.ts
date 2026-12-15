@@ -19,9 +19,7 @@ export type MeasurementInput = Omit<Measurement, "habitId">;
 export type MeasurementResult = { ok: true } | { ok: false; error: string };
 
 export async function loadMeasurements(db: SqlDb): Promise<Measurement[]> {
-  const rows = (await db.all(
-    "SELECT * FROM measurement ORDER BY habit_id",
-  )) as any[];
+  const rows = (await db.all("SELECT * FROM measurement ORDER BY habit_id")) as any[];
   return rows.map((r) => ({
     habitId: r.habit_id,
     unit: r.unit,
@@ -31,9 +29,7 @@ export async function loadMeasurements(db: SqlDb): Promise<Measurement[]> {
   }));
 }
 
-export async function loadMeasurementEntries(
-  db: SqlDb,
-): Promise<MeasurementEntry[]> {
+export async function loadMeasurementEntries(db: SqlDb): Promise<MeasurementEntry[]> {
   const rows = (await db.all(
     "SELECT habit_id, day, value, logged_at FROM measurement_entry ORDER BY day, habit_id",
   )) as any[];
@@ -55,12 +51,7 @@ export async function setMeasurement(
   const error = validateMeasurement(input);
   if (error) return { ok: false, error };
   if (
-    (
-      (await db.all(
-        "SELECT 1 AS x FROM habit WHERE id = ?",
-        habitId,
-      )) as unknown[]
-    ).length === 0
+    ((await db.all("SELECT 1 AS x FROM habit WHERE id = ?", habitId)) as unknown[]).length === 0
   ) {
     return { ok: false, error: "That Habit no longer exists." };
   }
@@ -81,10 +72,7 @@ export async function setMeasurement(
 }
 
 /** Removes the Measurement; past entries and the Habit's logs are kept. */
-export async function removeMeasurement(
-  db: SqlDb,
-  habitId: string,
-): Promise<void> {
+export async function removeMeasurement(db: SqlDb, habitId: string): Promise<void> {
   await db.run("DELETE FROM measurement WHERE habit_id = ?", habitId);
 }
 
@@ -101,8 +89,7 @@ export async function logMeasurement(
 ): Promise<void> {
   if (!Number.isFinite(value)) throw new Error("Enter a number.");
   const today = dayOf(now);
-  if (!canBackfill(day, today))
-    throw new Error("You can log today or the last 7 days.");
+  if (!canBackfill(day, today)) throw new Error("You can log today or the last 7 days.");
   const m = (await loadMeasurements(db)).find((x) => x.habitId === habitId);
   if (!m) throw new Error("This Habit has no Measurement.");
   const level = levelForValue(m, value);
