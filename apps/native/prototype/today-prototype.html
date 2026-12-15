@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE (throwaway): Today screen and visual language</title>
+<!--
+  PROTOTYPE, THROWAWAY. Lives on branch prototype/today-ia, never merged to main.
+  Questions: (1) How should Today look once Habits are grouped by Area and some carry a Measurement?
+             (2) What visual hierarchy stops the "info dump"?
+  Assumption: no emulator or adb on the dev machine, so this is a single HTML file using the app's real
+  tokens (theme/colors.ts, spacing.ts, radius.ts, typography.ts). It is a stand-in for the React Native route.
+  Variants (?variant=A|B|C|D): A Focus hero, B By Area, C Day timeline, D Component sheet (visual language).
+  All state is in memory. Double-click to open. Arrow keys switch variants.
+-->
+<style>
+:root{
+  --bg:#FBF6EC;--surface:#FFFFFF;--muted:#F1E9D8;--border:#E3D8C0;--text:#2B2118;--text2:#6B5B49;
+  --primary:#E8772E;--onPrimary:#2B1606;--secondary:#DDEFD9;--onSecondary:#1F3A1B;--success:#3F9B4F;
+  --warning:#C98A12;--danger:#C23A32;--onDanger:#FFFFFF;--trail:#F2C79B;
+  --sp-xs:4px;--sp-sm:8px;--sp-md:12px;--sp-lg:16px;--sp-xl:24px;--sp-xxl:32px;
+  --r-sm:8px;--r-md:12px;--r-lg:20px;--r-pill:999px;
+}
+body.dark{
+  --bg:#17130F;--surface:#241E17;--muted:#2E261D;--border:#43382B;--text:#F6EDDC;--text2:#BBAA92;
+  --primary:#F29A55;--onPrimary:#2B1606;--secondary:#24382A;--onSecondary:#D6EBD1;--success:#7CCB8A;
+  --warning:#E3B34D;--danger:#F08178;--onDanger:#2B0A07;--trail:#5A4128;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:#d9d2c3;color:var(--text);
+  display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
+body.dark{background:#0b0907}
+.side{width:230px;font-size:14px;color:#2B2118;padding-top:8px}
+body.dark .side{color:#F6EDDC}
+.side h1{font-size:15px;margin-bottom:6px}
+.side p{font-size:12.5px;opacity:.8;margin-bottom:12px;line-height:1.4}
+.side label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13.5px;cursor:pointer}
+.phone{width:390px;height:790px;background:var(--bg);border-radius:34px;border:8px solid #111;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.scroll{flex:1;overflow-y:auto;padding:var(--sp-xl) var(--sp-xl) var(--sp-xl);display:flex;flex-direction:column;gap:var(--sp-lg)}
+.tabs{display:flex;border-top:1px solid var(--border);background:var(--surface);padding:6px 0 10px}
+.tab{flex:1;text-align:center;font-size:11.5px;color:var(--text2);padding:4px 0}
+.tab b{display:block;font-size:19px;font-weight:400}
+.tab.on{color:var(--primary);font-weight:700}
+/* type scale (theme/typography.ts) */
+.caption{font-size:13px;line-height:18px;color:var(--text2)}
+.body{font-size:16px;line-height:22px}
+.label{font-size:15px;line-height:20px;font-weight:600}
+.title{font-size:22px;line-height:28px;font-weight:700}
+.display{font-size:34px;line-height:40px;font-weight:800}
+.muted{color:var(--text2)}
+/* cards: three levels of emphasis */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-lg)}
+.card.quiet{background:transparent;border-color:transparent;padding:0}
+.card.tinted{background:var(--secondary);border-color:var(--secondary);color:var(--onSecondary)}
+.card.hero{background:var(--primary);border-color:var(--primary);color:var(--onPrimary);border-radius:var(--r-lg);padding:var(--sp-xl)}
+.card.alert{background:var(--danger);border-color:var(--danger);color:var(--onDanger)}
+.btn{min-height:48px;padding:12px 24px;border-radius:var(--r-pill);border:1px solid var(--primary);background:var(--primary);color:var(--onPrimary);font:600 15px system-ui;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.btn.onhero{background:var(--onPrimary);color:var(--primary);border-color:var(--onPrimary)}
+.btn.sm{min-height:40px;padding:8px 16px}
+.chip{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:var(--r-pill);border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--text2)}
+.chip.sel{background:var(--primary);color:var(--onPrimary);border-color:var(--primary)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;cursor:pointer}
+.circle{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);flex:none;display:grid;place-items:center;font-size:15px;color:var(--onPrimary)}
+.circle.done{background:var(--success);border-color:var(--success)}
+.rowtxt{flex:1;min-width:0}
+.done .nm{text-decoration:line-through;color:var(--text2)}
+.num{display:flex;align-items:center;gap:6px}
+.num input{width:68px;min-height:40px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font:600 15px system-ui;padding:0 8px;text-align:right}
+.hsep{border-top:1px solid var(--border)}
+.strip{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text2)}
+.strip b{color:var(--text);font-weight:700}
+.area-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px}
+.pill{font-size:12px;padding:2px 8px;border-radius:var(--r-pill);background:var(--muted);color:var(--text2)}
+.tl{position:relative;padding-left:26px}
+.tl:before{content:"";position:absolute;left:8px;top:4px;bottom:4px;width:2px;background:var(--trail)}
+.tl .node{position:absolute;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--trail)}
+.tl .node.now{border-color:var(--primary)}
+.link{background:none;border:none;color:var(--text2);font:500 14px system-ui;text-decoration:underline;cursor:pointer;padding:8px 0}
+.empty{text-align:center;padding:var(--sp-xl) var(--sp-lg)}
+.bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#111;color:#fff;border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 14px system-ui;z-index:9}
+.bar button{width:36px;height:36px;border-radius:50%;border:none;background:#333;color:#fff;font-size:16px;cursor:pointer}
+.bar span{min-width:190px;text-align:center}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw i{display:block;width:52px;height:36px;border-radius:8px;border:1px solid var(--border);font:600 9px system-ui;font-style:normal;padding:3px}
+.dismiss{float:right;background:none;border:none;color:inherit;opacity:.7;cursor:pointer;font-size:16px}
+</style>
+</head>
+<body>
+<div class="side">
+  <h1>PROTOTYPE (throwaway)</h1>
+  <p>Today screen and visual language. Tap rows to log. Enter a number in a Measurement to log it (any number counts; meeting the target logs Full). In memory only.</p>
+  <label><input type="checkbox" id="dark"> Dark theme</label>
+  <label><input type="checkbox" id="review"> Weekly review due (Sunday)</label>
+  <label><input type="checkbox" id="fresh"> First run (new user)</label>
+  <p style="margin-top:14px"><b>A</b> Focus hero: one Next up card<br><b>B</b> By Area: grouped checklist<br><b>C</b> Day timeline: by time of day<br><b>D</b> Component sheet: visual language</p>
+</div>
+<div class="phone"><div class="scroll" id="screen"></div>
+  <div class="tabs"><div class="tab on"><b>◉</b>Today</div><div class="tab"><b>◔</b>Progress</div><div class="tab"><b>◈</b>Blocker</div><div class="tab"><b>☺</b>You</div></div>
+</div>
+<div class="bar"><button id="prev">←</button><span id="vlabel"></span><button id="next">→</button></div>
+
+<script>
+const VARIANTS={A:"Focus hero",B:"By Area",C:"Day timeline",D:"Component sheet"};
+const KEYS=Object.keys(VARIANTS);
+const state={
+  identity:"I am someone who shows up for myself.",streak:12,level:4,
+  habits:[
+    {id:1,name:"Weigh in",area:"Body",cue:"Sunday morning",slot:"Morning",done:false,starter:"Step on the scale",m:{unit:"kg",value:null,last:71.4,trend:71.2}},
+    {id:2,name:"Walk 20 minutes",area:"Body",cue:"After lunch",slot:"Afternoon",done:true,starter:"Put on your shoes"},
+    {id:3,name:"Start one conversation",area:"People",cue:"At work",slot:"Afternoon",done:false,starter:"Say hello to one person"},
+    {id:4,name:"Read 20 pages",area:"Craft",cue:"On the train",slot:"Morning",done:false,starter:"Read one page",m:{unit:"pages",value:null,target:20}},
+    {id:5,name:"Write 200 words",area:"Craft",cue:"9:00 pm",slot:"Evening",done:false,starter:"Write one sentence",m:{unit:"words",value:null,target:200}},
+    {id:6,name:"Write today's entry",area:"Mind",cue:"Before bed",slot:"Evening",done:false,starter:"One sentence"},
+    {id:7,name:"Wind down",area:"Mind",cue:"10:00 pm",slot:"Evening",done:false,starter:"Phone on the charger"},
+  ],
+  reviewDismissed:false,
+};
+const $=s=>document.querySelector(s);
+const AREAS=["Body","Mind","Craft","People"];
+function visible(){return $("#fresh").checked?state.habits.filter(h=>[2,6].includes(h.id)):state.habits}
+function next(){return visible().find(h=>!h.done)}
+function log(id,val){
+  const h=state.habits.find(x=>x.id===id);
+  if(val!==undefined&&val!==""){h.m.value=Number(val);h.done=true;h.full=h.m.target?Number(val)>=h.m.target:null}
+  else if(!h.m){h.done=!h.done}
+  render();
+}
+function measure(h){
+  if(!h.m)return"";
+  const m=h.m;
+  const hint=m.target?`target ${m.target} ${m.unit}`:`last ${m.last} ${m.unit}`;
+  return `<span class="num" onclick="event.stopPropagation()"><input type="number" inputmode="decimal" placeholder="${m.unit}" value="${m.value??""}" onchange="log(${h.id},this.value)" aria-label="${h.name} ${m.unit}"></span>`;
+}
+function sub(h){
+  let t=h.cue;
+  if(h.m&&h.m.trend)t+=` · trend ${h.m.trend} ${h.m.unit}`;
+  if(h.done&&h.m&&h.m.target)t+=h.full?" · Full":" · Starter";
+  return t;
+}
+function habitRow(h,opts={}){
+  return `<div class="row ${h.done?"done":""}" onclick="${h.m?"":`log(${h.id})`}">
+    <div class="circle ${h.done?"done":""}" onclick="event.stopPropagation();${h.m&&!h.done?"":`log(${h.id})`}">${h.done?"✓":""}</div>
+    <div class="rowtxt"><div class="label nm">${h.name}</div><div class="caption">${sub(h)}</div></div>${measure(h)}</div>`;
+}
+function status(){return `<div class="strip"><span><b>${state.streak}-day</b> Streak</span><span>Level <b>${state.level}</b></span></div>`}
+function reviewCard(){
+  if(!$("#review").checked||state.reviewDismissed)return"";
+  return `<div class="card tinted"><button class="dismiss" onclick="state.reviewDismissed=true;render()">×</button><div class="label">Weekly review ready</div><div class="caption" style="color:inherit;opacity:.85">Two minutes. Keep, shrink or grow each Habit.</div><button class="btn sm" style="margin-top:12px">Start review</button></div>`;
+}
+function urge(){return `<div style="text-align:center"><button class="link">I have an urge</button></div>`}
+function firstRun(){
+  return $("#fresh").checked?`<div class="card empty"><div class="label">Set up blocking</div><div class="caption" style="margin:4px 0 12px">Optional. Block the apps that pull you away.</div><button class="btn ghost sm">Set up</button></div>`:"";
+}
+function head(){return `<div><div class="caption">Sunday, 15 December</div><div class="title">${state.identity}</div></div>`}
+
+function A(){
+  const n=next(),rest=visible().filter(h=>!h.done&&h!==n),done=visible().filter(h=>h.done);
+  return head()+status()+reviewCard()+
+  (n?`<div class="card hero"><div class="caption" style="color:inherit;opacity:.8">NEXT UP · ${n.area}</div>
+     <div class="title" style="margin:4px 0">${n.name}</div><div class="body" style="opacity:.85">${n.cue}</div>
+     ${n.m?`<div style="margin:14px 0 0" class="num" onclick="event.stopPropagation()"><input type="number" placeholder="${n.m.unit}" style="width:100px;background:#fff;color:#2B2118" onchange="log(${n.id},this.value)"><span class="caption" style="color:inherit">${n.m.target?`target ${n.m.target}`:`last ${n.m.last} ${n.m.unit}`}</span></div>`
+      :`<button class="btn onhero" style="margin-top:16px;width:100%" onclick="log(${n.id})">Done</button>
+        <div class="caption" style="color:inherit;opacity:.8;text-align:center;margin-top:6px">Starter: ${n.starter}</div>`}
+   </div>`:`<div class="card tinted"><div class="title">All done today</div><div class="body">That is a vote for who you are.</div></div>`)+
+  (rest.length?`<div><div class="label muted" style="margin-bottom:4px">Later today</div>${rest.map(h=>habitRow(h)).join('<div class="hsep"></div>')}</div>`:"")+
+  (done.length?`<div class="caption">Done today (${done.length})</div>`:"")+firstRun()+urge();
+}
+function B(){
+  const list=visible();
+  const sections=AREAS.map(a=>{
+    const hs=list.filter(h=>h.area===a);if(!hs.length)return"";
+    const d=hs.filter(h=>h.done).length;
+    return `<div class="card"><div class="area-h"><div class="label">${a}</div><span class="pill">${d}/${hs.length}</span></div>
+      ${hs.map(h=>habitRow(h)).join('<div class="hsep"></div>')}</div>`}).join("");
+  const n=next();
+  return head()+status()+reviewCard()+
+   (n?`<div class="caption">Next up: <b style="color:var(--text)">${n.name}</b></div>`:"")+sections+firstRun()+urge();
+}
+function C(){
+  const list=visible();
+  const slots=["Morning","Afternoon","Evening"];const n=next();
+  return head()+status()+reviewCard()+slots.map((s,i)=>{
+    const hs=list.filter(h=>h.slot===s);if(!hs.length)return"";
+    const now=n&&hs.includes(n);
+    return `<div class="tl"><div class="node ${now?"now":""}"></div><div class="label ${now?"":"muted"}" style="margin-bottom:2px">${s}${now?" · now":""}</div>
+      ${hs.map(h=>habitRow(h)).join('<div class="hsep"></div>')}</div>`}).join("")+firstRun()+urge();
+}
+function D(){
+  const sw=(n,v,c)=>`<i style="background:var(${v});color:${c||"#000"}">${n}</i>`;
+  return `<div class="title">Visual language</div>
+  <div><div class="caption" style="margin-bottom:6px">CARD EMPHASIS · pick one hero per screen</div>
+   <div style="display:flex;flex-direction:column;gap:10px">
+    <div class="card hero"><div class="label">Hero</div><div class="caption" style="color:inherit">One per screen. The next action.</div></div>
+    <div class="card"><div class="label">Standard</div><div class="caption">Grouped content, e.g. an Area.</div></div>
+    <div class="card tinted"><div class="label">Tinted</div><div class="caption" style="color:inherit">Gentle prompts: review ready.</div></div>
+    <div class="card quiet"><div class="label">Quiet</div><div class="caption">No box. Secondary lists and status.</div></div>
+    <div class="card alert"><div class="label">Alert</div><div class="caption" style="color:inherit">Only for blocking off or errors.</div></div>
+   </div></div>
+  <div class="hsep"></div>
+  <div><div class="caption" style="margin-bottom:6px">TYPE SCALE</div>
+   <div class="display">Display 34</div><div class="title">Title 22</div><div class="label">Label 15 semibold</div><div class="body">Body 16</div><div class="caption">Caption 13 muted</div></div>
+  <div class="hsep"></div>
+  <div><div class="caption" style="margin-bottom:6px">COLOUR ROLES · primary = the one action, success = done, danger = alerts only</div>
+   <div class="sw">${sw("bg","--bg")}${sw("surface","--surface")}${sw("muted","--muted")}${sw("primary","--primary","#2B1606")}${sw("secondary","--secondary")}${sw("success","--success","#fff")}${sw("danger","--danger","#fff")}</div></div>
+  <div class="hsep"></div>
+  <div><div class="caption" style="margin-bottom:6px">CONTROLS · 48px min touch target</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn">Primary</button><button class="btn ghost">Ghost</button><span class="chip sel">Selected</span><span class="chip">Chip</span></div></div>
+  <div class="hsep"></div>
+  <div><div class="caption" style="margin-bottom:6px">HABIT ROW · one tap logs, rest in long-press</div>
+   ${habitRow(state.habits[1])}<div class="hsep"></div>${habitRow(state.habits[4])}</div>
+  <div class="hsep"></div>
+  <div><div class="caption" style="margin-bottom:6px">EMPTY STATE PATTERN · one line, one action, optional</div>
+   <div class="card empty"><div class="label">Nothing here yet</div><div class="caption" style="margin:4px 0 12px">Say what it is for, then one action.</div><button class="btn ghost sm">Add a Habit</button></div></div>`;
+}
+const FN={A,B,C,D};
+function getV(){const v=new URLSearchParams(location.search).get("variant");return KEYS.includes(v)?v:"A"}
+function setV(v){const u=new URL(location);u.searchParams.set("variant",v);history.replaceState(null,"",u);render()}
+function render(){
+  const v=getV();
+  $("#screen").innerHTML=FN[v]();
+  $("#vlabel").textContent=`${v} (${VARIANTS[v]})`;
+  document.body.classList.toggle("dark",$("#dark").checked);
+}
+const step=d=>setV(KEYS[(KEYS.indexOf(getV())+d+KEYS.length)%KEYS.length]);
+$("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
+addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
+["dark","review","fresh"].forEach(i=>$("#"+i).onchange=()=>{state.reviewDismissed=false;render()});
+render();
+</script>
+</body>
+</html>
