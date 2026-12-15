@@ -42,7 +42,8 @@
         }
       ],
       "expo-sqlite",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-release-hardening"
     ],
     "experiments": {
       "typedRoutes": true,
