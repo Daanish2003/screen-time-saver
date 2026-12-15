@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PROTOTYPE v2 (throwaway): decided layout, four tabs, Calm and System skins</title>
+<title>PROTOTYPE v3 (throwaway): modern gamified look, four tabs</title>
 <!--
   PROTOTYPE v2, THROWAWAY. Branch prototype/today-ia, never merged to main.
   v1 (variants A to D) is in git history. v2 applies the verdicts of the information architecture, Today screen and
@@ -17,24 +17,20 @@
 -->
 <style>
 :root{
-  --bg:#FBF6EC;--surface:#FFFFFF;--muted:#F1E9D8;--border:#E3D8C0;--text:#2B2118;--text2:#6B5B49;
-  --primary:#E8772E;--onPrimary:#2B1606;--secondary:#DDEFD9;--onSecondary:#1F3A1B;--success:#3F9B4F;
-  --danger:#C23A32;--onDanger:#FFFFFF;--trail:#F2C79B;--glow:none;--lab-tr:none;--lab-ls:0;
-  --sp-lg:16px;--sp-xl:24px;--r-sm:8px;--r-md:12px;--r-lg:20px;--r-pill:999px;
+  --bg:#FAFAFA;--surface:#FFFFFF;--muted:#F4F4F5;--border:#E4E4E7;--text:#09090B;--text2:#71717A;
+  --primary:#6366F1;--onPrimary:#FFFFFF;--secondary:#EEF2FF;--onSecondary:#3730A3;--success:#16A34A;
+  --danger:#DC2626;--onDanger:#FFFFFF;--trail:#E4E4E7;--shadow:0 1px 2px rgba(9,9,11,.06);--glow:none;--lab-tr:none;--lab-ls:0;
+  --sp-lg:16px;--sp-xl:24px;--r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
 }
-body.dark{--bg:#17130F;--surface:#241E17;--muted:#2E261D;--border:#43382B;--text:#F6EDDC;--text2:#BBAA92;--primary:#F29A55;--secondary:#24382A;--onSecondary:#D6EBD1;--success:#7CCB8A;--danger:#F08178;--trail:#5A4128}
-/* System skin: same roles, different values. Glow replaces shadow-less flatness. */
-body.system{--bg:#070B14;--surface:#0E1626;--muted:#13213A;--border:#1E3A5F;--text:#DCE9FF;--text2:#8AA4C8;
-  --primary:#3FA9FF;--onPrimary:#04111F;--secondary:#0F2A44;--onSecondary:#BFE0FF;--success:#4CE0B3;--danger:#FF5C6C;--onDanger:#1A0509;--trail:#1E3A5F;
-  --glow:0 0 22px rgba(63,169,255,.45);--lab-tr:uppercase;--lab-ls:.08em;--r-md:6px;--r-lg:8px}
+body.dark{--bg:#09090B;--surface:#111113;--muted:#18181B;--border:#27272A;--text:#FAFAFA;--text2:#A1A1AA;--primary:#818CF8;--onPrimary:#0B0B14;--secondary:#1B1A3A;--onSecondary:#C7D2FE;--success:#4ADE80;--danger:#F87171;--trail:#27272A;--shadow:none}
 *{box-sizing:border-box;margin:0}
-body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:#d9d2c3;color:var(--text);display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
-body.dark,body.system{background:#05070c}
-.side{width:240px;font-size:14px;color:#2B2118;padding-top:8px}
-body.dark .side,body.system .side{color:#DCE9FF}
+body{font-family:-apple-system,"SF Pro Text",Inter,system-ui,Roboto,sans-serif;-webkit-font-smoothing:antialiased;background:#E4E4E7;color:var(--text);display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
+body.dark{background:#000}
+.side{width:240px;font-size:14px;color:#09090B;padding-top:8px}
+body.dark .side{color:#FAFAFA}
 .side h1{font-size:15px;margin-bottom:6px}.side p{font-size:12.5px;opacity:.8;margin-bottom:12px;line-height:1.45}
 .side label{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13.5px;cursor:pointer}
-.phone{width:390px;height:800px;background:var(--bg);border-radius:34px;border:8px solid #111;overflow:hidden;display:flex;flex-direction:column}
+.phone{position:relative;width:390px;height:800px;background:var(--bg);border-radius:34px;border:8px solid #111;overflow:hidden;display:flex;flex-direction:column}
 .scroll{flex:1;overflow-y:auto;padding:var(--sp-xl);display:flex;flex-direction:column;gap:var(--sp-lg)}
 .tabs{display:flex;border-top:1px solid var(--border);background:var(--surface);padding:6px 0 10px}
 .tab{flex:1;text-align:center;font-size:11.5px;color:var(--text2);padding:4px 0;cursor:pointer}
@@ -43,17 +39,15 @@ body.dark .side,body.system .side{color:#DCE9FF}
 .label{font-size:15px;line-height:20px;font-weight:600}.title{font-size:22px;line-height:28px;font-weight:700}
 .display{font-size:34px;line-height:40px;font-weight:800}.muted{color:var(--text2)}
 .cap{text-transform:var(--lab-tr);letter-spacing:var(--lab-ls);font-size:12px;color:var(--text2);font-weight:600}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-lg)}
-.card.tinted{background:var(--secondary);border-color:var(--secondary);color:var(--onSecondary)}
-.card.hero{background:var(--primary);border-color:var(--primary);color:var(--onPrimary);border-radius:var(--r-lg);padding:var(--sp-xl);box-shadow:var(--glow)}
-.btn{min-height:48px;padding:12px 24px;border-radius:var(--r-pill);border:1px solid var(--primary);background:var(--primary);color:var(--onPrimary);font:600 15px system-ui;cursor:pointer;box-shadow:var(--glow)}
-body.system .btn{border-radius:6px;text-transform:uppercase;letter-spacing:.06em;font-size:13px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);padding:var(--sp-lg);box-shadow:var(--shadow)}
+.card.tinted{background:var(--secondary);border-color:transparent;color:var(--onSecondary);box-shadow:none}
+.card.hero{background:linear-gradient(180deg,var(--secondary),var(--surface) 70%);border-color:var(--border);color:var(--text);border-radius:var(--r-lg);padding:var(--sp-xl);box-shadow:var(--shadow)}
+.btn{min-height:48px;padding:12px 24px;border-radius:12px;border:1px solid var(--primary);background:var(--primary);color:var(--onPrimary);font:600 15px -apple-system,system-ui;cursor:pointer;transition:transform .08s}.btn:active{transform:scale(.98)}
 .btn.ghost{background:transparent;color:var(--text);border-color:var(--border);box-shadow:none}
-.btn.onhero{background:var(--onPrimary);color:var(--primary);border-color:var(--onPrimary);box-shadow:none}
+.btn.onhero{}
 .btn.sm{min-height:40px;padding:8px 16px}
 .row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;cursor:pointer}
 .circle{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);flex:none;display:grid;place-items:center;font-size:15px;color:var(--onPrimary)}
-body.system .circle{border-radius:6px}
 .circle.done{background:var(--success);border-color:var(--success)}
 .rowtxt{flex:1;min-width:0}.done .nm{text-decoration:line-through;color:var(--text2)}
 .num input{width:68px;min-height:40px;border-radius:var(--r-sm);border:1px solid var(--border);background:var(--bg);color:var(--text);font:600 15px system-ui;padding:0 8px;text-align:right}
@@ -66,9 +60,11 @@ body.system .circle{border-radius:6px}
 .chev{color:var(--text2);font-size:18px}
 .bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:#111;color:#fff;border-radius:999px;padding:6px 8px;box-shadow:0 6px 24px rgba(0,0,0,.35);font:600 14px system-ui;z-index:9}
 .bar button{width:36px;height:36px;border-radius:50%;border:none;background:#333;color:#fff;font-size:16px;cursor:pointer}.bar span{min-width:210px;text-align:center}
+.toast{position:absolute;top:14px;left:50%;transform:translate(-50%,-80px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:99px;font:600 14px system-ui;transition:transform .35s cubic-bezier(.2,.8,.2,1);z-index:5;pointer-events:none}.toast.show{transform:translate(-50%,0)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:var(--muted);font-size:12px;font-weight:600;color:var(--text)}
 .dismiss{float:right;background:none;border:none;color:inherit;opacity:.7;cursor:pointer;font-size:16px}
-.xp{height:10px;border-radius:99px;background:var(--muted);overflow:hidden}.xp i{display:block;height:100%;background:var(--primary);box-shadow:var(--glow)}
-.rank{width:84px;height:84px;display:grid;place-items:center;border:2px solid var(--primary);border-radius:var(--r-lg);font:800 40px system-ui;color:var(--primary);box-shadow:var(--glow)}
+.xp{height:8px;border-radius:99px;background:var(--muted);overflow:hidden}.xp i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.rank{width:72px;height:72px;display:grid;place-items:center;background:var(--secondary);border-radius:var(--r-lg);font:800 34px system-ui;color:var(--primary)}
 .stat{display:grid;grid-template-columns:76px 1fr 30px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
 .stat .xp{height:8px}
 .ms{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text2);margin-top:4px}
@@ -77,16 +73,15 @@ body.system .circle{border-radius:6px}
 </head>
 <body>
 <div class="side">
-  <h1>PROTOTYPE v2 (throwaway)</h1>
-  <p>Decided layout on all four tabs, two skins. Tap rows to log; type a number in a Measurement to log it. In memory only.</p>
-  <label><input type="checkbox" id="system"> System skin (ticket #118, not decided)</label>
-  <label><input type="checkbox" id="dark"> Dark (Calm skin)</label>
+  <h1>PROTOTYPE v3 (throwaway)</h1>
+  <p>Decided layout on all four tabs, one modern look. Tap rows to log; type a number in a Measurement to log it. In memory only.</p>
+  <label><input type="checkbox" id="dark"> Preview dark (follows the phone)</label>
   <label><input type="checkbox" id="review"> Weekly review due</label>
   <label><input type="checkbox" id="fresh"> First run (new user)</label>
   <label><input type="checkbox" id="reset" checked> Reset program running</label>
   <p style="margin-top:14px"><b>A</b> Today<br><b>B</b> You (status window)<br><b>C</b> Blocker<br><b>D</b> Progress<br><b>E</b> Reset (tap "Reset programs" in Blocker)<br><b>F</b> Settings (tap Settings in You)<br>Bottom tabs also switch scene.</p>
 </div>
-<div class="phone"><div class="scroll" id="screen"></div>
+<div class="phone"><div class="toast" id="toast"></div><div class="scroll" id="screen"></div>
   <div class="tabs" id="tabs"></div></div>
 <div class="bar"><button id="prev">←</button><span id="vlabel"></span><button id="next">→</button></div>
 
@@ -95,7 +90,7 @@ const SCENES={A:["Today","◉","Today"],B:["You","☺","You"],C:["Blocker","◈"
 const PARENT={E:"C",F:"B"};
 const TABORDER=["A","D","C","B"];
 const KEYS=Object.keys(SCENES);
-const $=s=>document.querySelector(s);const sys=()=>$("#system").checked;
+const $=s=>document.querySelector(s);const sys=()=>false;
 const T=(calm,system)=>sys()?system:calm; // copy per skin
 const state={identity:"I am someone who shows up for myself.",streak:12,level:4,xp:340,xpMax:500,
   habits:[
@@ -111,15 +106,20 @@ const state={identity:"I am someone who shows up for myself.",streak:12,level:4,
 const AREAS=["Body","Mind","Craft","People"];
 const vis=()=>$("#fresh").checked?state.habits.filter(h=>[2,6].includes(h.id)):state.habits;
 const nextH=()=>vis().find(h=>!h.done);
-function log(id,val){const h=state.habits.find(x=>x.id===id);
-  if(val!==undefined&&val!==""){h.m.value=Number(val);h.done=true;h.full=h.m.target?Number(val)>=h.m.target:null}else if(!h.m)h.done=!h.done;render()}
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),1600)}
+function log(id,val){const h=state.habits.find(x=>x.id===id);const was=h.done;
+  if(val!==undefined&&val!==""){h.m.value=Number(val);h.done=true;h.full=h.m.target?Number(val)>=h.m.target:null}else if(!h.m)h.done=!h.done;
+  if(!was&&h.done){const x=(h.full===false||h.starter)?5:10;state.xp+=x;if(state.xp>=state.xpMax){state.xp-=state.xpMax;state.level++;state.xpMax+=100;toast('Level up! You reached level '+state.level)}else toast('+'+x+' XP · '+h.area+' stat up')}
+  render()}
 const meas=h=>h.m?`<span class="num" onclick="event.stopPropagation()"><input type="number" placeholder="${h.m.unit}" value="${h.m.value??""}" onchange="log(${h.id},this.value)" aria-label="${h.name}"></span>`:"";
 const sub=h=>{let t=h.cue;if(h.m&&h.m.trend)t+=` · trend ${h.m.trend} ${h.m.unit}`;if(h.done&&h.m&&h.m.target)t+=h.full?" · Full":" · Starter";return t};
 const hrow=h=>`<div class="row ${h.done?"done":""}" onclick="${h.m?"":`log(${h.id})`}"><div class="circle ${h.done?"done":""}" onclick="event.stopPropagation();${h.m&&!h.done?"":`log(${h.id})`}">${h.done?"✓":""}</div><div class="rowtxt"><div class="label nm">${h.name}</div><div class="caption">${sub(h)}</div></div>${meas(h)}</div>`;
 const rank=()=>"DCBAS"[Math.min(4,Math.floor(state.level/3))]; // placeholder: level 4 -> "B"? keep simple
-const RANK="D";
-const strip=()=>sys()?`<div class="strip"><span><b>RANK ${RANK}</b> · LV <b>${state.level}</b></span><span><b>${state.streak}</b>-day streak</span></div>`
-  :`<div class="strip"><span><b>${state.streak}-day</b> Streak</span><span>Level <b>${state.level}</b></span></div>`;
+const RANKS=[[50,"S"],[35,"A"],[20,"B"],[10,"C"],[4,"D"],[1,"E"]];
+const rankOf=l=>RANKS.find(r=>l>=r[0])[1];
+const strip=()=>{const d=vis().filter(h=>h.done).length,t=vis().length;return `<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;align-items:center;gap:10px"><span class="chip" style="background:var(--primary);color:var(--onPrimary)">${rankOf(state.level)}</span><span class="label">Level ${state.level}</span><span class="caption" style="margin-left:auto">${state.xp} / ${state.xpMax} XP</span><span class="chip">🔥 ${state.streak}</span></div>
+  <div class="xp"><i style="width:${state.xp/state.xpMax*100}%"></i></div></div>`};
 const review=()=>($("#review").checked&&!state.reviewDismissed)?`<div class="card tinted"><button class="dismiss" onclick="state.reviewDismissed=true;render()">×</button><div class="label">${T("Weekly review ready","Weekly report ready")}</div><div class="caption" style="color:inherit;opacity:.85">Two minutes. Keep, shrink or grow each Habit.</div><button class="btn sm" style="margin-top:12px">Start review</button></div>`:"";
 const urge=()=>`<div style="text-align:center"><button class="link">I have an urge</button></div>`;
 const setup=()=>$("#fresh").checked?`<div class="card" style="text-align:center"><div class="label">Set up blocking</div><div class="caption" style="margin:4px 0 12px">Optional. Block the apps that pull you away.</div><button class="btn ghost sm">Set up</button></div>`:"";
@@ -129,28 +129,28 @@ function A(){
   const n=nextH();const list=vis();
   const hero=n?`<div class="card hero"><div class="cap" style="color:inherit;opacity:.8">${T("Next up","Daily quest")} · ${n.area}</div>
     <div class="title" style="margin:4px 0">${n.name}</div><div class="body" style="opacity:.85">${n.cue}</div>
-    ${n.m?`<div style="margin-top:14px;display:flex;gap:10px;align-items:center" onclick="event.stopPropagation()"><input id="heroin" type="number" placeholder="${n.m.unit}" style="width:100px;min-height:48px;border-radius:8px;border:none;padding:0 10px;font:600 16px system-ui">
+    ${n.m?`<div style="margin-top:14px;display:flex;gap:10px;align-items:center" onclick="event.stopPropagation()"><input id="heroin" type="number" placeholder="${n.m.unit}" style="width:100px;min-height:48px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 10px;font:600 16px system-ui">
       <button class="btn onhero" style="flex:1" onclick="log(${n.id},$('#heroin').value)">Log</button></div>
       <div class="caption" style="color:inherit;opacity:.8;margin-top:6px">${n.m.target?`target ${n.m.target} ${n.m.unit}`:`last ${n.m.last} ${n.m.unit}`}</div>`
      :`<button class="btn onhero" style="margin-top:16px;width:100%" onclick="log(${n.id})">${T("Done","Complete")}</button>`}
-    ${sys()?`<div class="caption" style="color:inherit;opacity:.8;margin-top:8px">Reward: +10 XP · ${n.area} stat</div>`:""}</div>`
+    <div style="margin-top:10px"><span class="chip">+${n.m?10:10} XP</span> <span class="chip">${n.area} stat</span></div></div>`
    :`<div class="card tinted"><div class="title">${T("All done today","All quests complete")}</div><div class="body">That is a vote for who you are.</div></div>`;
   const body=AREAS.map(a=>{const hs=list.filter(h=>h.area===a);if(!hs.length)return"";
     const d=hs.filter(h=>h.done).length,all=d===hs.length;const open=state.open[a]??!all;
     return `<div><div class="area-h" onclick="state.open['${a}']=${!open};render()"><span class="label">${a}</span><span class="pill">${d}/${hs.length}${all?" ✓":""} <span class="chev">${open?"˄":"˅"}</span></span></div>${open?hs.map(hrow).join('<div class="hsep"></div>'):""}</div>`}).join('<div class="hsep"></div>');
   return `<div><div class="caption">Sunday, 15 December</div><div class="title">${state.identity}</div></div>${strip()}${review()}${hero}
-   <div class="card"><div class="cap" style="margin-bottom:2px">${T("Today's Habits","Quest log")}</div>${body}</div>${setup()}${urge()}`;
+   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="cap">Today</span><span class="caption">${list.filter(h=>h.done).length} of ${list.length} done</span></div><div class="xp" style="margin-bottom:6px"><i style="width:${list.filter(h=>h.done).length/list.length*100}%"></i></div>${body}</div>${setup()}${urge()}`;
 }
 /* B: You (decided: 4 sections; System adds the status window on top) */
 function B(){
   const rows=(a)=>`<div class="card list">${a.map(r=>`<div class="row" ${r[0]==="Settings"?`onclick="setV('F')"`:""}><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div><span class="chev">›</span></div>`).join("")}</div>`;
-  const st=Object.entries(state.stats);
-  const status=sys()?`<div class="card hero" style="background:var(--surface);color:var(--text);border-color:var(--primary)"><div style="display:flex;gap:16px;align-items:center"><div class="rank">${RANK}</div><div style="flex:1"><div class="cap">Status</div><div class="title">Level ${state.level}</div><div class="caption">${state.xp} / ${state.xpMax} XP to next level</div><div class="xp" style="margin-top:8px"><i style="width:${state.xp/state.xpMax*100}%"></i></div></div></div>
+  const st=Object.entries(state.stats);const mo=`<div class="card tinted" style="display:flex;gap:14px;align-items:center"><div style="font-size:40px">🦊</div><div><div class="label">Mo</div><div class="caption" style="color:inherit;opacity:.85">Nice work. One more and today is done.</div></div></div>`;
+  const status=true?`<div class="card"><div style="display:flex;gap:16px;align-items:center"><div class="rank">${rankOf(state.level)}</div><div style="flex:1"><div class="cap">Status</div><div class="title">Level ${state.level}</div><div class="caption">${state.xp} / ${state.xpMax} XP to next level</div><div class="xp" style="margin-top:8px"><i style="width:${state.xp/state.xpMax*100}%"></i></div></div></div>
      <div class="hsep" style="margin:14px 0 6px"></div><div class="cap">Stats</div>${st.map(([k,v])=>`<div class="stat"><span>${k}</span><div class="xp"><i style="width:${v*4}%"></i></div><b>${v}</b></div>`).join("")}</div>`
    :`<div class="card tinted" style="display:flex;gap:14px;align-items:center"><div style="font-size:44px">🦊</div><div><div class="label">Mo</div><div class="caption" style="color:inherit;opacity:.85">Level ${state.level} · ${state.streak}-day Streak</div></div></div>`;
   return `<div class="title">You</div><div class="card"><div class="cap">${T("Identity","Hunter creed")}</div><div class="body" style="margin-top:4px">${state.identity}</div>
     <div class="caption" style="margin-top:6px">Body: "I move every day." · Craft: "I finish what I start."</div></div>
-    ${status}
+    ${mo}${status}
     <div class="cap">Rewards</div>${rows([["Points and Rewards","120 Points to spend"],["Badges","6 of 24"],[T("Weekly challenge","Gate"),"Resets Monday"],[T("Quests","Daily quests"),"2 of 3 done"]])}
     <div class="cap">Settings</div>${rows([["Settings","Theme, Pause, backup, daily screen-time goal, journal lock"]])}
     <div class="cap">Help</div>${rows([["Help and glossary","What Streak, XP, Pass and Starter mean"]])}`;
@@ -175,7 +175,7 @@ function radar(){
 function D(){
   const w=[72.6,72.4,72.5,72.1,71.9,71.6,71.4].map((v,i)=>`${i*34+8},${60-(v-71)*30}`).join(" ");
   return `<div class="title">Progress</div>
-  <div class="card hero" style="background:var(--surface);color:var(--text);border-color:var(--primary)"><div class="cap">${T("Life wheel · December","Stats · December")}</div>${radar()}<div class="caption">Craft is strongest. People and Money are lowest.</div>
+  <div class="card"><div class="cap">${T("Life wheel · December","Stats · December")}</div>${radar()}<div class="caption">Craft is strongest. People and Money are lowest.</div>
    <button class="btn" style="width:100%;margin-top:10px">Rate this month</button></div>
   <div class="card"><div class="cap" style="margin-bottom:6px">Goals (2 of 3)</div>
    <div class="label">Finish novel, volume one</div><div class="ms"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i> 3 of 5 milestones</div>
@@ -190,10 +190,10 @@ function E(){
   const back=`<div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="setV('C')"><span class="chev">‹</span><span class="caption">Blocker</span></div>`;
   if(!on)return back+`<div class="title">${T("Reset program","Gate")}</div>
    <div class="card hero"><div class="title">${T("Start a Reset","Enter a gate")}</div><div class="body" style="opacity:.85;margin:4px 0 14px">Cut back chosen apps for a fixed run. A slipped day does not end it.</div>
-    <div style="display:flex;gap:8px;margin-bottom:14px">${[3,7,14].map(n=>`<span class="pill" style="background:var(--onPrimary);color:var(--primary);padding:8px 16px;font-size:14px">${n} days</span>`).join("")}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">${[3,7,14].map(n=>`<span class="pill" style="background:var(--muted);color:var(--text);padding:8px 16px;font-size:14px">${n} days</span>`).join("")}</div>
     <button class="btn onhero" style="width:100%">Choose what to cut</button></div>
    <div class="caption">Not a medical or treatment programme. It is a way to practise doing less of something.</div>`;
-  const dots=[1,2,3,4,5,6,7].map(i=>`<i style="width:14px;height:14px;border-radius:50%;display:inline-block;background:${i<3?"var(--success)":i===3?"var(--onPrimary)":"transparent"};border:2px solid ${i<3?"var(--success)":"var(--onPrimary)"};opacity:${i>3?.45:1}"></i>`).join(" ");
+  const dots=[1,2,3,4,5,6,7].map(i=>`<i style="width:14px;height:14px;border-radius:50%;display:inline-block;background:${i<3?"var(--success)":i===3?"var(--primary)":"transparent"};border:2px solid ${i<3?"var(--success)":"var(--primary)"};opacity:${i>3?.45:1}"></i>`).join(" ");
   return back+`<div class="title">${T("Reset program","Gate")}</div>
    <div class="card hero"><div class="cap" style="color:inherit;opacity:.8">Day 3 of 7 · Short video and social</div>
     <div class="title" style="margin:6px 0 10px">How did today go?</div><div style="display:flex;gap:6px;margin-bottom:14px">${dots}</div>
@@ -209,7 +209,6 @@ const sw=(on)=>`<span style="width:42px;height:24px;border-radius:99px;backgroun
 function F(){
   const grp=(h,rows)=>`<div class="cap">${h}</div><div class="card list">${rows.map(r=>`<div class="row"><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div>${r[2]||'<span class="chev">›</span>'}</div>`).join("")}</div>`;
   return `<div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="setV('B')"><span class="chev">‹</span><span class="caption">You</span></div><div class="title">Settings</div>
-   ${grp("Look",[["Skin",T("Calm (default)","System"),"<span class='pill'>Switch</span>"],["Light or dark","Follows the phone",'<span class="pill">Auto</span>']])}
    ${grp("Blocking",[["Daily screen-time goal","3h 0m"],["Pause blocking","Sick day or travel"],["Reminders and quiet hours","Habit Cues at their time"]])}
    ${grp("Optional modules",[["Daily plan","Pick your top 3 each morning",sw(false)],["Evening review","A short prompt at bedtime",sw(true)]])}
    ${grp("Privacy",[["Lock the journal","Phone PIN or fingerprint",sw(true)]])}
@@ -221,17 +220,15 @@ const getV=()=>{const v=new URLSearchParams(location.search).get("variant");retu
 function setQ(k,v){const u=new URL(location);u.searchParams.set(k,v);history.replaceState(null,"",u)}
 const setV=v=>{setQ("variant",v);render()};
 function render(){
-  const v=getV();document.body.classList.toggle("system",$("#system").checked);
-  document.body.classList.toggle("dark",$("#dark").checked&&!$("#system").checked);
+  const v=getV();  document.body.classList.toggle("dark",$("#dark").checked);
   $("#screen").innerHTML=FN[v]();
   $("#tabs").innerHTML=TABORDER.map(k=>`<div class="tab ${k===(PARENT[v]||v)?"on":""}" onclick="setV('${k}')"><b>${SCENES[k][1]}</b>${SCENES[k][0]}</div>`).join("");
-  $("#vlabel").textContent=`${v} (${SCENES[v][0]}${sys()?" · System":" · Calm"})`;
+  $("#vlabel").textContent=`${v} (${SCENES[v][0]})`;
 }
 const step=d=>setV(KEYS[(KEYS.indexOf(getV())+d+KEYS.length)%KEYS.length]);
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
 addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
-["system","dark","review","fresh","reset"].forEach(i=>$("#"+i).onchange=()=>{state.reviewDismissed=false;if(i==="system")setQ("skin",$("#system").checked?"system":"calm");render()});
-if(new URLSearchParams(location.search).get("skin")==="system")$("#system").checked=true;
+["dark","review","fresh","reset"].forEach(i=>$("#"+i).onchange=()=>{state.reviewDismissed=false;render()});
 render();
 </script>
 </body>
