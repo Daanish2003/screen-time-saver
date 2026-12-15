@@ -3,6 +3,7 @@ import { Button, Card, Chip } from "heroui-native";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
 
+import { bedtimePreset } from "@/lib/bedtime";
 import { loadRules } from "@/lib/db/rules";
 import {
   addSchedule,
@@ -86,6 +87,12 @@ export default function Schedules() {
   const endMin = parseMinute(end);
   const canSave =
     !!target && days.length > 0 && startMin !== null && endMin !== null && startMin !== endMin;
+
+  const startBedtime = async () => {
+    const r = await loadRules();
+    for (const input of bedtimePreset(r.blocklist).schedules) await addSchedule(input);
+    await refresh();
+  };
 
   const save = async () => {
     if (!target || startMin === null || endMin === null || !canSave) return;
@@ -172,6 +179,9 @@ export default function Schedules() {
             <Text className="text-accent">{form ? "Cancel" : "+ Add schedule"}</Text>
           </Pressable>
         </View>
+        <Button testID="bedtime-preset" size="sm" variant="secondary" onPress={startBedtime}>
+          <Button.Label>Bedtime wind-down</Button.Label>
+        </Button>
         {schedules.length === 0 && !form && (
           <Text className="text-muted">
             No Schedules. Block a Group or app on set days and times.
