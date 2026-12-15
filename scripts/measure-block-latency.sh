@@ -7,14 +7,14 @@
 # Latency = shown - start, per run, then min / median / max.
 #
 # Prerequisites: a DEBUG APK is installed (the Blocklist deep link is ignored in release builds; on a
-# release build set the Blocklist in the app and the link step is a no-op) (com.anonymous.screentimesaver) and the
-# "Screen Time Saver" accessibility service is switched on (see --enable-service).
+# release build set the Blocklist in the app and the link step is a no-op) (app.stillquest) and the
+# "Stillquest" accessibility service is switched on (see --enable-service).
 #
 # Usage: scripts/measure-block-latency.sh [-s SERIAL] [-n RUNS] [-p PACKAGE] [--enable-service] [--disable-service]
 set -euo pipefail
 
 ADB="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
-APP=com.anonymous.screentimesaver
+APP=app.stillquest
 SERVICE="$APP/expo.modules.blocker.BlockerService"
 TARGET=com.android.chrome
 RUNS=5
@@ -50,12 +50,12 @@ fi
 
 case ":$(enabled_services):" in
   *":$SERVICE:"*) ;;
-  *) echo "Accessibility service is off. Run with --enable-service, or switch on 'Screen Time Saver' in Settings > Accessibility." >&2; exit 1 ;;
+  *) echo "Accessibility service is off. Run with --enable-service, or switch on 'Stillquest' in Settings > Accessibility." >&2; exit 1 ;;
 esac
 
 echo "device: $(adb shell getprop ro.product.model | tr -d '\r') (Android $(adb shell getprop ro.build.version.release | tr -d '\r'))"
 echo "setting Blocklist to $TARGET via the app's JS API (deep link)"
-adb shell am start -W -a android.intent.action.VIEW -d "screen-time-saver://blocker?block=$TARGET" "$APP" >/dev/null
+adb shell am start -W -a android.intent.action.VIEW -d "stillquest://blocker?block=$TARGET" "$APP" >/dev/null
 sleep 2
 
 results=()

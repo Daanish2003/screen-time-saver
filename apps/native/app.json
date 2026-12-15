@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "screen-time-saver",
-    "slug": "screen-time-saver",
+    "name": "Stillquest",
+    "slug": "stillquest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "screen-time-saver",
+    "scheme": "stillquest",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.screen-time-saver"
+      "bundleIdentifier": "app.stillquest"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
-      "package": "com.anonymous.screentimesaver"
+      "package": "app.stillquest"
     },
     "web": {
       "bundler": "metro",

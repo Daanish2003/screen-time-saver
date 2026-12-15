@@ -1,4 +1,4 @@
-# Screen Time Saver: build-ready spec
+# Stillquest: build-ready spec
 
 A personal, Android-only clone of the BePresent screen-time app, for one user. Local-first, no payments, no social features. Vocabulary is in [GLOSSARY.md](GLOSSARY.md). Each decision links to the ticket that holds its detail (see the [map](https://github.com/Daanish2003/screen-time-saver/issues/1)). Where tickets disagree, the later one wins; those places are marked **Supersedes**.
 

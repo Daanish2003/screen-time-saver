@@ -8,7 +8,7 @@ and do not replace this run. Record Xiaomi-specific findings in [xiaomi-findings
 
 ## 0. Build, sign and install
 
-1. One time: `scripts/create-release-keystore.sh`. It writes the keystore to `~/.config/screen-time-saver/`
+1. One time: `scripts/create-release-keystore.sh`. It writes the keystore to `~/.config/stillquest/`
    (outside the repo) and `apps/native/keystore.properties` (gitignored). **Back up the keystore and its
    password now.** Without them an installed release cannot be updated; you would have to uninstall and lose
    local data. Never commit either file.
@@ -29,12 +29,12 @@ and do not replace this run. Record Xiaomi-specific findings in [xiaomi-findings
 Menu names differ between MIUI and HyperOS; these are the usual places. Mark what you actually changed and
 what the phone really offered in [xiaomi-findings.md](xiaomi-findings.md).
 
-- [ ] Autostart: Settings > Apps > Manage apps > Screen Time Saver > Autostart ON (needed for the boot receiver).
-- [ ] Battery: Settings > Apps > Manage apps > Screen Time Saver > Battery saver > **No restrictions**.
+- [ ] Autostart: Settings > Apps > Manage apps > Stillquest > Autostart ON (needed for the boot receiver).
+- [ ] Battery: Settings > Apps > Manage apps > Stillquest > Battery saver > **No restrictions**.
 - [ ] Lock in recents: open Recents, long-press the app card (or the menu icon), choose Lock.
-- [ ] Accessibility keep-alive: Settings > Accessibility > Screen Time Saver is ON; if HyperOS offers a
+- [ ] Accessibility keep-alive: Settings > Accessibility > Stillquest is ON; if HyperOS offers a
       "keep running / don't restrict" toggle there, enable it.
-- [ ] Notifications: allowed for Screen Time Saver, including the Nudge channel (Nudges) and lock-screen display.
+- [ ] Notifications: allowed for Stillquest, including the Nudge channel (Nudges) and lock-screen display.
 - [ ] "Display pop-up windows while running in the background" / "Show on lock screen" permissions, if the
       phone lists them for the app.
 
@@ -53,8 +53,8 @@ Also try opening Chrome from a link in another app and from Recents.
 
 - [x] Pass (plugged in) [ ] Fail. Result: with Chrome on the Blocklist the block screen came up for a cold
       `am start` (Chrome force-stopped first), a `VIEW https://example.com -p com.android.chrome` link, and the Chrome
-      card in Recents (focus went to the Screen Time Saver overlay window each time). Time to block, measured from the
-      device logcat clock (ActivityTaskManager `START ... chrome` to the first Screen Time Saver window taking focus /
+      card in Recents (focus went to the Stillquest overlay window each time). Time to block, measured from the
+      device logcat clock (ActivityTaskManager `START ... chrome` to the first Stillquest window taking focus /
       its surface being shown), 5 cold launches: window added 80 to 102 ms (median 85), surface shown 152 to 182 ms
       (median 170). Release builds do not log `block_shown`, so this uses system log lines only. Not tested with
       the phone unplugged. See "App Lock" in xiaomi-findings.md: this phone has MIUI App Lock on Chrome, whose
@@ -78,7 +78,7 @@ app per day and is refused in Focus Session and Beast Mode.
 
 ### T3. Swipe-away from recents
 
-Steps: with blocking on, open Recents, swipe the Screen Time Saver card away (if you locked it in recents,
+Steps: with blocking on, open Recents, swipe the Stillquest card away (if you locked it in recents,
 unlock first; this test is the swipe case). Wait 10 seconds. Open Chrome.
 Expected: Chrome is still blocked without opening the app again.
 
@@ -90,7 +90,7 @@ Expected: Chrome is still blocked without opening the app again.
 
 ### T4. Reboot
 
-Steps: restart the phone. Do not open Screen Time Saver. Unlock, then open Chrome.
+Steps: restart the phone. Do not open Stillquest. Unlock, then open Chrome.
 Expected: Chrome is blocked (accessibility service restarted by the system). Then open the app: Settings
 shows blocking on and a fresh Heartbeat.
 
@@ -119,7 +119,7 @@ explained by findings you record).
 
 ### T6. Force-stop warning
 
-Steps: Settings > Apps > Screen Time Saver > Force stop. Look for the "Blocking is off / Tap to
+Steps: Settings > Apps > Stillquest > Force stop. Look for the "Blocking is off / Tap to
 re-enable" notification (it may take a short while, or show on next unlock). Tap it.
 Expected: the warning appears, tapping it leads to re-enabling the accessibility service, and Chrome is
 blocked again afterwards. Force-stop is only mitigated, never prevented: write down how long blocking was off

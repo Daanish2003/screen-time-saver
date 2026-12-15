@@ -14,7 +14,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 /** Opens the on-device database and runs migrations once. */
 export function getDb(): Promise<SQLite.SQLiteDatabase> {
   dbPromise ??= (async () => {
-    const db = await SQLite.openDatabaseAsync("screen-time-saver.db");
+    const db = await SQLite.openDatabaseAsync("stillquest.db");
     await migrate({
       getUserVersion: async () =>
         (await db.getFirstAsync<{ user_version: number }>("PRAGMA user_version"))?.user_version ??
