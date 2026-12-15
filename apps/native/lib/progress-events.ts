@@ -47,9 +47,10 @@ const VOTE_TYPES = new Set<ProgressEventType>([
   "urge.resisted",
   "goal.milestone",
   "journal.entry",
+  "mood.checkin",
 ]);
 /** Votes limited to one per source per day (a Habit logged twice, or a second Journal edit). */
-const ONE_PER_DAY = new Set<ProgressEventType>(["habit.done", "journal.entry"]);
+const ONE_PER_DAY = new Set<ProgressEventType>(["habit.done", "journal.entry", "mood.checkin"]);
 
 export const IDENTITY_WINDOW_DAYS = 30;
 

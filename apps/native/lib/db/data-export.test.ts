@@ -70,6 +70,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO life_wheel_rating VALUES ('2026-11','body',6,5)");
   await q("INSERT INTO monthly_review VALUES ('2026-11','Walk more',5,5)");
   await q("INSERT INTO yearly_focus VALUES ('2026','Steady',5)");
+  await q("INSERT INTO mood_checkin VALUES ('mc1','2026-12-01',5,4,2,'slow start')");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
   await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");

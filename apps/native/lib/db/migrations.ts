@@ -360,6 +360,17 @@ export const MIGRATIONS: string[] = [
     word TEXT NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+
+  // v4 Mood and energy check-in (SPEC-v4 section 9, ticket #133). Additive: up to three rows a day
+  // (enforced by the store); the day counts once toward the Mood check-in Habit and its XP.
+  `CREATE TABLE mood_checkin (
+    id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    at_millis INTEGER NOT NULL,
+    mood INTEGER NOT NULL CHECK (mood BETWEEN 1 AND 5),
+    energy INTEGER NOT NULL CHECK (energy BETWEEN 1 AND 5),
+    note TEXT
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
