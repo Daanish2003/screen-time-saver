@@ -50,8 +50,9 @@ function input(over: Partial<ProgressInput> = {}): ProgressInput {
   };
 }
 
-const store = (awards: { xp: number; points: number; reason: Award["reason"]; sourceId: string }[]) =>
-  awards.map((a, i): Award => ({ ...a, id: `${i}`, atMillis: 1 }));
+const store = (
+  awards: { xp: number; points: number; reason: Award["reason"]; sourceId: string }[],
+) => awards.map((a, i): Award => ({ ...a, id: `${i}`, atMillis: 1 }));
 
 describe("levelForXp", () => {
   it("is derived from XP with rising thresholds", () => {

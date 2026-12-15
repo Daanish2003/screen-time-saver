@@ -67,7 +67,10 @@ export function rowToAward(r: AwardRow): Award {
 }
 
 /** Appends one Award to the ledger; a repeat of (reason, sourceId) or id is ignored. */
-export function insertAward(db: SqlWriter, a: Omit<Award, "rewardId"> & { rewardId?: string | null }) {
+export function insertAward(
+  db: SqlWriter,
+  a: Omit<Award, "rewardId"> & { rewardId?: string | null },
+) {
   return db.run(
     "INSERT OR IGNORE INTO award (id, at_millis, xp, points, reason, source_id, reward_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
     a.id,

@@ -1,5 +1,11 @@
 import Blocker from "../../modules/blocker";
-import { mergeExempt, NOTHING_DISCOVERED, parseDiscovered, type DiscoveredExempt, type ExemptReason } from "../exempt";
+import {
+  mergeExempt,
+  NOTHING_DISCOVERED,
+  parseDiscovered,
+  type DiscoveredExempt,
+  type ExemptReason,
+} from "../exempt";
 import { getDb } from "./index";
 
 const KEY = "exempt_owner";

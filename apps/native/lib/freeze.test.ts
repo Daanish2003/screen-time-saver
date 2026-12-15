@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  FREEZE_COST,
-  MAX_FREEZES,
-  buyFreeze,
-  freezeTokens,
-  planFreezes,
-} from "./freeze";
+import { FREEZE_COST, MAX_FREEZES, buyFreeze, freezeTokens, planFreezes } from "./freeze";
 import type { Award } from "./progress";
 
 const at = (day: string, h = 12) => {

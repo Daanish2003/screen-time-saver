@@ -1,68 +1,23 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
 
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
+import { BossCard } from "@/components/boss-card";
 import { Ring } from "@/components/ring";
 import { Companion, QCard, QProgressBar, QScreen, QText, QTrail } from "@/components/ui";
-import { refreshProgress } from "@/lib/db/progress";
-import { useCompanionState } from "@/lib/use-companion-state";
-import { todayUsage } from "@/lib/db/usage";
-import { loadInstalledApps } from "@/lib/installed-apps";
-import type { ProgressResult } from "@/lib/progress";
-import { buildTrail, companionStateFor, weeklyGoals } from "@/lib/quest-map";
-import { formatMinutes, minutes, type DailyUsage } from "@/lib/usage";
+import { formatMinutes, minutes } from "@/lib/usage";
+import { useHomeData } from "@/lib/use-home-data";
 import { spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
 
-import Blocker from "../../modules/blocker";
-import { reporter } from "@/lib/log";
-
-const DEFAULT_GOAL_MIN = 180;
-
 export default function Home() {
   const { colors } = useQuestTheme();
-  const [rows, setRows] = useState<DailyUsage[]>([]);
-  const [progress, setProgress] = useState<ProgressResult | null>(null);
-  const [labels, setLabels] = useState<Record<string, string>>({});
-  const goal = Number(Blocker.getItem("daily_goal_min")) || DEFAULT_GOAL_MIN;
-
-  // On open (and whenever the tab regains focus): roll Stays and reconcile with UsageStats.
-  useFocusEffect(
-    useCallback(() => {
-      todayUsage().then(setRows).catch(reporter("index"));
-      refreshProgress().then(setProgress).catch(reporter("index"));
-      try {
-        setLabels(Object.fromEntries(loadInstalledApps().map((a) => [a.pkg, a.label])));
-      } catch {
-        // labels fall back to package names
-      }
-    }, []),
-  );
-
-  const total = minutes(rows.reduce((sum, r) => sum + r.ms, 0));
-  const top = [...rows].sort((a, b) => b.ms - a.ms).slice(0, 6);
-  const quests = progress?.quests ?? [];
-  const trail = useMemo(
-    () => buildTrail({ quests, usedMin: total, goalMin: goal }),
-    [quests, total, goal],
-  );
-  const weekly = useMemo(() => weeklyGoals(quests), [quests]);
-  const daily = quests.filter((q) => q.period === "daily");
-  const companion = companionStateFor({
-    usedMin: total,
-    goalMin: goal,
-    dailyDone: daily.filter((q) => q.done).length,
-    dailyTotal: daily.length,
-  });
-  const over = total > goal;
-  const mood = useCompanionState({ progress });
+  const { total, goal, over, top, labels, progress, trail, weekly, mood } = useHomeData();
 
   return (
     <QScreen>
       <BlockingOffBanner />
       <View style={{ alignItems: "center" }}>
-        <Companion state={mood === "celebrating" ? mood : companion} size={96} />
+        <Companion state={mood} size={96} />
       </View>
 
       <View
@@ -133,8 +88,7 @@ export default function Home() {
         )}
       </QCard>
 
-      {/* SLOT(#60): weekly boss card goes here, directly under the weekly goals. */}
-      <View testID="weekly-boss-slot" />
+      <View testID="weekly-boss-slot">{progress ? <BossCard boss={progress.boss} /> : null}</View>
 
       <QCard style={{ gap: spacing.sm }}>
         <QText variant="title" accessibilityRole="header">

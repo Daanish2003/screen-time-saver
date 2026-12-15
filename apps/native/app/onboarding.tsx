@@ -4,7 +4,13 @@ import { AppState, Linking, PermissionsAndroid, View } from "react-native";
 
 import { QButton, QText } from "@/components/ui";
 
-import { nextStep, NO_PERMISSIONS, ONBOARDING_STEPS, type Permissions, type StepId } from "@/lib/onboarding";
+import {
+  nextStep,
+  NO_PERMISSIONS,
+  ONBOARDING_STEPS,
+  type Permissions,
+  type StepId,
+} from "@/lib/onboarding";
 
 import { spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
@@ -90,7 +96,11 @@ export default function Onboarding() {
           </QText>
           <QText>{s.disclosure}</QText>
           {s.id === current && (
-            <QButton testID={`grant-${s.id}`} label={`Grant ${s.title}`} onPress={() => grant(s.id)} />
+            <QButton
+              testID={`grant-${s.id}`}
+              label={`Grant ${s.title}`}
+              onPress={() => grant(s.id)}
+            />
           )}
         </View>
       ))}

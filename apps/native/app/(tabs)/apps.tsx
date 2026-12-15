@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { QButton, QCard, QChip, QInput, QLinkRow, QScreen, QText } from "@/components/ui";
@@ -8,37 +8,26 @@ import {
   addPresetGroup,
   deleteGroup,
   deleteLimit,
-  loadLimits,
-  loadRules,
   setBlocked,
   type BlockRow,
 } from "@/lib/db/rules";
-import { todayUsage } from "@/lib/db/usage";
-import { GROUP_PRESETS, presetMembers, type Group } from "@/lib/groups";
-import { describeLimit, type LimitRow } from "@/lib/limits";
+import { GROUP_PRESETS, presetMembers } from "@/lib/groups";
+import { describeLimit } from "@/lib/limits";
 import { addOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
-import { loadExemptMap, loadOwnerExempt } from "@/lib/db/exempt-store";
-import { pickerEntries, type ExemptReason } from "@/lib/exempt";
-import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
+import { pickerEntries } from "@/lib/exempt";
+import type { InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
-import { reporter } from "@/lib/log";
+import { useAppsData } from "@/lib/use-apps-data";
 import { spacing } from "@/theme";
 
 export default function Apps() {
   const router = useRouter();
-  const [blocklist, setBlocklist] = useState<BlockRow[]>([]);
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [usage, setUsage] = useState<Record<string, number>>({});
-  const [installed, setInstalled] = useState<InstalledApp[]>([]);
   const [picking, setPicking] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false); // collapsed by default
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [exempt, setExempt] = useState<Map<string, ExemptReason>>(new Map());
-  const [ownerExempt, setOwnerExempt] = useState<string[]>([]);
   const [exemptInput, setExemptInput] = useState("");
   const [exemptError, setExemptError] = useState<string | null>(null);
-  const [limits, setLimits] = useState<LimitRow[]>([]);
   const [limitForm, setLimitForm] = useState(false);
   const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
   const [lValue, setLValue] = useState("");
@@ -49,33 +38,19 @@ export default function Apps() {
     null,
   );
 
-  const refresh = useCallback(async () => {
-    const r = await loadRules();
-    setBlocklist(r.blocklist);
-    setGroups(r.groups);
-    setLimits(await loadLimits());
-    setExempt(await loadExemptMap());
-    setOwnerExempt(await loadOwnerExempt());
-    setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      try {
-        setInstalled(loadInstalledApps());
-      } catch {
-        // picker stays empty
-      }
-      refresh().catch(reporter("apps"));
-    }, [refresh]),
-  );
-
-  const labels = useMemo(
-    () => Object.fromEntries(installed.map((a) => [a.pkg, a.label])),
-    [installed],
-  );
+  const {
+    blocklist,
+    groups,
+    usage,
+    installed,
+    exempt,
+    ownerExempt,
+    limits,
+    labels,
+    blocked,
+    refresh,
+  } = useAppsData();
   const nameOf = (b: BlockRow) => b.label ?? labels[b.pkg] ?? b.pkg;
-  const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
   const shown = pickerEntries(
     installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase())),
     blocked,

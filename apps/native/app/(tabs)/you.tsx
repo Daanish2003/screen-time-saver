@@ -3,7 +3,6 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { QuestList } from "@/components/progress-cards";
-import { BossCard } from "@/components/boss-card";
 import { BuyFreeze } from "@/components/buy-freeze";
 import { DataTransfer } from "@/components/data-transfer";
 import { ShareProgress } from "@/components/share-card";
@@ -67,12 +66,19 @@ export default function You() {
             </QText>
           </QCard>
           {week ? (
-            <ShareProgress
-              scope="week"
-              stats={{ level: progress.level.level, streak: progress.streak, ...week }}
-            />
+            <>
+              <ShareProgress
+                scope="week"
+                stats={{ level: progress.level.level, streak: progress.streak, ...week }}
+              />
+              <ShareProgress
+                scope="level"
+                label="Share Level"
+                testID="share-level"
+                stats={{ level: progress.level.level, streak: progress.streak, ...week }}
+              />
+            </>
           ) : null}
-          <BossCard boss={progress.boss} />
           <BuyFreeze points={progress.points} held={progress.freezes} onBought={refresh} />
           <QuestList
             title="Daily Quests"
