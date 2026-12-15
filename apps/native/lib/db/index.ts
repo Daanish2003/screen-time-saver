@@ -10,7 +10,7 @@ import { insertBlockEventWithNote } from "./intent-note-store";
 import { goBackEvent, recordEvent } from "../progress-events";
 import { migrate } from "./migrations";
 import { insertNudgeWithAward } from "./nudge-store";
-import { sqlWriter } from "./sql-writer";
+import { sqlDb, sqlWriter } from "./sql-writer";
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -47,7 +47,7 @@ export async function drainNativeEvents(): Promise<number> {
     transaction,
     insert: async (e) => {
       await insertBlockEventWithNote(writer, e, newId, Date.now());
-      if (e.outcome === "WENT_BACK") await recordEvent(writer, goBackEvent(e));
+      if (e.outcome === "WENT_BACK") await recordEvent(sqlDb(db), goBackEvent(e));
     },
   });
   return rows.length;
