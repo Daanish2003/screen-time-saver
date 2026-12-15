@@ -6,6 +6,7 @@ import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { Ring } from "@/components/ring";
 import { Companion, QCard, QProgressBar, QScreen, QText, QTrail } from "@/components/ui";
 import { refreshProgress } from "@/lib/db/progress";
+import { useCompanionState } from "@/lib/use-companion-state";
 import { todayUsage } from "@/lib/db/usage";
 import { loadInstalledApps } from "@/lib/installed-apps";
 import type { ProgressResult } from "@/lib/progress";
@@ -55,12 +56,13 @@ export default function Home() {
     dailyTotal: daily.length,
   });
   const over = total > goal;
+  const mood = useCompanionState({ progress });
 
   return (
     <QScreen>
       <BlockingOffBanner />
       <View style={{ alignItems: "center" }}>
-        <Companion state={companion} size={96} />
+        <Companion state={mood === "celebrating" ? mood : companion} size={96} />
       </View>
 
       <View
