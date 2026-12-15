@@ -7,6 +7,7 @@ import { loadHabitLogs, loadHabits } from "./habit-store";
 import type { SqlDb } from "./db/sql-writer";
 import { isActive, isScheduledOn, type HabitLevel } from "./habits";
 import { addDays } from "./progress";
+import { dayOf } from "./usage";
 
 export type ReviewChoice = "keep" | "shrink" | "grow";
 export const REVIEW_CHOICES: ReviewChoice[] = ["keep", "shrink", "grow"];
@@ -73,14 +74,20 @@ export async function habitTargets(db: SqlDb): Promise<Record<string, HabitLevel
   return out;
 }
 
-/** Active Habits' week: scheduled days (up to the week's end), done days, missed, saved choice. */
-export async function summarizeWeek(db: SqlDb, weekStart: string): Promise<WeekHabitSummary[]> {
+/** Active Habits' week: scheduled days (from creation up to today), done days, missed, saved choice. */
+export async function summarizeWeek(
+  db: SqlDb,
+  weekStart: string,
+  today: string = dayOf(Date.now()),
+): Promise<WeekHabitSummary[]> {
   const habits = (await loadHabits(db)).filter(isActive);
   const logs = await loadHabitLogs(db);
   const saved = (await getReview(db, weekStart))?.choices ?? {};
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   return habits.map((h) => {
-    const scheduled = days.filter((d) => isScheduledOn(h, d));
+    // Only days the Habit existed and that have already started can be missed.
+    const since = dayOf(h.createdAt);
+    const scheduled = days.filter((d) => d >= since && d <= today && isScheduledOn(h, d));
     const done = scheduled.filter((d) => logs.some((l) => l.habitId === h.id && l.day === d));
     return {
       habitId: h.id,

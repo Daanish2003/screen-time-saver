@@ -43,6 +43,9 @@ object BlockCopy {
     const val NEVER_BLOCKED = "Payment, banking and phone apps are never blocked"
     const val CALM = "Take a breath. You can go back, or continue if it really matters."
 
+    /** A Habit gate allows no Pass and no Continue, so the copy must not offer one. */
+    const val GATED = "Do your Habit to open this app. Go back, or start with your Starter version."
+
     /** The streak at stake: what going on may cost, or an invitation when there is none yet. */
     fun streakAtStake(streak: Int): String = when {
         streak <= 0 -> "Start a streak today"

@@ -15,6 +15,7 @@ import { mirrorStreakSoon } from "@/lib/db/streak";
 import { mirrorBlocklist } from "@/lib/db/rules";
 import { mirrorStoredSettings } from "@/lib/db/settings";
 import { useBlockingHealth } from "@/lib/health-runtime";
+import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../modules/blocker";
 import { reporter } from "@/lib/log";
@@ -28,13 +29,21 @@ export const unstable_settings = {
 
 function StackLayout() {
   const router = useRouter();
+  const { colors } = useQuestTheme();
   // Health check on every open (and on foreground / every few seconds while open).
   useBlockingHealth();
   useEffect(() => {
     if (Blocker.getItem("onboarded") !== "1") router.push("/onboarding");
   }, [router]);
   return (
-    <Stack screenOptions={{}}>
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.background },
+        headerTintColor: colors.text,
+        headerTitleStyle: { color: colors.text },
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
       <Stack.Screen name="schedules" options={{ title: "Schedules and Pause" }} />

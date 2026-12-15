@@ -58,10 +58,20 @@ describe("weekly review store", () => {
     if (!r.ok) throw new Error(r.error);
     await logHabit(db, r.id, "full", at("2026-12-07"));
     await logHabit(db, r.id, "starter", at("2026-12-08"));
-    const s = await summarizeWeek(db, "2026-12-07");
+    const s = await summarizeWeek(db, "2026-12-07", "2026-12-13");
     expect(s).toEqual([
       { habitId: r.id, name: "Run", scheduled: 5, done: 2, missed: 3, choice: null },
     ]);
+  });
+
+  it("does not count days before the Habit existed or days still to come", async () => {
+    const db = fresh();
+    await setIdentity(db, "I am a runner", 1);
+    const r = await createHabit(db, { ...input, activeDays: "1234567" }, at("2026-12-10"));
+    if (!r.ok) throw new Error(r.error);
+    await logHabit(db, r.id, "full", at("2026-12-10"));
+    const [s] = await summarizeWeek(db, "2026-12-07", "2026-12-11");
+    expect(s).toMatchObject({ scheduled: 2, done: 1, missed: 1 });
   });
 
   it("saves choices and the note, and replaces them on re-save", async () => {

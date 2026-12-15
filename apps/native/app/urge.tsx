@@ -7,6 +7,7 @@ import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
 import { saveUrge, triggerList } from "@/lib/db/reset";
 import { reporter } from "@/lib/log";
 import { PRESET_TRIGGERS, RESET_COPY, type UrgeOutcome } from "@/lib/reset";
+import { useInstalledLabels } from "@/lib/use-installed-labels";
 import { spacing } from "@/theme";
 
 type Step = "trigger" | "intensity" | "breathe" | "outcome" | "saved";
@@ -15,6 +16,8 @@ type Step = "trigger" | "intensity" | "breathe" | "outcome" | "saved";
 export default function Urge() {
   const { pkg } = useLocalSearchParams<{ pkg?: string }>();
   const router = useRouter();
+  const { labels, reload } = useInstalledLabels();
+  useEffect(reload, [reload]);
   const [step, setStep] = useState<Step>("trigger");
   const [triggers, setTriggers] = useState<string[]>(PRESET_TRIGGERS);
   const [trigger, setTrigger] = useState("");
@@ -37,7 +40,7 @@ export default function Urge() {
   return (
     <QScreen>
       <Stack.Screen options={{ title: "Log an urge" }} />
-      {pkg ? <QText tone="muted">From a blocked app: {pkg}</QText> : null}
+      {pkg ? <QText tone="muted">From a blocked app: {labels[pkg] ?? pkg}</QText> : null}
 
       {step === "trigger" && (
         <QCard style={{ gap: spacing.md }}>

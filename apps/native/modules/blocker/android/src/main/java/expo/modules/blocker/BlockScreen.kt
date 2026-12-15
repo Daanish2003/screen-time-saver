@@ -151,7 +151,7 @@ class BlockScreen(
       setPadding(dp(24), dp(48), dp(24), dp(32))
       addView(fox)
       addView(label(if (d.timed) "Blocked for 30 min" else if (d.over != null) "Limit reached" else if (d.gated) "Locked until your Habit is done" else if (d.scheduled) "Scheduled block" else "This app is blocked", 24f, p.text, bold = true))
-      addView(label(BlockCopy.CALM, 16f, p.textMuted))
+      addView(label(if (d.gated) BlockCopy.GATED else BlockCopy.CALM, 16f, p.textMuted))
       // Cost reframe: how far over, the streak at stake, then Passes used today and opens this week.
       d.over?.let { o -> addView(label(overText(o), 18f, p.danger, "cost_over")) }
       addView(label(BlockCopy.streakAtStake(d.streak), 18f, p.primary, "cost_streak", bold = true))
