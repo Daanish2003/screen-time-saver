@@ -18,6 +18,7 @@ import {
   type HabitStatus,
 } from "./habits";
 import { reporter } from "./log";
+import { mirrorNextUpWidget } from "./next-up-widget-runtime";
 import { loadPromptSetMap } from "./prompt-set-store";
 import { identityScore } from "./progress-events";
 import { habitTargets, isReviewDue, reviewedWeeks } from "./weekly-review";
@@ -52,11 +53,14 @@ export function useHabitsData() {
   const reload = useCallback(async () => {
     const db = await habitDb();
     setIdentity(await getIdentity(db));
-    setHabits(await loadHabits(db));
+    const loadedHabits = await loadHabits(db);
+    setHabits(loadedHabits);
     setAreas(await loadAreas(db));
-    setLogs(await loadHabitLogs(db));
+    const loadedLogs = await loadHabitLogs(db);
+    setLogs(loadedLogs);
     setTargets(await habitTargets(db));
-    setMeasurements(await loadMeasurements(db));
+    const loadedMeasurements = await loadMeasurements(db);
+    setMeasurements(loadedMeasurements);
     const days: Record<string, string[]> = {};
     for (const e of await loadMeasurementEntries(db)) (days[e.habitId] ??= []).push(e.day);
     setEntryDays(days);
@@ -65,6 +69,16 @@ export function useHabitsData() {
     setScore(identityScore(await allProgressEvents(), now));
     const day = dayOf(now);
     setToday(day);
+    try {
+      mirrorNextUpWidget({
+        habits: loadedHabits,
+        logs: loadedLogs,
+        measurements: loadedMeasurements,
+        today: day,
+      });
+    } catch (e) {
+      reporter("widget")(e);
+    }
     setReviewDue(isReviewDue(day, await reviewedWeeks(db)));
     setLoaded(true);
   }, []);
