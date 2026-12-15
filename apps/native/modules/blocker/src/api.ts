@@ -5,23 +5,28 @@
  * through those codecs.
  */
 
+/**
+ * Setters that take lists or names validate at the Kotlin boundary (rules-engine `BridgeInput`): malformed
+ * input returns false and changes nothing stored.
+ */
+
 /** What the service enforces: Blocklist, Limits, Streak and the Focus mode flag. */
 export interface RulesApi {
   /** Replaces the Blocklist (Android package names). Mirrored to SharedPreferences; the app in front is re-evaluated at once. */
-  setBlocklist(packages: string[]): void;
+  setBlocklist(packages: string[]): boolean;
   getBlocklist(): string[];
   /** Replaces Limits with one `wire.limit` line each (Group members resolved). */
-  setLimits(lines: string[]): void;
+  setLimits(lines: string[]): boolean;
   /** Streak shown on the block screen. */
   setStreak(n: number): void;
   /** Focus Session / Beast Mode remove Continue from the block screen. */
-  setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
+  setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): boolean;
 }
 
 /** Schedules and Pause mode. */
 export interface SchedulesApi {
   /** Replaces Schedules with one `wire.schedule` line each (Group members resolved); the service enforces them. */
-  setSchedules(lines: string[]): void;
+  setSchedules(lines: string[]): boolean;
   /** Ids of the Schedules whose window is open right now. */
   getActiveScheduleIds(): string[];
   /** Pause mode: suspends blocks, Limits, Schedules and Nudges. False if already paused or Beast Mode is running. */
@@ -98,5 +103,5 @@ export interface SettingsApi {
   setSundayReportEnabled(enabled: boolean): void;
   isSundayReportEnabled(): boolean;
   getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  setItem(key: string, value: string): boolean;
 }
