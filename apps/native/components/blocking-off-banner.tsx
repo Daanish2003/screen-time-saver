@@ -11,7 +11,7 @@ export function BlockingOffBanner() {
   return (
     <Pressable
       testID="blocking-off-banner"
-      onPress={() => Blocker.openAccessibilitySettings()}
+      onPress={() => Blocker.reenableBlocking()}
       style={{ backgroundColor: "#dc2626", padding: 16, borderRadius: 12, marginBottom: 16 }}
     >
       <Text style={{ color: "white", fontWeight: "800", fontSize: 18 }}>Blocking is off</Text>

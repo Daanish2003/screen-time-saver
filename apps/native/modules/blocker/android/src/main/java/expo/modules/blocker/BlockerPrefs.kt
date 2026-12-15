@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Process
 import android.provider.Settings
 import app.screentimesaver.rules.BlockEvent
+import app.screentimesaver.rules.BlockingStatus
 import app.screentimesaver.rules.Blocklist
 import app.screentimesaver.rules.CounterStore
 import app.screentimesaver.rules.Counts
@@ -29,7 +30,7 @@ import app.screentimesaver.rules.Nudges
 import app.screentimesaver.rules.PendingNudge
 import app.screentimesaver.rules.Wire
 
-/** SharedPreferences mirror shared by the Expo module (JS side) and the AccessibilityService. */
+/** SharedPreferences mirror shared by the Expo module (JS side) and the blocker foreground service. */
 object BlockerPrefs {
   private const val FILE = "blocker"
   private const val MAX_EVENTS = 500
@@ -304,11 +305,13 @@ object BlockerPrefs {
     }
   }
 
-  fun isServiceEnabled(c: Context): Boolean {
-    val enabled = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-    val me = "${c.packageName}/${BlockerService::class.java.name}"
-    return enabled.split(':').any { it.equals(me, ignoreCase = true) }
-  }
+  fun isOverlayGranted(c: Context): Boolean = Settings.canDrawOverlays(c)
+
+  /** Whether blocking works now (both permissions and the foreground service running), or the one fix. */
+  fun status(c: Context): BlockingStatus =
+    BlockingStatus.of(isUsageAccessGranted(c), isOverlayGranted(c), BlockerService.instance != null)
+
+  fun isServiceEnabled(c: Context): Boolean = status(c) == BlockingStatus.On
 
   /** Own small file: a beat every 30 s must not rewrite the large stays/events file each time. */
   private fun beatPrefs(c: Context) = c.getSharedPreferences("blocker_beat", Context.MODE_PRIVATE)
