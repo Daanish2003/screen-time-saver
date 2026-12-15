@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { BodyTemplates } from "@/components/body-templates";
+import { PromptTemplates } from "@/components/prompt-templates";
 import { HabitForm } from "@/components/habit-form";
 import { QButton, QInput, QScreen, QText } from "@/components/ui";
 import { habitDb } from "@/lib/db/habits";
@@ -53,6 +54,7 @@ export default function NewHabit() {
         <>
           <QText tone="muted">{identity}</QText>
           <BodyTemplates onAdded={() => router.back()} />
+          <PromptTemplates onAdded={() => router.back()} />
           <HabitForm
             others={others}
             submitLabel="Create Habit"

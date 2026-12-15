@@ -78,6 +78,10 @@ async function seed(db: ExportDb) {
   await q(
     "INSERT INTO journal_entry VALUES ('2026-12-01','Ran','Early start','Sleep sooner','Private words','communication',5,6)",
   );
+  await q("INSERT INTO habit_prompt_set VALUES ('h1','communication')");
+  await q(
+    "INSERT INTO journal_reflection VALUES ('jr1','2026-12-01','communication','people','h1','Asked','Fine','Ask earlier',5)",
+  );
 }
 
 const WITH_JOURNAL = { includeJournal: true };
@@ -163,6 +167,22 @@ describe("export and import", () => {
     expect(await b.db.all("SELECT day, went_well, body, tag FROM journal_entry")).toEqual([
       { day: "2026-12-01", went_well: "Ran", body: "Private words", tag: "communication" },
     ]);
+  });
+
+  it("round-trips prompt sets and reflections; reflections follow the journal opt-in", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const b = fresh();
+    await importData(b.db, await exportData(a.db, 1, WITH_JOURNAL));
+    expect(await b.db.all("SELECT * FROM habit_prompt_set")).toEqual([
+      { habit_id: "h1", set_id: "communication" },
+    ]);
+    expect(await b.db.all("SELECT set_id, area_id, a3 FROM journal_reflection")).toEqual([
+      { set_id: "communication", area_id: "people", a3: "Ask earlier" },
+    ]);
+    const off = JSON.parse(await exportData(a.db, 1));
+    expect(off.tables.journal_reflection).toBeUndefined();
+    expect(off.tables.habit_prompt_set).toHaveLength(1);
   });
 
   it("leaves the journal out unless switched on", async () => {

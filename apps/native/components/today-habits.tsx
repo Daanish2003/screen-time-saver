@@ -18,7 +18,8 @@ import { useQuestTheme } from "@/theme/use-theme";
 export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const router = useRouter();
   const { colors } = useQuestTheme();
-  const { loaded, identity, areas, today, log, logNumber, reviewDue, next } = useHabitsData();
+  const { loaded, identity, areas, today, log, logNumber, reviewDue, next, promptSets } =
+    useHabitsData();
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
   const [numberText, setNumberText] = useState("");
@@ -29,8 +30,13 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
       .then(() => {
         const xp = level === "starter" ? EVENT_AWARDS.habitStarter.xp : EVENT_AWARDS.habitFull.xp;
         onXp(`+${xp} XP`);
+        // A communication Habit offers a skippable reflection once it is logged.
+        if (promptSets[id] === "communication") router.push(`/reflect?habitId=${id}`);
       })
       .catch(reporter("habits"));
+  // Gratitude and the evening review are answered first: answering logs the Habit.
+  const answersFirst = (id: string) =>
+    promptSets[id] === "gratitude" || promptSets[id] === "evening-review";
   const doLogNumber = (id: string) => {
     const value = Number(numberText.replace(",", "."));
     if (numberText.trim() === "" || !Number.isFinite(value)) return;
@@ -115,7 +121,11 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
             label={target === "starter" ? "Do the Starter version" : "Done"}
             variant="primary"
             size="lg"
-            onPress={() => doLog(heroHabit.habit.id, target)}
+            onPress={() =>
+              answersFirst(heroHabit.habit.id)
+                ? router.push(`/reflect?habitId=${heroHabit.habit.id}`)
+                : doLog(heroHabit.habit.id, target)
+            }
           />
         )}
       </QCard>
@@ -225,7 +235,9 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                           onPress={() =>
                             t.measurement
                               ? router.push(`/habit/${habit.id}`)
-                              : doLog(habit.id, target)
+                              : answersFirst(habit.id)
+                                ? router.push(`/reflect?habitId=${habit.id}`)
+                                : doLog(habit.id, target)
                           }
                           onLongPress={() => menu(t)}
                           style={({ pressed }) => ({
