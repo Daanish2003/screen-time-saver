@@ -14,7 +14,7 @@ export const parseNudge = (line: string): NudgeRow | null => nudge.parse(line);
 export function nudgeAward(n: NudgeRow) {
   if (!n.bonus) return null;
   return {
-    reason: "NUDGE_RESPONSE",
+    reason: "NUDGE_RESPONSE" as const,
     sourceId: `nudge:${n.atMillis}:${n.pkg}`,
     xp: NUDGE_BONUS_XP,
     points: NUDGE_BONUS_POINTS,

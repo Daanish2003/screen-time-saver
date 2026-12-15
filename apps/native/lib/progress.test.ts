@@ -50,7 +50,7 @@ function input(over: Partial<ProgressInput> = {}): ProgressInput {
   };
 }
 
-const store = (awards: { xp: number; points: number; reason: string; sourceId: string }[]) =>
+const store = (awards: { xp: number; points: number; reason: Award["reason"]; sourceId: string }[]) =>
   awards.map((a, i): Award => ({ ...a, id: `${i}`, atMillis: 1 }));
 
 describe("levelForXp", () => {
@@ -208,8 +208,8 @@ describe("evaluateProgress: streak and totals", () => {
   });
   it("sums Points and XP including newly earned awards, and derives Level", () => {
     const awards = store([
-      { xp: 120, points: 30, reason: "X", sourceId: "x" },
-      { xp: 0, points: -10, reason: "REDEEM", sourceId: "r" },
+      { xp: 120, points: 30, reason: "QUEST", sourceId: "x" },
+      { xp: 0, points: -10, reason: "REWARD", sourceId: "r" },
     ]);
     expect(totals(awards)).toEqual({ xp: 120, points: 20 });
     const r = evaluateProgress(input({ awards, firstDay: "2026-03-12" }));
@@ -288,7 +288,7 @@ describe("evaluateProgress: badges", () => {
     ).not.toContain("beast-finisher");
   });
   it("unlocks level-5 from derived Level", () => {
-    const awards = store([{ xp: 1600, points: 0, reason: "X", sourceId: "x" }]);
+    const awards = store([{ xp: 1600, points: 0, reason: "QUEST", sourceId: "x" }]);
     expect(evaluateProgress(input({ awards })).newBadges).toContain("level-5");
   });
 });

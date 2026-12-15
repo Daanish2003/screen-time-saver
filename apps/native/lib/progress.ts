@@ -3,28 +3,11 @@
  * `input.now`. Quest progress, the Streak and Level are derived from stored facts (usage, Focus
  * Sessions, Pause periods, the Award ledger); only Awards and unlocked Badges are written.
  */
+import { AWARD_BACKFILL_DAYS, daySourceId, type Award, type NewAward } from "./awards";
 import { evaluateBoss, type BossStatus } from "./boss";
 import type { SessionRecordRow } from "./focus";
-import { FREEZE_USE, freezeTokens, planFreezes } from "./freeze";
+import { freezeTokens, planFreezes } from "./freeze";
 import { dayOf, MIN, type DailyUsage } from "./usage";
-
-/** Day-under-Limits Awards are only back-filled this far, so a first open cannot flood the ledger. */
-const LOOKBACK_DAYS = 30;
-
-export interface Award {
-  id: string;
-  atMillis: number;
-  /** XP change (permanent; only grows). */
-  xp: number;
-  /** Points change (spendable; a redemption is negative). */
-  points: number;
-  reason: string;
-  /** What the Award is for; (reason, sourceId) is unique so evaluation is idempotent. */
-  sourceId: string;
-  /** Set on a Reward redemption: the Reward spent on. */
-  rewardId?: string | null;
-}
-export type NewAward = Omit<Award, "id" | "atMillis" | "rewardId">;
 
 /** A Limit with Group members already resolved to packages. */
 export interface LimitTarget {
@@ -50,6 +33,8 @@ export interface ProgressInput {
   awards: Award[];
   unlockedBadges: string[];
 }
+
+export type { Award, NewAward };
 
 // ---- dates -------------------------------------------------------------------------------------
 
@@ -352,11 +337,11 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
     });
   }
 
-  const lookback = addDays(todayDay, -LOOKBACK_DAYS);
+  const lookback = addDays(todayDay, -AWARD_BACKFILL_DAYS);
   const firstAwardDay = input.firstDay > lookback ? input.firstDay : lookback;
   for (let d = firstAwardDay; d < todayDay; d = addDays(d, 1)) {
     if (!paused.has(d) && isUnder(d)) {
-      add({ reason: "DAY_UNDER_LIMITS", sourceId: `day:${d}`, xp: 20, points: 10 });
+      add({ reason: "DAY_UNDER_LIMITS", sourceId: daySourceId(d), xp: 20, points: 10 });
     }
   }
 
@@ -390,7 +375,7 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
           paused,
         });
   for (const d of plan.newDays) {
-    add({ reason: FREEZE_USE, sourceId: `day:${d}`, xp: 0, points: 0 });
+    add({ reason: "FREEZE_USE", sourceId: daySourceId(d), xp: 0, points: 0 });
   }
   const streak = currentStreak({
     today: todayDay,

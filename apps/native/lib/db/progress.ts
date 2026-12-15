@@ -1,6 +1,7 @@
 import { reporter } from "../log";
 import Blocker from "../../modules/blocker";
-import { evaluateProgress, type Award, type LimitTarget, type ProgressResult } from "../progress";
+import { insertAward, rowToAward, type AwardRow } from "../awards";
+import { evaluateProgress, type LimitTarget, type ProgressResult } from "../progress";
 import { dayOf, type DailyUsage } from "../usage";
 import { newId } from "../uuid";
 import { buildWidgetSummary, encodeWidgetSummary } from "../widget";
@@ -9,6 +10,7 @@ import { drainSessionOutcomes, recentSessions } from "./focus";
 import { drainNativeNudges, getDb } from "./index";
 import { loadPausePeriods } from "./pause";
 import { loadLimits, loadRules } from "./rules";
+import { sqlWriter } from "./sql-writer";
 import { todayUsage } from "./usage";
 
 async function limitTargets(): Promise<LimitTarget[]> {
@@ -52,14 +54,7 @@ export async function refreshProgress(now = Date.now()): Promise<ProgressResult>
     recentSessions(10_000),
     loadPausePeriods(),
     db.getAllAsync<DailyUsage>("SELECT day, pkg, ms, opens FROM daily_usage"),
-    db.getAllAsync<{
-      id: string;
-      at_millis: number;
-      xp: number;
-      points: number;
-      reason: string;
-      source_id: string;
-    }>("SELECT * FROM award ORDER BY at_millis"),
+    db.getAllAsync<AwardRow>("SELECT * FROM award ORDER BY at_millis"),
     db.getAllAsync<{ badge_id: string }>("SELECT badge_id FROM badge_unlocked"),
   ]);
   const result = evaluateProgress({
@@ -69,26 +64,12 @@ export async function refreshProgress(now = Date.now()): Promise<ProgressResult>
     usage,
     sessions,
     pausePeriods,
-    awards: awards.map((r): Award => ({
-      id: r.id,
-      atMillis: r.at_millis,
-      xp: r.xp,
-      points: r.points,
-      reason: r.reason,
-      sourceId: r.source_id,
-    })),
+    awards: awards.map(rowToAward),
     unlockedBadges: badges.map((b) => b.badge_id),
   });
+  const writer = sqlWriter(db);
   for (const a of result.newAwards) {
-    await db.runAsync(
-      "INSERT OR IGNORE INTO award (id, at_millis, xp, points, reason, source_id) VALUES (?, ?, ?, ?, ?, ?)",
-      newId(),
-      now,
-      a.xp,
-      a.points,
-      a.reason,
-      a.sourceId,
-    );
+    await insertAward(writer, { id: newId(), atMillis: now, ...a });
   }
   for (const b of result.newBadges) {
     await db.runAsync(

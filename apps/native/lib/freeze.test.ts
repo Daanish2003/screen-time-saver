@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FREEZE_BUY,
   FREEZE_COST,
-  FREEZE_USE,
   MAX_FREEZES,
   buyFreeze,
   freezeTokens,
@@ -29,10 +27,10 @@ const bought = (day: string, n = 1): Award =>
     id: `b${n}${day}`,
     atMillis: at(day),
     points: -FREEZE_COST,
-    reason: FREEZE_BUY,
+    reason: "FREEZE_BUY",
     sourceId: `b${n}${day}`,
   });
-const used = (day: string): Award => award({ reason: FREEZE_USE, sourceId: `day:${day}` });
+const used = (day: string): Award => award({ reason: "FREEZE_USE", sourceId: `day:${day}` });
 
 describe("buyFreeze", () => {
   it("appends a negative-Points Award with no XP change", () => {
