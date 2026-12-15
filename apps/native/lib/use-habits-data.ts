@@ -2,6 +2,9 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
 import { loadAreas } from "./area-store";
+import { planHabitIds } from "./daily-plan";
+import { isDailyPlanEnabled, loadPlan } from "./daily-plan-store";
+import { loadGoals } from "./goal-store";
 import type { Area } from "./areas";
 import { mirrorHabitGates } from "./db/habit-gates";
 import { habitDb } from "./db/habits";
@@ -42,6 +45,7 @@ export function useHabitsData() {
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [entryDays, setEntryDays] = useState<Record<string, string[]>>({});
   const [promptSets, setPromptSets] = useState<Record<string, string>>({});
+  const [planned, setPlanned] = useState<string[]>([]);
   const [score, setScore] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState("");
@@ -65,6 +69,14 @@ export function useHabitsData() {
     setScore(identityScore(await allProgressEvents(), now));
     const day = dayOf(now);
     setToday(day);
+    // The daily plan only orders Next up, and only when switched on.
+    if (await isDailyPlanEnabled(db)) {
+      const goals = (await loadGoals(db)).map((g) => ({
+        milestoneIds: g.milestones.map((m) => m.id),
+        habitIds: g.habitIds,
+      }));
+      setPlanned(planHabitIds(await loadPlan(db, day), goals));
+    } else setPlanned([]);
     setReviewDue(isReviewDue(day, await reviewedWeeks(db)));
     setLoaded(true);
   }, []);
@@ -132,6 +144,8 @@ export function useHabitsData() {
     /** Habit id to prompt set id, for Habits that carry a reflection. */
     promptSets,
     reviewDue,
+    /** Habit ids the daily plan puts first in Next up (empty when the plan is off). */
+    planned,
     identityScore: score,
     /** The Habit stacked after the one just logged, still due: shown as the next card. */
     next: nextHabit ? { habit: nextHabit, target: targets[nextHabit.id] ?? "full" } : null,

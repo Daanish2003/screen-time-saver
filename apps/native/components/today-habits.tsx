@@ -18,7 +18,7 @@ import { useQuestTheme } from "@/theme/use-theme";
 export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const router = useRouter();
   const { colors } = useQuestTheme();
-  const { loaded, identity, areas, today, log, logNumber, reviewDue, next, promptSets } =
+  const { loaded, identity, areas, today, log, logNumber, reviewDue, next, promptSets, planned } =
     useHabitsData();
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -60,7 +60,12 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
     ]);
 
   const due = today.filter((t) => !t.status.doneToday && !skipped.includes(t.habit.id));
-  const heroHabit = (next && due.find((t) => t.habit.id === next.habit.id)) ?? due[0] ?? null;
+  // The daily plan (when on) puts its picks first; otherwise the stack order decides.
+  const plannedDue = planned
+    .map((id) => due.find((t) => t.habit.id === id))
+    .find((t): t is TodayHabit => !!t);
+  const heroHabit =
+    plannedDue ?? (next && due.find((t) => t.habit.id === next.habit.id)) ?? due[0] ?? null;
 
   let hero: React.ReactNode;
   if (today.length === 0) {

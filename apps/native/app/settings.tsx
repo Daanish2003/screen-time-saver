@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 
 import { AreaSettings } from "@/components/area-settings";
+import { DailyPlanSettings } from "@/components/daily-plan-settings";
 import { DataTransfer } from "@/components/data-transfer";
 import { JournalSettings } from "@/components/journal-settings";
 import { QCard, QLinkRow, QScreen, QText } from "@/components/ui";
@@ -196,6 +197,8 @@ export default function SettingsScreen() {
       </QCard>
 
       <AreaSettings />
+
+      <DailyPlanSettings />
 
       <JournalSettings />
 
