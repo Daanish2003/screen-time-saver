@@ -44,6 +44,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "progress_event", key: ["type", "source_id"], merge: "ignore" },
   { name: "reset_program", key: ["id"], merge: "updated" },
   { name: "reset_day", key: ["program_id", "date"], merge: "replace" },
+  { name: "reset_created", key: ["program_id", "kind", "ref"], merge: "ignore" },
   { name: "urge", key: ["id"], merge: "ignore" },
   { name: "urge_trigger", key: ["name"], merge: "ignore" },
   { name: "identity", key: ["id"], merge: "updated" },

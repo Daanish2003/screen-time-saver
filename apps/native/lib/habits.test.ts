@@ -6,6 +6,7 @@ import {
   dueHabits,
   habitStatus,
   nextDueHabit,
+  starterHref,
   validateHabit,
   type Habit,
   type HabitLog,
@@ -175,5 +176,12 @@ describe("validateHabit (caps and rules)", () => {
     const a = habit("a");
     const b = habit("b", { cue: { kind: "after", habitId: "a" } });
     expect(validateHabit(after("b"), [a, b], "a")).toMatch(/loop|itself/i);
+  });
+});
+
+describe("starterHref", () => {
+  it("opens the next due Habit, or Today when none is due", () => {
+    expect(starterHref({ id: "h1" })).toBe("/habit/h1");
+    expect(starterHref(null)).toBe("/");
   });
 });

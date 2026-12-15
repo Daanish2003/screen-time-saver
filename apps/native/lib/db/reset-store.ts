@@ -46,11 +46,20 @@ const toProgram = (r: ProgramRow): ResetProgram => ({
 
 const COLS = "id, length, start, group_id, pkgs, schedule_id, replacement, status";
 
+/** A Schedule the program writes for what it cuts (one per Block, or one for the Group). */
+export interface ProgramSchedule {
+  /** ISO weekdays: 1 = Monday .. 7 = Sunday. */
+  days: number[];
+  startMin: number;
+  endMin: number;
+  mode: "FOCUS" | "BEAST";
+}
+
 export interface NewProgram {
   length: ResetLength;
   groupId?: string | null;
   pkgs?: string[];
-  scheduleId?: string | null;
+  schedule?: ProgramSchedule | null;
   replacement?: string | null;
 }
 
@@ -62,7 +71,11 @@ export async function activeProgram(db: ResetDb): Promise<ResetProgram | null> {
   return rows[0] ? toProgram(rows[0]) : null;
 }
 
-/** Starts a program today (day 1). Only one can run at a time. Does not write Blocker rules (#77). */
+/**
+ * Starts a program today (day 1). Only one can run at a time. Writes the Blocks (for chosen apps not
+ * yet blocked) and the optional Schedule, recording each in `reset_created`; rules the owner already
+ * had are never recorded, so ending the program leaves them alone. The caller re-mirrors the Blocker.
+ */
 export async function startProgram(
   db: ResetDb,
   p: NewProgram,
@@ -77,7 +90,7 @@ export async function startProgram(
     start: dayOf(nowMillis),
     groupId: p.groupId ?? null,
     pkgs: p.pkgs ?? [],
-    scheduleId: p.scheduleId ?? null,
+    scheduleId: null,
     replacement: p.replacement?.trim() || null,
     status: "active",
   };
@@ -93,7 +106,69 @@ export async function startProgram(
     program.status,
     nowMillis,
   );
+  const created = (kind: "block" | "schedule", ref: string) =>
+    db.run(
+      "INSERT OR IGNORE INTO reset_created (program_id, kind, ref) VALUES (?, ?, ?)",
+      program.id,
+      kind,
+      ref,
+    );
+  for (const pkg of program.pkgs) {
+    const had = (await db.all("SELECT 1 AS x FROM block WHERE pkg = ?", pkg)) as unknown[];
+    if (had.length > 0) continue;
+    await db.run(
+      "INSERT INTO block (pkg, label, group_id, updated_at) VALUES (?, NULL, NULL, ?)",
+      pkg,
+      nowMillis,
+    );
+    await created("block", pkg);
+  }
+  const sched = p.schedule;
+  if (sched && (program.groupId || program.pkgs.length > 0)) {
+    const targets = program.groupId
+      ? [{ pkg: null, groupId: program.groupId }]
+      : program.pkgs.map((pkg) => ({ pkg, groupId: null }));
+    for (const t of targets) {
+      const id = newId();
+      await db.run(
+        `INSERT INTO schedule (id, days, start_min, end_min, mode, pkg, group_id, enabled, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        id,
+        [...sched.days].sort((a, b) => a - b).join(""),
+        sched.startMin,
+        sched.endMin,
+        sched.mode,
+        t.pkg,
+        t.groupId,
+        nowMillis,
+      );
+      await created("schedule", id);
+      program.scheduleId ??= id;
+    }
+    await db.run(
+      "UPDATE reset_program SET schedule_id = ? WHERE id = ?",
+      program.scheduleId,
+      program.id,
+    );
+  }
   return program;
+}
+
+/** Removes exactly the Blocks and Schedules this program created (and the Block's Habit gate). Idempotent. */
+export async function removeProgramRules(db: ResetDb, programId: string): Promise<void> {
+  const rows = (await db.all(
+    "SELECT kind, ref FROM reset_created WHERE program_id = ?",
+    programId,
+  )) as { kind: "block" | "schedule"; ref: string }[];
+  for (const r of rows) {
+    if (r.kind === "schedule") {
+      await db.run("DELETE FROM schedule WHERE id = ?", r.ref);
+    } else {
+      await db.run("DELETE FROM block_gate WHERE pkg = ?", r.ref);
+      await db.run("DELETE FROM block WHERE pkg = ?", r.ref);
+    }
+  }
+  await db.run("DELETE FROM reset_created WHERE program_id = ?", programId);
 }
 
 /** Every marked day of a program, oldest first. */
@@ -153,6 +228,7 @@ export async function completeProgram(
     nowMillis,
     programId,
   );
+  await removeProgramRules(db, programId);
   await db.run(
     "INSERT OR IGNORE INTO badge_unlocked (badge_id, at_millis) VALUES (?, ?)",
     RESET_BADGE_ID,
@@ -178,6 +254,7 @@ export async function abandonProgram(
     nowMillis,
     programId,
   );
+  await removeProgramRules(db, programId);
 }
 
 // ---- Urge log ----------------------------------------------------------------------------------

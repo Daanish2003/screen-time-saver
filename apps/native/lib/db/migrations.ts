@@ -222,6 +222,15 @@ export const MIGRATIONS: string[] = [
     pkg TEXT PRIMARY KEY NOT NULL,
     habit_id TEXT NOT NULL REFERENCES habit (id)
   )`,
+  // Reset rules (SPEC-v3 section 6, ticket #77): the Blocker rules a Reset program created, so ending
+  // it removes exactly those and never rules the owner already had. kind: 'block' (ref = pkg) or
+  // 'schedule' (ref = schedule id).
+  `CREATE TABLE reset_created (
+    program_id TEXT NOT NULL REFERENCES reset_program (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('block', 'schedule')),
+    ref TEXT NOT NULL,
+    PRIMARY KEY (program_id, kind, ref)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

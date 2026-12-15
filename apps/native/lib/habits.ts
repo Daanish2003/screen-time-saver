@@ -162,6 +162,10 @@ export function nextDueHabit(habits: Habit[], logs: HabitLog[], today: string): 
   return dueHabits(habits, logs, today)[0] ?? null;
 }
 
+/** Where "Do my Starter version" goes: the next due Habit, or Today when nothing is due. */
+export const starterHref = (habit: Pick<Habit, "id"> | null): string =>
+  habit ? `/habit/${habit.id}` : "/";
+
 /** Is Habit [id] done today? */
 export function isHabitDoneToday(logs: HabitLog[], id: string, today: string): boolean {
   return logs.some((l) => l.habitId === id && l.day === today);
