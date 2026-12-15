@@ -48,6 +48,7 @@ class RuleTimers(private val context: Context) {
       BlockerPrefs.sessions(context).active()?.endMillis,
       Schedules.nextChange(SystemClock, BlockerPrefs.loadSchedules(context)),
       if (pause.isPaused()) pause.untilMillis() else null,
+      BlockerPrefs.payment(context).untilMillis(),
       // Local midnight: Limits and Pass caps reset, so an app in front at 00:00 is re-evaluated.
       SystemClock.nextMidnight(now),
     ).minOrNull()

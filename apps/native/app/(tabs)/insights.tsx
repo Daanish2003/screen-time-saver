@@ -194,6 +194,7 @@ export default function InsightsScreen() {
         ) : (
           data.gaps.map((g) => (
             <QText key={g.start} testID="gap-row">
+              {g.kind === "payment" ? "Payment mode: " : ""}
               {clock(g.start)} to {clock(g.end)} (
               {formatMinutes(Math.max(1, minutes(g.end - g.start)))})
             </QText>
