@@ -56,8 +56,10 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO urge_trigger VALUES ('Commute',5)");
   await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
   await q(
-    "INSERT INTO habit VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5)",
+    "INSERT INTO habit (id,name,identity_id,cue_kind,cue_value,starter,full_version,active_days,reward_note,archived_at,created_at,updated_at,area_id) VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5,'body')",
   );
+  await q("INSERT INTO area VALUES ('custom1','Novels',0,0,6,5,5)");
+  await q("UPDATE area SET hidden = 1, updated_at = 9 WHERE id = 'money'");
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
@@ -104,6 +106,21 @@ describe("export and import", () => {
     expect(dump(b.raw)).toEqual(before);
     // Re-exporting the imported database gives the same tables.
     expect(JSON.parse(await exportData(b.db, 99)).tables).toEqual(JSON.parse(text).tables);
+  });
+
+  it("round-trips the Areas slice: hidden Area, custom Area and a Habit's Area", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const b = fresh();
+    await importData(b.db, await exportData(a.db, 1));
+    const areas = (await b.db.all(
+      "SELECT id, name, hidden FROM area ORDER BY position, id",
+    )) as any[];
+    expect(areas.find((r) => r.id === "money").hidden).toBe(1);
+    expect(areas.find((r) => r.id === "custom1")).toMatchObject({ name: "Novels", hidden: 0 });
+    expect(await b.db.all("SELECT area_id FROM habit WHERE id = 'h1'")).toEqual([
+      { area_id: "body" },
+    ]);
   });
 
   it("is idempotent when imported twice", async () => {

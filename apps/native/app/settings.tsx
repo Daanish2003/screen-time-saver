@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 
+import { AreaSettings } from "@/components/area-settings";
 import { DataTransfer } from "@/components/data-transfer";
 import { QCard, QLinkRow, QScreen, QText } from "@/components/ui";
 import { loadSettings, saveSettings } from "@/lib/db/settings";
@@ -192,6 +193,8 @@ export default function SettingsScreen() {
           onChange={(v) => update({ ...settings, sundayReportEnabled: v })}
         />
       </QCard>
+
+      <AreaSettings />
 
       <DataTransfer
         onImported={() => loadSettings().then(setSettings).catch(reporter("settings"))}

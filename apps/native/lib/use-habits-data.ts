@@ -1,6 +1,8 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { loadAreas } from "./area-store";
+import type { Area } from "./areas";
 import { mirrorHabitGates } from "./db/habit-gates";
 import { habitDb } from "./db/habits";
 import { allProgressEvents } from "./db/progress-events";
@@ -29,6 +31,7 @@ export interface TodayHabit {
 export function useHabitsData() {
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [logs, setLogs] = useState<HabitLog[]>([]);
   const [targets, setTargets] = useState<Record<string, HabitLevel>>({});
   const [score, setScore] = useState(0);
@@ -42,6 +45,7 @@ export function useHabitsData() {
     const db = await habitDb();
     setIdentity(await getIdentity(db));
     setHabits(await loadHabits(db));
+    setAreas(await loadAreas(db));
     setLogs(await loadHabitLogs(db));
     setTargets(await habitTargets(db));
     const now = Date.now();
@@ -69,16 +73,20 @@ export function useHabitsData() {
   );
 
   const list: TodayHabit[] = loaded
-    ? todaysHabits(habits, logs, today).map((t) => ({
-        ...t,
-        target: targets[t.habit.id] ?? "full",
-      }))
+    ? todaysHabits(habits, logs, today)
+        // A hidden Area leaves Today alone; its Habits are kept.
+        .filter((t) => !areas.find((a) => a.id === t.habit.areaId)?.hidden)
+        .map((t) => ({
+          ...t,
+          target: targets[t.habit.id] ?? "full",
+        }))
     : [];
   const nextHabit = loaded && justLogged ? nextInStack(habits, logs, justLogged, today) : null;
   return {
     loaded,
     identity,
     habits,
+    areas,
     logs,
     today: list,
     log,

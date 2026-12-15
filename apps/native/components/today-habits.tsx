@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
 import { QButton, QCard, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
+import { groupByArea } from "@/lib/areas";
 import { reporter } from "@/lib/log";
 import { EVENT_AWARDS } from "@/lib/progress-events";
 import type { HabitLevel } from "@/lib/habits";
@@ -17,7 +18,7 @@ import { useQuestTheme } from "@/theme/use-theme";
 export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const router = useRouter();
   const { colors } = useQuestTheme();
-  const { loaded, identity, today, log, reviewDue, next } = useHabitsData();
+  const { loaded, identity, areas, today, log, reviewDue, next } = useHabitsData();
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
   if (!loaded) return <QSkeletonCard lines={3} />;
@@ -96,6 +97,10 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
     );
   }
 
+  const groups = groupByArea(
+    areas,
+    today.map((t) => ({ ...t, areaId: t.habit.areaId, done: t.status.doneToday })),
+  );
   const doneCount = today.filter((t) => t.status.doneToday).length;
   return (
     <>
@@ -119,60 +124,91 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
             />
           </View>
           <View style={{ height: 1, backgroundColor: colors.border }} />
-          {today.map((t, i) => {
-            const { habit, status, target } = t;
-            return (
-              <View key={habit.id}>
-                {i > 0 ? <View style={{ height: 1, backgroundColor: colors.border }} /> : null}
-                <Pressable
-                  testID={`habit-${habit.id}`}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: status.doneToday }}
-                  accessibilityLabel={`${habit.name}, ${status.streak} day streak${status.doneToday ? ", done" : ""}`}
-                  accessibilityHint="Tap to log. Long press for more options."
-                  accessibilityActions={[
-                    { name: "starter", label: "Do the Starter version" },
-                    { name: "edit", label: "Edit" },
-                    { name: "skip", label: "Skip for now" },
-                  ]}
-                  onAccessibilityAction={(e) => {
-                    const a = e.nativeEvent.actionName;
-                    if (a === "starter") doLog(habit.id, "starter");
-                    else if (a === "edit") router.push(`/habit/${habit.id}`);
-                    else if (a === "skip") skip(habit.id);
-                  }}
-                  disabled={status.doneToday}
-                  onPress={() => doLog(habit.id, target)}
-                  onLongPress={() => menu(t)}
-                  style={({ pressed }) => ({
-                    minHeight: minTouchTarget + spacing.sm,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: spacing.md,
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <QText tone={status.doneToday ? "primary" : "muted"}>
-                    {status.doneToday ? "✓" : "○"}
-                  </QText>
-                  <View style={{ flex: 1 }}>
-                    <QText
-                      style={status.doneToday ? { textDecorationLine: "line-through" } : undefined}
-                      tone={status.doneToday ? "muted" : "default"}
-                    >
-                      {habit.name}
-                    </QText>
-                    {status.recoveryPrompt ? (
-                      <QText testID={`recovery-${habit.id}`} variant="caption" tone="muted">
-                        {status.recoveryPrompt}
-                      </QText>
-                    ) : null}
-                  </View>
-                  <QText tone="muted">{status.streak}d</QText>
-                </Pressable>
+          {groups.map((g, gi) => (
+            <View key={g.area.id} testID={`area-${g.area.id}`}>
+              {gi > 0 ? <View style={{ height: 1, backgroundColor: colors.border }} /> : null}
+              <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel={`${g.area.name}, ${g.done} of ${g.total} done`}
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  paddingVertical: spacing.sm,
+                }}
+              >
+                <QText variant="label" tone={g.collapsed ? "muted" : "default"}>
+                  {g.area.name}
+                </QText>
+                <QText variant="caption" tone="muted">
+                  {g.collapsed ? "✓ " : ""}
+                  {g.done}/{g.total}
+                </QText>
               </View>
-            );
-          })}
+              {g.collapsed
+                ? null
+                : g.items.map((t, i) => {
+                    const { habit, status, target } = t;
+                    return (
+                      <View key={habit.id}>
+                        {i > 0 ? (
+                          <View style={{ height: 1, backgroundColor: colors.border }} />
+                        ) : null}
+                        <Pressable
+                          testID={`habit-${habit.id}`}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: status.doneToday }}
+                          accessibilityLabel={`${habit.name}, ${status.streak} day streak${status.doneToday ? ", done" : ""}`}
+                          accessibilityHint="Tap to log. Long press for more options."
+                          accessibilityActions={[
+                            { name: "starter", label: "Do the Starter version" },
+                            { name: "edit", label: "Edit" },
+                            { name: "skip", label: "Skip for now" },
+                          ]}
+                          onAccessibilityAction={(e) => {
+                            const a = e.nativeEvent.actionName;
+                            if (a === "starter") doLog(habit.id, "starter");
+                            else if (a === "edit") router.push(`/habit/${habit.id}`);
+                            else if (a === "skip") skip(habit.id);
+                          }}
+                          disabled={status.doneToday}
+                          onPress={() => doLog(habit.id, target)}
+                          onLongPress={() => menu(t)}
+                          style={({ pressed }) => ({
+                            minHeight: minTouchTarget + spacing.sm,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: spacing.md,
+                            opacity: pressed ? 0.7 : 1,
+                          })}
+                        >
+                          <QText tone={status.doneToday ? "primary" : "muted"}>
+                            {status.doneToday ? "✓" : "○"}
+                          </QText>
+                          <View style={{ flex: 1 }}>
+                            <QText
+                              style={
+                                status.doneToday
+                                  ? { textDecorationLine: "line-through" }
+                                  : undefined
+                              }
+                              tone={status.doneToday ? "muted" : "default"}
+                            >
+                              {habit.name}
+                            </QText>
+                            {status.recoveryPrompt ? (
+                              <QText testID={`recovery-${habit.id}`} variant="caption" tone="muted">
+                                {status.recoveryPrompt}
+                              </QText>
+                            ) : null}
+                          </View>
+                          <QText tone="muted">{status.streak}d</QText>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+            </View>
+          ))}
           <View style={{ height: 1, backgroundColor: colors.border }} />
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
             <QButton

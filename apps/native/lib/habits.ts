@@ -22,6 +22,8 @@ export interface Habit {
   id: string;
   name: string;
   identityId: number;
+  /** The Area it belongs to (SPEC-v4); Habits made before v4 are in "mind". */
+  areaId: string;
   cue: HabitCue;
   /** The 2-minute form of the Habit. */
   starter: string;
@@ -193,6 +195,8 @@ export interface HabitInput {
   full: string;
   activeDays: string;
   cue: HabitCue;
+  /** Area id; new Habits default to Mind. Moving later uses area-store.moveHabit. */
+  areaId?: string;
 }
 
 /**
