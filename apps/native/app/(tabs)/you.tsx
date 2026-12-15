@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { QuestList } from "@/components/progress-cards";
 import { BossCard } from "@/components/boss-card";
 import { BuyFreeze } from "@/components/buy-freeze";
+import { DataTransfer } from "@/components/data-transfer";
 import { ShareProgress } from "@/components/share-card";
 import { RewardsCard } from "@/components/rewards-card";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -109,6 +110,7 @@ export default function You() {
           );
         })}
       </QCard>
+      <DataTransfer onImported={refresh} />
       <QCard>
         {link("Schedules and Pause", "/schedules")}
         {link("Reason log", "/reason-log")}
