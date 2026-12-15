@@ -278,9 +278,9 @@ describe("evaluateProgress: Reset and the weekly boss", () => {
 });
 
 describe("evaluateProgress: badges", () => {
-  it("has thirteen fixed Badges, Habit and Reset ones included", () => {
-    expect(BADGES).toHaveLength(13);
-    expect(new Set(BADGES.map((b) => b.id)).size).toBe(13);
+  it("has fourteen fixed Badges, Habit, Reset and Goal ones included", () => {
+    expect(BADGES).toHaveLength(14);
+    expect(new Set(BADGES.map((b) => b.id)).size).toBe(14);
     expect(BADGES.map((b) => b.id)).toContain("reset-complete");
   });
   it("unlocks Habit Badges from the Habit facts", () => {

@@ -66,6 +66,9 @@ export const EXPORT_TABLES: ExportTable[] = [
     merge: "replace",
   },
   { name: "habit_reminder", key: ["habit_id"], merge: "updated" },
+  { name: "goal", key: ["id"], merge: "updated" },
+  { name: "goal_milestone", key: ["id"], merge: "replace" },
+  { name: "goal_habit", key: ["goal_id", "habit_id"], merge: "ignore" },
 ];
 
 export class ImportError extends Error {}
