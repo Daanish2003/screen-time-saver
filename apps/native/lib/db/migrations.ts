@@ -286,6 +286,18 @@ export const MIGRATIONS: string[] = [
     logged_at INTEGER NOT NULL,
     PRIMARY KEY (habit_id, day)
   )`,
+  // v4 Journal (SPEC-v4 section 7, ticket #128): one private entry per local day. Additive.
+  // Entry text is read only by the Journal screen and the opt-in export.
+  `CREATE TABLE journal_entry (
+    day TEXT PRIMARY KEY NOT NULL,
+    went_well TEXT NOT NULL DEFAULT '',
+    was_hard TEXT NOT NULL DEFAULT '',
+    will_change TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    tag TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
