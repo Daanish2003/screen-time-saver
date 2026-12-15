@@ -1,6 +1,7 @@
 import { Share, View } from "react-native";
 
 import { QButton, QCard, QScreen, QStatTile, QText } from "@/components/ui";
+import type { HabitResetInsights } from "@/lib/habit-reset-insights";
 import { weeklySummary } from "@/lib/insights";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { useInsightsData } from "@/lib/use-insights-data";
@@ -19,11 +20,102 @@ const weekdayOf = (day: string) => {
 const clock = (ms: number) =>
   new Date(ms).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
+const pct = (rate: number) => `${Math.round(rate * 100)}%`;
+
+function HabitsAndReset({ data }: { data: HabitResetInsights }) {
+  const { colors } = useQuestTheme();
+  const { habits, reset } = data;
+  const topTriggers = reset.triggers.slice(0, 5);
+  const heatMax = Math.max(...reset.heatmap.map((b) => b.count), 1);
+  return (
+    <>
+      <QCard testID="insights-habits" style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Habits
+        </QText>
+        {habits.active === 0 ? (
+          <QText tone="muted">No Habits yet. Add one from Today.</QText>
+        ) : (
+          <>
+            <View testID="habits-kept" style={row}>
+              <QText>Kept in the last 7 days</QText>
+              <QText tone="muted">{habits.kept}</QText>
+            </View>
+            <View testID="habits-identity" style={row}>
+              <QText>Identity score (30 days)</QText>
+              <QText tone="muted">{habits.identityScore}</QText>
+            </View>
+            {habits.perHabit.map((h) => (
+              <View key={h.id} testID={`habit-streak-${h.id}`} style={row}>
+                <QText style={{ flex: 1 }} numberOfLines={1}>
+                  {h.name}
+                </QText>
+                <QText tone="muted">
+                  {h.streak} day streak · {h.keptDays} kept
+                </QText>
+              </View>
+            ))}
+          </>
+        )}
+      </QCard>
+
+      <QCard testID="insights-reset" style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Reset: Triggers
+        </QText>
+        {reset.total === 0 ? (
+          <QText tone="muted">No urges logged in the last 30 days.</QText>
+        ) : (
+          <>
+            {topTriggers.map((t) => (
+              <View key={t.trigger} testID={`trigger-${t.trigger}`} style={row}>
+                <QText>{t.trigger}</QText>
+                <QText tone="muted">{t.count}</QText>
+              </View>
+            ))}
+            <QText variant="caption" tone="muted">
+              Time of day
+            </QText>
+            <View style={{ flexDirection: "row", gap: spacing.xs }}>
+              {reset.heatmap.map((b) => (
+                <View
+                  key={b.label}
+                  testID={`heat-${b.label}`}
+                  accessible
+                  accessibilityLabel={`${b.label}, ${b.count} ${b.count === 1 ? "urge" : "urges"}`}
+                  style={{
+                    flex: 1,
+                    alignItems: "center",
+                    padding: spacing.sm,
+                    borderRadius: radius.sm,
+                    backgroundColor: colors.primary,
+                    opacity: b.count === 0 ? 0.15 : 0.3 + 0.7 * (b.count / heatMax),
+                  }}
+                >
+                  <QText variant="caption">{b.label}</QText>
+                  <QText>{b.count}</QText>
+                </View>
+              ))}
+            </View>
+            <View testID="urge-rate" style={row}>
+              <QText>Resisted</QText>
+              <QText tone="muted">
+                {reset.resisted} of {reset.total} ({pct(reset.resistedRate ?? 0)}) · gave in{" "}
+                {reset.gaveIn}
+              </QText>
+            </View>
+          </>
+        )}
+      </QCard>
+    </>
+  );
+}
+
 const row = { flexDirection: "row", justifyContent: "space-between", gap: spacing.md } as const;
 
 export default function InsightsScreen() {
   const { colors } = useQuestTheme();
-  const { data, labels, tiles } = useInsightsData();
+  const { data, habitReset, labels, tiles } = useInsightsData();
 
   if (!data) {
     return (
@@ -184,6 +276,8 @@ export default function InsightsScreen() {
           ))
         )}
       </QCard>
+
+      {habitReset && <HabitsAndReset data={habitReset} />}
 
       <QButton testID="share-weekly" label="Share weekly summary" onPress={share} />
     </QScreen>
