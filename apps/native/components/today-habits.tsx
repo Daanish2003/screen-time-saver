@@ -1,9 +1,13 @@
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
 import { QButton, QCard, QInput, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
 import { groupByArea } from "@/lib/areas";
+import { habitDb } from "@/lib/db/habits";
+import { loadGoals } from "@/lib/goal-store";
+import { claimMoLine, moLineFor, pickMoEvent, type MoEvent } from "@/lib/mo-line";
+import { dayOf } from "@/lib/usage";
 import { reporter } from "@/lib/log";
 import { EVENT_AWARDS } from "@/lib/progress-events";
 import type { HabitLevel } from "@/lib/habits";
@@ -23,25 +27,61 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
   const [numberText, setNumberText] = useState("");
+  // Mo's one line for today, only on an event; dismissing it does not bring another.
+  const [moLine, setMoLine] = useState<string | null>(null);
+  const sayMo = (events: MoEvent[], areaId: string) => {
+    const event = pickMoEvent(events);
+    if (!event) return;
+    habitDb()
+      .then((db) => claimMoLine(db, dayOf(Date.now())))
+      .then((ok) => {
+        if (ok) setMoLine(moLineFor(event, areaId));
+      })
+      .catch(reporter("mo"));
+  };
+  // A Goal finished today is an event too.
+  useEffect(() => {
+    habitDb()
+      .then(async (db) => {
+        const day = dayOf(Date.now());
+        const done = (await loadGoals(db)).find(
+          (g) => g.finishedAt !== null && dayOf(g.finishedAt) === day,
+        );
+        if (done) sayMo(["goal"], done.areaId);
+      })
+      .catch(reporter("mo"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   if (!loaded) return <QSkeletonCard lines={3} />;
 
-  const doLog = (id: string, level: HabitLevel) =>
-    log(id, level)
+  const doLog = (id: string, level: HabitLevel) => {
+    const t = today.find((x) => x.habit.id === id);
+    const events: MoEvent[] = [];
+    if (t && heroId === id) events.push("next-up");
+    if (t?.status.recovery === "recover") events.push("recovered");
+    return log(id, level)
       .then(() => {
+        if (t) sayMo(events, t.habit.areaId);
         const xp = level === "starter" ? EVENT_AWARDS.habitStarter.xp : EVENT_AWARDS.habitFull.xp;
         onXp(`+${xp} XP`);
         // A communication Habit offers a skippable reflection once it is logged.
         if (promptSets[id] === "communication") router.push(`/reflect?habitId=${id}`);
       })
       .catch(reporter("habits"));
+  };
   // Gratitude and the evening review are answered first: answering logs the Habit.
   const answersFirst = (id: string) =>
     promptSets[id] === "gratitude" || promptSets[id] === "evening-review";
   const doLogNumber = (id: string) => {
     const value = Number(numberText.replace(",", "."));
     if (numberText.trim() === "" || !Number.isFinite(value)) return;
+    const t = today.find((x) => x.habit.id === id);
+    const events: MoEvent[] = [];
+    if (t && heroId === id) events.push("next-up");
+    if (t?.status.recovery === "recover") events.push("recovered");
     logNumber(id, value)
       .then(() => {
+        if (t) sayMo(events, t.habit.areaId);
         setNumberText("");
         onXp(`+${EVENT_AWARDS.habitStarter.xp} XP`);
       })
@@ -61,6 +101,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
 
   const due = today.filter((t) => !t.status.doneToday && !skipped.includes(t.habit.id));
   const heroHabit = (next && due.find((t) => t.habit.id === next.habit.id)) ?? due[0] ?? null;
+  const heroId = heroHabit?.habit.id;
 
   let hero: React.ReactNode;
   if (today.length === 0) {
@@ -155,6 +196,17 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
         <QText variant="title" accessibilityRole="header">
           {identity.text}
         </QText>
+      ) : null}
+      {moLine ? (
+        <QCard testID="mo-line" variant="tinted" style={{ gap: spacing.xs }}>
+          <QText tone="onSecondary">{moLine}</QText>
+          <QButton
+            testID="mo-line-dismiss"
+            label="Dismiss"
+            variant="ghost"
+            onPress={() => setMoLine(null)}
+          />
+        </QCard>
       ) : null}
       {hero}
       {today.length > 0 ? (
