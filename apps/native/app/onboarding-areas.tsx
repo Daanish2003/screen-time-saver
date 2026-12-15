@@ -12,7 +12,7 @@ import {
   MAX_ONBOARDING_AREAS,
   type HabitTemplate,
 } from "@/lib/area-onboarding";
-import type { Area, AreaId } from "@/lib/areas";
+import { forArea, type Area } from "@/lib/areas";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
 import { spacing } from "@/theme";
@@ -39,7 +39,7 @@ export default function OnboardingAreas() {
       .catch(reporter("onboarding-areas"));
   }, []);
 
-  const templatesFor = (id: string) => AREA_TEMPLATES[id as AreaId] ?? [CUSTOM_AREA_TEMPLATE];
+  const templatesFor = (id: string) => forArea(AREA_TEMPLATES, id) ?? [CUSTOM_AREA_TEMPLATE];
   const picked = Object.keys(drafts);
 
   const toggle = (id: string) =>
@@ -49,7 +49,10 @@ export default function OnboardingAreas() {
         return rest;
       }
       if (Object.keys(d).length >= MAX_ONBOARDING_AREAS) return d;
-      return { ...d, [id]: { template: templatesFor(id)[0], identityLine: "" } };
+      return {
+        ...d,
+        [id]: { template: templatesFor(id)[0], identityLine: "" },
+      };
     });
 
   const patch = (id: string, change: Partial<Draft>) =>
@@ -102,7 +105,13 @@ export default function OnboardingAreas() {
             <QText variant="label" accessibilityRole="header">
               {name}
             </QText>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: spacing.sm,
+              }}
+            >
               {templatesFor(id).map((t) => (
                 <QChip
                   key={t.name}

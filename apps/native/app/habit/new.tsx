@@ -1,10 +1,8 @@
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
-import { BodyTemplates } from "@/components/body-templates";
-import { CpmTemplates } from "@/components/cpm-templates";
-import { PromptTemplates } from "@/components/prompt-templates";
 import { HabitForm } from "@/components/habit-form";
+import { TemplatePicker } from "@/components/template-picker";
 import { QButton, QInput, QScreen, QText } from "@/components/ui";
 import { loadAreas } from "@/lib/area-store";
 import type { Area } from "@/lib/areas";
@@ -58,15 +56,16 @@ export default function NewHabit() {
       ) : (
         <>
           <QText tone="muted">{identity}</QText>
-          <BodyTemplates onAdded={() => router.back()} />
-          <CpmTemplates onAdded={() => router.back()} />
+          <TemplatePicker group="body" onAdded={() => router.back()} />
+          <TemplatePicker group="cpm" onAdded={() => router.back()} />
           <QButton
             testID="meditate-open"
             label="Meditation timer"
             variant="secondary"
             onPress={() => router.push("/meditate")}
           />
-          <PromptTemplates onAdded={() => router.back()} />
+          <TemplatePicker group="communication" onAdded={() => router.back()} />
+          <TemplatePicker group="reflection" onAdded={() => router.back()} />
           <HabitForm
             others={others}
             areas={areas}

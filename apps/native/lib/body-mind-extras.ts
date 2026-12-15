@@ -4,6 +4,7 @@
  * no sets or reps, no guided audio. Water and steps are manual numbers (see ./body-templates).
  */
 import type { SqlDb } from "./db/sql-writer";
+import { getSetting, putSetting } from "./setting-store";
 import { createHabit } from "./habit-store";
 import { loadMeasurementEntries, logMeasurement, setMeasurement } from "./measurement-store";
 import { dayOf } from "./usage";
@@ -47,10 +48,7 @@ export async function loadWorkoutTypes(
 }
 
 async function meditationHabitId(db: SqlDb): Promise<string | null> {
-  const r = (await db.all("SELECT value FROM setting WHERE key = ?", MEDITATION_KEY)) as {
-    value: string;
-  }[];
-  const id = r[0]?.value;
+  const id = await getSetting(db, MEDITATION_KEY);
   if (!id) return null;
   const alive = (await db.all("SELECT 1 AS x FROM habit WHERE id = ?", id)) as unknown[];
   return alive.length ? id : null;
@@ -82,7 +80,7 @@ export async function addMeditationHabit(
     { unit: "min", cadence: "daily", direction: "up", target: 5 },
     now,
   );
-  await db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", MEDITATION_KEY, r.id);
+  await putSetting(db, MEDITATION_KEY, r.id);
   return { ok: true, id: r.id };
 }
 

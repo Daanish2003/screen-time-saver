@@ -12,77 +12,14 @@ import {
   logMeasurement,
   setMeasurement,
 } from "./measurement-store";
-import type { MeasurementInput } from "./measurement-store";
+import { CPM_TEMPLATES, MONEY_COPY, type CpmTemplate } from "./template-registry";
 import { dayOf } from "./usage";
 import { newId as defaultId } from "./uuid";
 
 export const MAX_REACH_OUT_NAMES = 10;
 export const MAX_NAME_LENGTH = 40;
 
-/** Shown wherever Money Habits appear. Tracking only: no budgets, no advice. */
-export const MONEY_COPY =
-  "Money here is tracking only. Stillquest sets no budgets and gives no financial advice.";
-
-export interface CpmTemplate {
-  id: "deep-work" | "skill-practice" | "reach-out" | "no-spend" | "spending";
-  areaId: "craft" | "people" | "money";
-  name: string;
-  starter: string;
-  full: string;
-  measurement?: MeasurementInput;
-}
-
-export const CPM_TEMPLATES: CpmTemplate[] = [
-  {
-    id: "deep-work",
-    areaId: "craft",
-    name: "Deep work",
-    starter: "Open the project for 2 minutes",
-    full: "Do a Focus Session on my project",
-    measurement: {
-      unit: "min",
-      cadence: "daily",
-      direction: "up",
-      target: null,
-    },
-  },
-  {
-    id: "skill-practice",
-    areaId: "craft",
-    name: "Skill practice",
-    starter: "Practise for 2 minutes",
-    full: "Practise for 30 minutes",
-    measurement: { unit: "min", cadence: "daily", direction: "up", target: 30 },
-  },
-  {
-    id: "reach-out",
-    areaId: "people",
-    name: "Reach out",
-    starter: "Think of someone to message",
-    full: "Message or call someone",
-  },
-  {
-    id: "no-spend",
-    areaId: "money",
-    name: "No-spend day",
-    starter: "Skip one purchase",
-    full: "Spend nothing today",
-  },
-  {
-    id: "spending",
-    areaId: "money",
-    name: "Spending",
-    starter: "Look at today's spending",
-    full: "Write down today's spending",
-    // Any number, in the owner's own currency (edit the unit); no target.
-    measurement: {
-      unit: "spent",
-      cadence: "daily",
-      direction: "maintain",
-      target: null,
-    },
-  },
-];
+export { CPM_TEMPLATES, MONEY_COPY, type CpmTemplate };
 
 export async function addCraftPeopleMoneyHabit(
   db: SqlDb,

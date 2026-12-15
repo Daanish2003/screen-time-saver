@@ -8,6 +8,7 @@ import { loadGoals } from "./goal-store";
 import type { Area } from "./areas";
 import { mirrorHabitGates } from "./db/habit-gates";
 import { habitDb } from "./db/habits";
+import type { SqlDb } from "./db/sql-writer";
 import { loadMeasurementEntries, loadMeasurements, logMeasurement } from "./measurement-store";
 import { loggedThisWeek, weeklyStreak, type Measurement } from "./measurements";
 import { allProgressEvents } from "./db/progress-events";
@@ -26,6 +27,25 @@ import { loadPromptSetMap } from "./prompt-set-store";
 import { identityScore } from "./progress-events";
 import { habitTargets, isReviewDue, reviewedWeeks } from "./weekly-review";
 import { dayOf } from "./usage";
+
+/** The daily plan only orders Next up, and only when switched on. */
+async function plannedHabitIds(db: SqlDb, day: string): Promise<string[]> {
+  if (!(await isDailyPlanEnabled(db))) return [];
+  const goals = (await loadGoals(db)).map((g) => ({
+    milestoneIds: g.milestones.map((m) => m.id),
+    habitIds: g.habitIds,
+  }));
+  return planHabitIds(await loadPlan(db, day), goals);
+}
+
+/** Pushes Next up to the home-screen widget; a failure is reported, never thrown. */
+function mirrorWidget(input: Parameters<typeof mirrorNextUpWidget>[0]): void {
+  try {
+    mirrorNextUpWidget(input);
+  } catch (e) {
+    reporter("widget")(e);
+  }
+}
 
 export interface TodayHabit {
   habit: Habit;
@@ -73,25 +93,13 @@ export function useHabitsData() {
     setScore(identityScore(await allProgressEvents(), now));
     const day = dayOf(now);
     setToday(day);
-    // The daily plan only orders Next up, and only when switched on.
-    if (await isDailyPlanEnabled(db)) {
-      const goals = (await loadGoals(db)).map((g) => ({
-        milestoneIds: g.milestones.map((m) => m.id),
-        habitIds: g.habitIds,
-      }));
-      setPlanned(planHabitIds(await loadPlan(db, day), goals));
-    } else setPlanned([]);
-
-    try {
-      mirrorNextUpWidget({
-        habits: loadedHabits,
-        logs: loadedLogs,
-        measurements: loadedMeasurements,
-        today: day,
-      });
-    } catch (e) {
-      reporter("widget")(e);
-    }
+    setPlanned(await plannedHabitIds(db, day));
+    mirrorWidget({
+      habits: loadedHabits,
+      logs: loadedLogs,
+      measurements: loadedMeasurements,
+      today: day,
+    });
     setReviewDue(isReviewDue(day, await reviewedWeeks(db)));
     setLoaded(true);
   }, []);
@@ -102,25 +110,29 @@ export function useHabitsData() {
     }, [reload]),
   );
 
-  const log = useCallback(
-    async (habitId: string, level: HabitLevel) => {
-      await logHabit(await habitDb(), habitId, level, Date.now());
-      await mirrorHabitGates().catch(reporter("habit-gates")); // logging clears its gates now
+  /** Runs [write], then clears gates (logging clears them now), remembers the Habit and reloads. */
+  const afterLog = useCallback(
+    async (habitId: string, write: (db: SqlDb) => Promise<unknown>) => {
+      await write(await habitDb());
+      await mirrorHabitGates().catch(reporter("habit-gates"));
       setJustLogged(habitId);
       await reload();
     },
     [reload],
   );
 
+  const log = useCallback(
+    (habitId: string, level: HabitLevel) =>
+      afterLog(habitId, (db) => logHabit(db, habitId, level, Date.now())),
+    [afterLog],
+  );
+
   const logNumber = useCallback(
-    async (habitId: string, value: number) => {
+    (habitId: string, value: number) => {
       const now = Date.now();
-      await logMeasurement(await habitDb(), habitId, value, dayOf(now), now);
-      await mirrorHabitGates().catch(reporter("habit-gates"));
-      setJustLogged(habitId);
-      await reload();
+      return afterLog(habitId, (db) => logMeasurement(db, habitId, value, dayOf(now), now));
     },
-    [reload],
+    [afterLog],
   );
 
   const list: TodayHabit[] = loaded
