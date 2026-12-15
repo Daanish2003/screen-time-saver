@@ -38,6 +38,8 @@ export interface ProgressInput {
 
 /** Badge unlocked when a Reset program completes (stored by the Reset store). */
 export const RESET_BADGE_ID = "reset-complete";
+/** Badge unlocked when a Goal is finished (stored by the Goal store). */
+export const GOAL_BADGE_ID = "goal-finished";
 
 export type { Award, NewAward };
 
@@ -219,6 +221,7 @@ interface BadgeStats {
   habitStreak: number;
   habitsLogged: number;
   resetCompleted: boolean;
+  goalFinished: boolean;
 }
 
 export interface BadgeDef {
@@ -296,6 +299,12 @@ export const BADGES: BadgeDef[] = [
     title: "Reset Complete",
     description: "Finish a Reset program",
     earned: (s) => s.resetCompleted,
+  },
+  {
+    id: GOAL_BADGE_ID,
+    title: "Goal Reached",
+    description: "Finish a Goal",
+    earned: (s) => s.goalFinished,
   },
 ];
 
@@ -437,6 +446,7 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
     habitStreak: input.habits?.bestStreak ?? 0,
     habitsLogged: input.habits?.logged ?? 0,
     resetCompleted: input.unlockedBadges.includes(RESET_BADGE_ID),
+    goalFinished: input.unlockedBadges.includes(GOAL_BADGE_ID),
   };
   const unlocked = new Set(input.unlockedBadges);
   const newBadges = BADGES.filter((b) => !unlocked.has(b.id) && b.earned(stats)).map((b) => b.id);
