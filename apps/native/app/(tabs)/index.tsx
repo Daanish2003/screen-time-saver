@@ -2,6 +2,7 @@ import { View } from "react-native";
 
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { BossCard } from "@/components/boss-card";
+import { IntentCheckin } from "@/components/intent-checkin";
 import { Ring } from "@/components/ring";
 import { Companion, QCard, QProgressBar, QScreen, QText, QTrail } from "@/components/ui";
 import { formatMinutes, minutes } from "@/lib/usage";
@@ -16,6 +17,7 @@ export default function Home() {
   return (
     <QScreen>
       <BlockingOffBanner />
+      <IntentCheckin />
       <View style={{ alignItems: "center" }}>
         <Companion state={mood} size={96} />
       </View>

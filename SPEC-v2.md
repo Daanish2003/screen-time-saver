@@ -59,3 +59,14 @@ Keep Vitest and JVM tests. Replace the adb Accessibility checks with: foreground
 5. **Gamification features:** streak freeze, weekly boss, breathing step, intent check-in, bedtime wind-down, haptics and sound, random exit phrase.
 6. **Data and reach:** export and import, widget, share card.
 7. **Play readiness:** privacy policy page, declarations, listing, closed test, release.
+
+## 11. Decisions made during build
+
+Choices that went beyond the text above. They are intentional and listed so they are explicit; change them here first.
+
+- **Streak freeze (#58):** a freeze token costs **50 Points**, at most **2** are held at once, and a held token only covers a missed day on or after the day it was bought and at most **30 days** back (the same horizon as back-filling day-under-Limits Awards, `AWARD_BACKFILL_DAYS`). Today is never frozen. Tokens live in the Award ledger as `FREEZE_BUY` / `FREEZE_USE` rows, so nothing is stored twice.
+- **Haptics switch (#61):** `FeedbackSettings.hapticsEnabled` (default on) turns reward haptics off without touching sound; reduced motion softens haptics to one light tap. There is no UI for it yet. Reward sounds are three short synthesized WAVs (`scripts/generate-sounds.py`), played with `expo-audio` unless the owner's silent setting is on, never in the device's silent mode, and mixed with other audio.
+- **Payment mode and gaps (#55):** Payment mode pauses all blocking for 60 s and is recorded as an Unprotected gap of kind `payment` so Insights shows it, but it is excluded from "blocking was lost" alerts and counts: the pause was on purpose.
+- **Pass-end prompt (#62):** the prompt appears only when the owner typed an intent note, as a notification and again as a card on Home on the next open. A Pass without a note ends silently (the block screen simply returns); a notification per Pass would be noise.
+- **Clock guard (#56):** a wall-clock jump holds the trusted time until the wall clock agrees again, the phone reboots, or the same offset has lasted 24 h (`TamperGuardClock.RESYNC_AFTER_MILLIS`). See `docs/security-audit-followup.md`.
+- **Exempt apps (#54):** the bundled list is only package names confirmed on Google Play (sources in the header of `packages/wire-fixtures/exempt-bundled.tsv`); the rules engine is the only place that decides an app is exempt.
