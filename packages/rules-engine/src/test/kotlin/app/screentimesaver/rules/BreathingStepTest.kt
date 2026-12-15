@@ -45,6 +45,10 @@ class BreathingStepTest {
         assertTrue(BreathingStep(0).isDone(0))
     }
 
+    @Test fun `gated copy does not offer a continue`() {
+        assertTrue("continue" !in BlockCopy.GATED.lowercase())
+    }
+
     @Test fun `streak at stake copy`() {
         assertEquals("Start a streak today", BlockCopy.streakAtStake(0))
         assertEquals("1 day streak at stake", BlockCopy.streakAtStake(1))
