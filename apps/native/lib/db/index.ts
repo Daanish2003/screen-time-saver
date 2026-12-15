@@ -6,9 +6,10 @@ import { drainQueue } from "../drain";
 import type { NudgeRow } from "../nudges";
 import { newId } from "../uuid";
 import { event, nudge } from "../wire";
-import { insertBlockEventWithNote, type IntentNoteDb } from "./intent-note-store";
+import { insertBlockEventWithNote } from "./intent-note-store";
 import { migrate } from "./migrations";
-import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
+import { insertNudgeWithAward } from "./nudge-store";
+import { sqlWriter } from "./sql-writer";
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -37,15 +38,13 @@ export async function transaction(fn: () => Promise<void>): Promise<void> {
 /** Called on app open: native event queue -> SQLite. */
 export async function drainNativeEvents(): Promise<number> {
   const db = await getDb();
-  const noteDb: IntentNoteDb = {
-    run: (sql, ...params) => db.runAsync(sql, ...params).then(() => undefined),
-  };
+  const writer = sqlWriter(db);
   const rows = await drainQueue({
     read: () => Blocker.getBlockEvents(),
     remove: (n) => Blocker.removeBlockEvents(n),
     parse: event.parse,
     transaction,
-    insert: (e) => insertBlockEventWithNote(noteDb, e, newId, Date.now()),
+    insert: (e) => insertBlockEventWithNote(writer, e, newId, Date.now()),
   });
   return rows.length;
 }
@@ -53,15 +52,13 @@ export async function drainNativeEvents(): Promise<number> {
 /** Native Nudge queue -> SQLite, plus the XP bonus Award for responses that earned it. */
 export async function drainNativeNudges(): Promise<number> {
   const db = await getDb();
-  const nudgeDb: NudgeDb = {
-    run: (sql, ...params) => db.runAsync(sql, ...params).then(() => undefined),
-  };
+  const writer = sqlWriter(db);
   const rows = await drainQueue({
     read: () => Blocker.getNudges(),
     remove: (n) => Blocker.removeNudges(n),
     parse: nudge.parse,
     transaction,
-    insert: (n) => insertNudgeWithAward(nudgeDb, n, newId),
+    insert: (n) => insertNudgeWithAward(writer, n, newId),
   });
   return rows.length;
 }

@@ -1,6 +1,8 @@
+import { insertAward } from "../awards";
 import { redeemReward, validateReward, type RedeemResult, type Reward } from "../rewards";
 import { newId } from "../uuid";
 import { getDb } from "./index";
+import { sqlWriter } from "./sql-writer";
 
 interface Row {
   id: string;
@@ -54,16 +56,6 @@ export async function redeem(rewardId: string, now = Date.now()): Promise<Redeem
   const bal = await db.getFirstAsync<{ p: number | null }>("SELECT SUM(points) AS p FROM award");
   const result = redeemReward({ reward, points: bal?.p ?? 0, now, newId });
   if (!result.ok) return result;
-  const a = result.award;
-  await db.runAsync(
-    "INSERT INTO award (id, at_millis, xp, points, reason, source_id, reward_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    a.id,
-    a.atMillis,
-    a.xp,
-    a.points,
-    a.reason,
-    a.sourceId,
-    a.rewardId ?? null,
-  );
+  await insertAward(sqlWriter(db), result.award);
   return result;
 }

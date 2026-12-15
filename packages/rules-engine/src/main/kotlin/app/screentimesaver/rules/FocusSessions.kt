@@ -1,5 +1,7 @@
 package app.screentimesaver.rules
 
+import kotlin.random.asKotlinRandom
+
 /** How a Focus Session ended. */
 enum class SessionOutcome { COMPLETED, ENDED_EARLY, EMERGENCY_EXIT }
 
@@ -154,6 +156,7 @@ object ExitPhrase {
         "velvet", "willow", "winter", "zephyr",
     )
 
-    fun generate(random: kotlin.random.Random = kotlin.random.Random.Default): String =
+    /** Unpredictable by default (SecureRandom); tests pass a seeded Random. */
+    fun generate(random: kotlin.random.Random = java.security.SecureRandom().asKotlinRandom()): String =
         (1..WORDS_PER_PHRASE).joinToString(" ") { WORDS[random.nextInt(WORDS.size)] }
 }

@@ -1,5 +1,11 @@
 import Blocker from "../../modules/blocker";
-import { mergeExempt, parseDiscovered, type ExemptReason } from "../exempt";
+import {
+  mergeExempt,
+  NOTHING_DISCOVERED,
+  parseDiscovered,
+  type DiscoveredExempt,
+  type ExemptReason,
+} from "../exempt";
 import { getDb } from "./index";
 
 const KEY = "exempt_owner";
@@ -27,7 +33,7 @@ export async function saveOwnerExempt(pkgs: string[]) {
 
 /** Every exempt app on this phone with the reason: bundled, UPI-discovered, default dialer/SMS, owner. */
 export async function loadExemptMap(): Promise<Map<string, ExemptReason>> {
-  let found = { upi: [] as string[], dialer: null as string | null, sms: null as string | null };
+  let found: DiscoveredExempt = NOTHING_DISCOVERED;
   try {
     found = parseDiscovered(Blocker.getDiscoveredExempt());
   } catch {

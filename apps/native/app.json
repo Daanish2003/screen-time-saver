@@ -44,7 +44,8 @@
       "expo-sqlite",
       "./plugins/with-release-signing",
       "./plugins/with-release-hardening",
-      "expo-sharing"
+      "expo-sharing",
+      ["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ],
     "experiments": {
       "typedRoutes": true,

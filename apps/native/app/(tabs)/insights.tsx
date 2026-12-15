@@ -1,17 +1,12 @@
-import { useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
 import { Share, View } from "react-native";
 
 import { QButton, QCard, QScreen, QStatTile, QText } from "@/components/ui";
-import { loadInstalledApps } from "@/lib/installed-apps";
-import { loadInsights } from "@/lib/db/insights";
-import { weeklySummary, type Insights } from "@/lib/insights";
-import { buildStatTiles } from "@/lib/quest-map";
+import { weeklySummary } from "@/lib/insights";
 import { formatMinutes, minutes } from "@/lib/usage";
+import { useInsightsData } from "@/lib/use-insights-data";
 import { radius, spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
 
-import Blocker from "../../modules/blocker";
 import { reporter } from "@/lib/log";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -28,26 +23,7 @@ const row = { flexDirection: "row", justifyContent: "space-between", gap: spacin
 
 export default function InsightsScreen() {
   const { colors } = useQuestTheme();
-  const [data, setData] = useState<Insights | null>(null);
-  const [labels, setLabels] = useState<Record<string, string>>({});
-
-  useFocusEffect(
-    useCallback(() => {
-      loadInsights().then(setData).catch(reporter("insights"));
-      try {
-        setLabels(Object.fromEntries(loadInstalledApps().map((a) => [a.pkg, a.label])));
-      } catch {
-        // labels fall back to package names
-      }
-      try {
-        Blocker.scheduleSundayReport();
-      } catch {
-        // keeps working on a build without the native scheduler
-      }
-    }, []),
-  );
-
-  const tiles = useMemo(() => (data ? buildStatTiles(data, labels) : []), [data, labels]);
+  const { data, labels, tiles } = useInsightsData();
 
   if (!data) {
     return (

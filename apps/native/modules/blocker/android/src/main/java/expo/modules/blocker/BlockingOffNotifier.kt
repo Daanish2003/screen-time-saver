@@ -60,6 +60,16 @@ object BlockingOffNotifier {
     return b.build()
   }
 
+  /**
+   * The one place a [BlockingStatus.Fix] becomes an action: the settings screen for a missing permission,
+   * or the service start for RESTART. Adding a Fix means one new branch here.
+   */
+  fun fixIntent(c: Context, fix: BlockingStatus.Fix): Intent = when (fix) {
+    BlockingStatus.Fix.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+    BlockingStatus.Fix.OVERLAY -> overlaySettingsIntent(c)
+    BlockingStatus.Fix.RESTART -> BlockerService.startIntent(c)
+  }
+
   /** "Blocking is off": tapping applies [fix] in one tap. */
   fun buildOff(
     c: Context,
@@ -68,13 +78,10 @@ object BlockingOffNotifier {
     text: String = "Tap to turn it back on",
   ): Notification {
     channel(c)
-    val tap = when (fix) {
-      BlockingStatus.Fix.USAGE_ACCESS -> activity(c, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-      BlockingStatus.Fix.OVERLAY -> activity(c, overlaySettingsIntent(c))
-      BlockingStatus.Fix.RESTART -> PendingIntent.getForegroundService(
-        c, 1, BlockerService.startIntent(c), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-      )
-    }
+    val intent = fixIntent(c, fix)
+    val tap = if (fix.needsPermission) activity(c, intent) else PendingIntent.getForegroundService(
+      c, 1, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
     return builder(c, title, text, tap).build()
   }
 

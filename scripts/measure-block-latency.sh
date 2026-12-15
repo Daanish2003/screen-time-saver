@@ -6,52 +6,36 @@
 #   shown  = STSaverBlocker "block_shown" (logged right after the overlay window is added)
 # Latency = shown - start, per run, then min / median / max.
 #
-# Prerequisites: a DEBUG APK is installed (the Blocklist deep link is ignored in release builds; on a
-# release build set the Blocklist in the app and the link step is a no-op) (app.stillquest) and the
-# "Stillquest" accessibility service is switched on (see --enable-service).
+# Prerequisites: a DEBUG APK (app.stillquest) is installed (the Blocklist deep link and the block_shown log
+# are debug-only), onboarding is finished (Usage access, Display over other apps, Notifications granted) and
+# blocking is on, i.e. the BlockerService foreground service is running. There is no Accessibility Service.
 #
-# Usage: scripts/measure-block-latency.sh [-s SERIAL] [-n RUNS] [-p PACKAGE] [--enable-service] [--disable-service]
+# Usage: scripts/measure-block-latency.sh [-s SERIAL] [-n RUNS] [-p PACKAGE]
 set -euo pipefail
 
 ADB="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
 APP=app.stillquest
-SERVICE="$APP/expo.modules.blocker.BlockerService"
+SERVICE=expo.modules.blocker.BlockerService
 TARGET=com.android.chrome
 RUNS=5
 SERIAL=""
-ACTION=measure
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -s) SERIAL="$2"; shift 2 ;;
     -n) RUNS="$2"; shift 2 ;;
     -p) TARGET="$2"; shift 2 ;;
-    --enable-service) ACTION=enable; shift ;;
-    --disable-service) ACTION=disable; shift ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 
 adb() { "$ADB" ${SERIAL:+-s "$SERIAL"} "$@"; }
-enabled_services() { adb shell settings get secure enabled_accessibility_services | tr -d '\r'; }
+service_running() { adb shell dumpsys activity services "$APP" | tr -d '\r' | grep -q "$SERVICE"; }
 
-if [ "$ACTION" = enable ]; then
-  cur=$(enabled_services); [ "$cur" = null ] && cur=""
-  case ":$cur:" in *":$SERVICE:"*) ;; *) adb shell settings put secure enabled_accessibility_services "${cur:+$cur:}$SERVICE" ;; esac
-  adb shell settings put secure accessibility_enabled 1
-  echo "service enabled: $(enabled_services)"; exit 0
-fi
-if [ "$ACTION" = disable ]; then
-  new=$(enabled_services | tr ':' '\n' | grep -vxF "$SERVICE" | paste -sd: - || true)
-  if [ -n "$new" ]; then adb shell settings put secure enabled_accessibility_services "$new"
-  else adb shell settings delete secure enabled_accessibility_services; fi
-  echo "service disabled: $(enabled_services)"; exit 0
-fi
-
-case ":$(enabled_services):" in
-  *":$SERVICE:"*) ;;
-  *) echo "Accessibility service is off. Run with --enable-service, or switch on 'Stillquest' in Settings > Accessibility." >&2; exit 1 ;;
-esac
+service_running || {
+  echo "BlockerService is not running. Finish onboarding in the app (three permissions) so blocking is on." >&2
+  exit 1
+}
 
 echo "device: $(adb shell getprop ro.product.model | tr -d '\r') (Android $(adb shell getprop ro.build.version.release | tr -d '\r'))"
 echo "setting Blocklist to $TARGET via the app's JS API (deep link)"

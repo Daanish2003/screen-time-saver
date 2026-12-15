@@ -5,8 +5,9 @@ import { Platform } from "react-native";
 import { useQuestTheme } from "@/theme/use-theme";
 
 import { companionStateFor, rewardEvents, type RewardSnapshot } from "./companion";
-import { feedbackFor, type HapticCue, type SoundCue } from "./feedback";
+import { feedbackFor, type HapticCue } from "./feedback";
 import type { ProgressResult } from "./progress";
+import { playSound } from "./sound";
 import type { BlockEventRow, SessionRecordRow } from "./wire";
 
 const CELEBRATE_MS = 6_000;
@@ -20,12 +21,6 @@ function playHaptic(cue: HapticCue) {
     );
   }
 }
-
-/**
- * Sound seam. No audio library is a dependency yet (and no sound assets exist), so this is a
- * no-op; wire expo-audio here and the policy in feedback.ts already handles silent mode.
- */
-export function playSound(_cue: SoundCue) {}
 
 export interface UseCompanionStateInput {
   progress: ProgressResult | null;

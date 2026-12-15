@@ -12,13 +12,13 @@ internal fun ModuleDefinitionBuilder.healthApi(context: () -> Context) {
   Function("startBlocking") { BlockerService.start(context()) }
   Function("reenableBlocking") {
     val c = context()
-    when ((BlockerPrefs.status(c) as? BlockingStatus.Off)?.fix) {
-      BlockingStatus.Fix.USAGE_ACCESS ->
-        c.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-      BlockingStatus.Fix.OVERLAY ->
-        c.startActivity(BlockingOffNotifier.overlaySettingsIntent(c).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-      BlockingStatus.Fix.RESTART -> BlockerService.start(c)
-      null -> {}
+    val fix = (BlockerPrefs.status(c) as? BlockingStatus.Off)?.fix
+    if (fix != null) {
+      if (fix.needsPermission) {
+        c.startActivity(BlockingOffNotifier.fixIntent(c, fix).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+      } else {
+        BlockerService.start(c)
+      }
     }
   }
   Function("isOverlayGranted") { BlockerPrefs.isOverlayGranted(context()) }

@@ -5,7 +5,7 @@ enum class BreathPhase { INHALE, EXHALE }
 
 /**
  * The breathing step on the block screen. It replaces the plain wait: Continue (and the reason chips)
- * unlock once [totalSeconds] have passed, while the companion breathes in and out. Pure and clock free;
+ * become available once [totalSeconds] have passed, while the companion breathes in and out. Pure and clock free;
  * the caller passes the elapsed time.
  */
 class BreathingStep(totalSeconds: Int) {
@@ -28,7 +28,7 @@ class BreathingStep(totalSeconds: Int) {
         return if (phaseAt(elapsedMillis) == BreathPhase.INHALE) within else 1f - within
     }
 
-    /** Calm line shown while waiting, then the question that unlocks the reason chips. */
+    /** Calm line shown while waiting, then the question that brings up the reason chips. */
     fun instruction(elapsedMillis: Long): String =
         if (isDone(elapsedMillis)) "Why are you opening it?"
         else if (phaseAt(elapsedMillis) == BreathPhase.INHALE) "Breathe in..." else "Breathe out..."

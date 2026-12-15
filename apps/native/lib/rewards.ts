@@ -13,7 +13,7 @@ export interface Reward {
   archived: boolean;
 }
 
-export const REWARD_REASON = "REWARD";
+export const REWARD_REASON = "REWARD" as const;
 
 export type RewardValidation =
   | { ok: true; name: string; cost: number }

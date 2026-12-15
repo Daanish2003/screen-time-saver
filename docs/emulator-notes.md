@@ -5,6 +5,18 @@ plugged-in battery simulated unplugged with `dumpsys battery unplug`). They do n
 unplugged run on the Xiaomi phone ([device-checklist.md](device-checklist.md)); Xiaomi's battery management
 and autostart behaviour do not exist on the emulator.
 
+**Superseded mechanism.** Everything below was observed on the old Accessibility Service build. Blocking is now a
+usage-access foreground service (`BlockerService` polls `UsageStatsManager`) that draws the block screen with
+the "Display over other apps" permission; there is no Accessibility Service, so lines about the service being
+"bound" or `enabled_accessibility_services` no longer apply, and the manifest facts (not exported, not
+debuggable, no release deep link) should be re-checked. The new build compiles and assembles (debug) but has
+**not** been run on an emulator or phone yet. To grant the permissions on an emulator:
+`adb shell appops set app.stillquest GET_USAGE_STATS allow` and
+`adb shell appops set app.stillquest SYSTEM_ALERT_WINDOW allow`, then open the app and finish onboarding;
+`adb shell dumpsys activity services app.stillquest` lists the running service. Real-phone checks are in
+[device-checklist.md](device-checklist.md) (latency, overlay show/dismiss, Pass expiry, reboot, idle, Payment
+mode, exempt apps, Google Pay with USB debugging off).
+
 Build under test: `assembleRelease -PreactNativeArchitectures=x86_64`, signed with a throwaway keystore
 (deleted afterwards), `apksigner verify` passed (v2 scheme, certificate was the throwaway one, not the debug
 key). Installed APK had no debuggable flag (`flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]`).

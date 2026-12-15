@@ -23,6 +23,9 @@ export const ONBOARDING_STEPS: { id: StepId; title: string; disclosure: string }
 
 export type Permissions = Record<StepId, boolean>;
 
+/** Nothing granted yet: the state before the first check. */
+export const NO_PERMISSIONS: Permissions = { usage: false, overlay: false, notifications: false };
+
 export function nextStep(p: Permissions): StepId | null {
   return ONBOARDING_STEPS.find((s) => !p[s.id])?.id ?? null;
 }

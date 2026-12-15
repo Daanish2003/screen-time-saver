@@ -125,4 +125,44 @@ class TamperGuardClockTest {
         wall.now += 3_600_000
         assertEquals(wall.now - 3_600_000, guard().nowMillis())
     }
+
+    private fun resyncing(afterMs: Long) =
+        TamperGuardClock(wall, mono, store, TamperGuardClock.TOLERANCE_MILLIS, afterMs) { gaps.add(it) }
+
+    @Test
+    fun aSteadyOffsetIsAcceptedOnceItHasLastedPastTheResyncWindow() {
+        val c = resyncing(afterMs = 60 * minute)
+        c.nowMillis()
+        tick(minute)
+        wall.now += 3 * 60 * minute // the date is moved three hours ahead and left there
+        val trusted = c.nowMillis()
+        assertTrue(trusted < wall.now) // held to the monotonic clock at first
+        tick(59 * minute)
+        assertTrue(c.nowMillis() < wall.now)
+        tick(2 * minute)
+        assertEquals(wall.now, c.nowMillis()) // re-anchored to the wall clock
+    }
+
+    @Test
+    fun movingTheClockAgainRestartsTheResyncWindow() {
+        val c = resyncing(afterMs = 60 * minute)
+        c.nowMillis()
+        wall.now += 3 * 60 * minute
+        c.nowMillis()
+        tick(50 * minute)
+        wall.now += 60 * minute // moved again: not a steady offset
+        assertTrue(c.nowMillis() < wall.now)
+        tick(50 * minute)
+        assertTrue(c.nowMillis() < wall.now) // 50 minutes since the second move, not 60
+    }
+
+    @Test
+    fun theDefaultNeverResyncsWithinADay() {
+        val c = guard()
+        c.nowMillis()
+        wall.now += 3 * 60 * minute
+        c.nowMillis()
+        tick(23 * 60 * minute)
+        assertTrue(c.nowMillis() < wall.now)
+    }
 }

@@ -44,7 +44,7 @@ export const BOSSES: BossDef[] = [
   },
 ];
 
-export const BOSS_REASON = "BOSS";
+export const BOSS_REASON = "BOSS" as const;
 
 export interface BossStats {
   focusMinutes: number;
@@ -77,7 +77,7 @@ export function bossForWeek(week: string): BossDef {
 export function evaluateBoss(a: { week: string; stats: BossStats; awarded: boolean }): {
   status: BossStatus;
   /** The Award to append when the boss was just beaten; null otherwise. */
-  award: { reason: string; sourceId: string; xp: number; points: number } | null;
+  award: { reason: typeof BOSS_REASON; sourceId: string; xp: number; points: number } | null;
 } {
   const boss = bossForWeek(a.week);
   const raw = boss.kind === "minutes" ? a.stats.focusMinutes : a.stats.focusSessions;

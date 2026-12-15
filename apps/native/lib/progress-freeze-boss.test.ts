@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SessionRecordRow } from "./focus";
-import { FREEZE_BUY, FREEZE_COST } from "./freeze";
+import { FREEZE_COST } from "./freeze";
 import { evaluateProgress, type Award, type ProgressInput } from "./progress";
 import { MIN } from "./usage";
 
@@ -16,7 +16,7 @@ const buy = (day: string): Award => ({
   atMillis: at(day),
   xp: 0,
   points: -FREEZE_COST,
-  reason: FREEZE_BUY,
+  reason: "FREEZE_BUY",
   sourceId: "buy",
 });
 function input(o: Partial<ProgressInput> = {}): ProgressInput {

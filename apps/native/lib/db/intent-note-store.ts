@@ -1,16 +1,12 @@
 import type { BlockEventRow } from "../wire";
-
-/** The slice of a SQLite connection the Block event insert needs (adapted from expo-sqlite in ./index). */
-export interface IntentNoteDb {
-  run(sql: string, ...params: (string | number | null)[]): Promise<void>;
-}
+import type { SqlWriter } from "./sql-writer";
 
 /**
  * Inserts a Block event and, when the owner typed one, its intent note. Idempotent (a crash before the
  * native queue is trimmed re-drains). The note stays in this local table only.
  */
 export async function insertBlockEventWithNote(
-  db: IntentNoteDb,
+  db: SqlWriter,
   e: BlockEventRow,
   newId: () => string,
   nowMillis: number,

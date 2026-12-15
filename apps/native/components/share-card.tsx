@@ -40,7 +40,17 @@ function CardFace({ scope, stats }: { scope: ShareScope; stats: ShareStats }) {
 }
 
 /** "Share" button plus an off-screen card. The image is made locally and handed to the system share sheet. */
-export function ShareProgress({ scope, stats }: { scope: ShareScope; stats: ShareStats }) {
+export function ShareProgress({
+  scope,
+  stats,
+  label = "Share",
+  testID = "share-progress",
+}: {
+  scope: ShareScope;
+  stats: ShareStats;
+  label?: string;
+  testID?: string;
+}) {
   const ref = useRef<View>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -69,13 +79,7 @@ export function ShareProgress({ scope, stats }: { scope: ShareScope; stats: Shar
           <CardFace scope={scope} stats={stats} />
         </View>
       </View>
-      <QButton
-        testID="share-progress"
-        label="Share"
-        variant="secondary"
-        loading={busy}
-        onPress={share}
-      />
+      <QButton testID={testID} label={label} variant="secondary" loading={busy} onPress={share} />
       {message ? <QText tone="muted">{message}</QText> : null}
     </>
   );
