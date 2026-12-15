@@ -15,6 +15,7 @@ import {
   type ResetDb,
   type Urge,
 } from "./reset-store";
+import { mirrorBlocklist } from "./rules";
 import { sqlWriter } from "./sql-writer";
 
 async function resetDb(): Promise<ResetDb> {
@@ -32,9 +33,11 @@ export async function currentProgram(): Promise<{
   return program ? { program, days: await programDays(db, program.id) } : null;
 }
 
-/** Starts a Reset program today. Blocker rules are written separately (ticket #77). */
+/** Starts a Reset program today, writing its Blocks and Schedule, then re-mirrors the Blocker. */
 export async function startResetProgram(p: NewProgram): Promise<ResetProgram> {
-  return startProgram(await resetDb(), p, Date.now(), newId);
+  const program = await startProgram(await resetDb(), p, Date.now(), newId);
+  await mirrorBlocklist();
+  return program;
 }
 
 /** Marks today (or [date]) held or slipped; the first mark stands. Completes the program on its last day. */
@@ -43,12 +46,16 @@ export async function markResetDay(
   result: DayResult,
   date = dayOf(Date.now()),
 ): Promise<boolean> {
-  return markDay(await resetDb(), program, date, result, Date.now());
+  const marked = await markDay(await resetDb(), program, date, result, Date.now());
+  // Marking the last day completes the program, which removes the rules it wrote.
+  if (marked) await mirrorBlocklist();
+  return marked;
 }
 
 /** Ends the program early; history stays. */
 export async function endResetProgram(programId: string): Promise<void> {
   await abandonProgram(await resetDb(), programId, Date.now());
+  await mirrorBlocklist(); // removes only the rules the program created
 }
 
 export async function saveUrge(u: NewUrge): Promise<Urge> {

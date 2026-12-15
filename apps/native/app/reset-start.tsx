@@ -18,6 +18,7 @@ export default function ResetStart() {
   const [groupId, setGroupId] = useState<string | null>(null);
   const [pkgs, setPkgs] = useState<string[]>([]);
   const [replacement, setReplacement] = useState("");
+  const [overnight, setOvernight] = useState(false);
 
   useEffect(() => {
     loadRules()
@@ -32,7 +33,15 @@ export default function ResetStart() {
     setPkgs((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
 
   const start = () =>
-    startResetProgram({ length, groupId, pkgs: groupId ? [] : pkgs, replacement })
+    startResetProgram({
+      length,
+      groupId,
+      pkgs: groupId ? [] : pkgs,
+      replacement,
+      schedule: overnight
+        ? { days: [1, 2, 3, 4, 5, 6, 7], startMin: 22 * 60, endMin: 6 * 60, mode: "FOCUS" }
+        : null,
+    })
       .then(() => router.replace("/reset"))
       .catch(reporter("reset-start"));
 
@@ -81,6 +90,14 @@ export default function ResetStart() {
               />
             ))}
         </View>
+        <QChip
+          label="Also block it every night, 22:00 to 06:00"
+          selected={overnight}
+          onPress={() => setOvernight(!overnight)}
+        />
+        <QText tone="muted">
+          Anything added for the Reset is removed when it ends. Rules you already had stay.
+        </QText>
       </QCard>
 
       <QCard style={{ gap: spacing.md }}>
