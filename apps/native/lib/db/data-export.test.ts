@@ -42,6 +42,11 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO block_event VALUES (5,'com.x','CONTINUED','Bored')");
   await q("INSERT INTO pause_period VALUES (1,2)");
   await q("INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)");
+  await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
+  await q(
+    "INSERT INTO habit VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5)",
+  );
+  await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
 }
 
 const dump = (raw: any) =>

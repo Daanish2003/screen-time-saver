@@ -23,6 +23,8 @@ export interface ProgressEvent {
   /** Unique per occurrence; recording the same (type, sourceId) twice is a no-op. */
   sourceId: string;
   atMillis: number;
+  /** habit.done only: a Starter version earns less than the full Habit (default full). */
+  level?: "starter" | "full";
 }
 
 export const PROGRESS_EVENT_TYPES: ProgressEventType[] = [
@@ -46,6 +48,9 @@ export const IDENTITY_WINDOW_DAYS = 30;
 export function eventAward(e: ProgressEvent): NewAward | null {
   switch (e.type) {
     case "habit.done":
+      if (e.level === "starter") {
+        return { reason: "HABIT_DONE", sourceId: e.sourceId, xp: 4, points: 2 };
+      }
       return { reason: "HABIT_DONE", sourceId: e.sourceId, xp: 10, points: 5 };
     case "reset.day":
       return { reason: "RESET_DAY", sourceId: e.sourceId, xp: 20, points: 10 };
