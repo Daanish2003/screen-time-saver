@@ -8,7 +8,7 @@ import android.view.View
 import android.view.WindowManager
 
 /**
- * The one full-screen accessibility overlay and the main-thread handler that animates it (countdown
+ * The one full-screen overlay window (needs Display over other apps) and the main-thread handler that animates it (countdown
  * ticks, emergency-exit progress). Presenters build a view and hand it over; removing it also cancels
  * everything still posted for it.
  */
@@ -31,12 +31,12 @@ class OverlayHost(private val context: Context) {
     val params = WindowManager.LayoutParams(
       WindowManager.LayoutParams.MATCH_PARENT,
       WindowManager.LayoutParams.MATCH_PARENT,
-      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
       WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
       PixelFormat.OPAQUE,
     )
     if (softInputResize) params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-    // A service that was switched off in the meantime throws here; nothing should be left half-added.
+    // A permission revoked in the meantime throws here; nothing should be left half-added.
     if (runCatching { windows().addView(root, params) }.isSuccess) view = root
   }
 

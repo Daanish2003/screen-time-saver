@@ -64,8 +64,14 @@ export interface QueuesApi {
 
 /** Whether blocking is on, notifications about it, and device facts. */
 export interface HealthApi {
+  /** True when both permissions are granted and the foreground service is running. */
   isServiceEnabled(): boolean;
-  openAccessibilitySettings(): void;
+  /** Starts the foreground service if Usage access and Display over other apps are granted; otherwise a no-op. */
+  startBlocking(): void;
+  /** One tap: starts blocking if it can, else opens the settings screen of the first missing permission. */
+  reenableBlocking(): void;
+  isOverlayGranted(): boolean;
+  openOverlaySettings(): void;
   /** Epoch millis of the service's last Heartbeat, or null if it never ran. */
   getHeartbeat(): number | null;
   isUsageAccessGranted(): boolean;

@@ -30,7 +30,7 @@ export function BlockingOffBanner() {
         label="Re-enable blocking"
         accessibilityLabel="Blocking is off. Re-enable blocking"
         variant="ghost"
-        onPress={() => Blocker.openAccessibilitySettings()}
+        onPress={() => Blocker.reenableBlocking()}
         style={{ backgroundColor: colors.surface }}
       />
     </QCard>

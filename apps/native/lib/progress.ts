@@ -3,7 +3,9 @@
  * `input.now`. Quest progress, the Streak and Level are derived from stored facts (usage, Focus
  * Sessions, Pause periods, the Award ledger); only Awards and unlocked Badges are written.
  */
+import { evaluateBoss, type BossStatus } from "./boss";
 import type { SessionRecordRow } from "./focus";
+import { FREEZE_USE, freezeTokens, planFreezes } from "./freeze";
 import { dayOf, MIN, type DailyUsage } from "./usage";
 
 /** Day-under-Limits Awards are only back-filled this far, so a first open cannot flood the ledger. */
@@ -310,6 +312,11 @@ export interface ProgressResult {
   xp: number;
   points: number;
   level: { level: number; intoLevel: number; forNext: number };
+  /** Streak freeze tokens still held, and the days they have covered. */
+  freezes: number;
+  frozenDays: string[];
+  /** This week's boss. */
+  boss: BossStatus;
 }
 
 export function evaluateProgress(input: ProgressInput): ProgressResult {
@@ -371,8 +378,37 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
     };
   });
 
-  const streak = currentStreak({ today: todayDay, firstDay: input.firstDay, isUnder, paused });
-  const t = totals([...input.awards, ...newAwards.map((a) => ({ ...a, id: "", atMillis: 0 }))]);
+  // Streak freeze: past missed days covered by a held token are skipped like Pause days.
+  const plan =
+    input.limits.length === 0
+      ? { frozen: new Set<string>(), newDays: [] as string[] }
+      : planFreezes({
+          today: todayDay,
+          firstDay: input.firstDay,
+          awards: input.awards,
+          isUnder,
+          paused,
+        });
+  for (const d of plan.newDays) {
+    add({ reason: FREEZE_USE, sourceId: `day:${d}`, xp: 0, points: 0 });
+  }
+  const streak = currentStreak({
+    today: todayDay,
+    firstDay: input.firstDay,
+    isUnder,
+    paused: new Set([...paused, ...plan.frozen]),
+  });
+
+  const weekSessions = thisWeek(facts);
+  const bossResult = evaluateBoss({
+    week: facts.week,
+    stats: { focusMinutes: focusMinutes(weekSessions), focusSessions: weekSessions.length },
+    awarded: have.has(`BOSS|boss:${facts.week}`),
+  });
+  if (bossResult.award) add(bossResult.award);
+
+  const allAwards = [...input.awards, ...newAwards.map((a) => ({ ...a, id: "", atMillis: 0 }))];
+  const t = totals(allAwards);
   const level = levelForXp(t.xp);
   const stats: BadgeStats = {
     sessions: completed.length,
@@ -385,5 +421,16 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
   const unlocked = new Set(input.unlockedBadges);
   const newBadges = BADGES.filter((b) => !unlocked.has(b.id) && b.earned(stats)).map((b) => b.id);
 
-  return { newAwards, newBadges, quests, streak, xp: t.xp, points: t.points, level };
+  return {
+    newAwards,
+    newBadges,
+    quests,
+    streak,
+    xp: t.xp,
+    points: t.points,
+    level,
+    freezes: freezeTokens(allAwards),
+    frozenDays: [...plan.frozen].sort(),
+    boss: bossResult.status,
+  };
 }

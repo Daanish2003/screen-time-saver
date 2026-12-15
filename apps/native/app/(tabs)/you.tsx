@@ -3,6 +3,8 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { QuestList } from "@/components/progress-cards";
+import { BossCard } from "@/components/boss-card";
+import { BuyFreeze } from "@/components/buy-freeze";
 import { RewardsCard } from "@/components/rewards-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { QCard, QLinkRow, QProgressBar, QScreen, QText } from "@/components/ui";
@@ -55,6 +57,8 @@ export default function You() {
               {progress.points} Points · {progress.streak}-day Streak
             </QText>
           </QCard>
+          <BossCard boss={progress.boss} />
+          <BuyFreeze points={progress.points} held={progress.freezes} onBought={refresh} />
           <QuestList
             title="Daily Quests"
             quests={progress.quests.filter((q) => q.period === "daily")}

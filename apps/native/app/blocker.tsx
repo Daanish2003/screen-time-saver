@@ -40,8 +40,8 @@ export default function BlockerScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <Text style={{ fontSize: 20, fontWeight: "700" }}>Blocklist</Text>
       <Text testID="service-status">Blocking service: {enabled ? "on" : "off"}</Text>
-      <Pressable onPress={() => Blocker.openAccessibilitySettings()}>
-        <Text>Open Accessibility settings</Text>
+      <Pressable onPress={() => Blocker.reenableBlocking()}>
+        <Text>Turn blocking on</Text>
       </Pressable>
       <Text>Package names, comma separated</Text>
       <TextInput
