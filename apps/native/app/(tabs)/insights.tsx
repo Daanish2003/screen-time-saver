@@ -92,6 +92,12 @@ export default function InsightsScreen() {
 
       <Card variant="secondary" className="p-4 gap-3">
         <Card.Title>By app</Card.Title>
+        {data.exemptMs > 0 && (
+          <Text testID="insights-exempt" className="text-muted">
+            {formatMinutes(minutes(data.exemptMs))} in payment, banking and phone apps. These are
+            never blocked and never count toward Limits.
+          </Text>
+        )}
         {topApps.length === 0 ? (
           <Text className="text-muted">No usage recorded yet.</Text>
         ) : (
@@ -100,6 +106,7 @@ export default function InsightsScreen() {
               <View className="flex-row justify-between">
                 <Text className="text-foreground flex-1" numberOfLines={1}>
                   {label(a.pkg)}
+                  {a.exempt ? " (never blocked)" : ""}
                 </Text>
                 <Text className="text-muted">
                   {formatMinutes(minutes(a.ms))} · {a.opens} {a.opens === 1 ? "open" : "opens"}

@@ -10,6 +10,15 @@
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
+    <!-- Exempt apps (#54): UPI apps handle upi://pay; SMS_DELIVER lets Telephony.Sms.getDefaultSmsPackage
+         resolve on Android 11+. Declared as intents so QUERY_ALL_PACKAGES is not needed. -->
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="upi" android:host="pay" />
+    </intent>
+    <intent>
+      <action android:name="android.provider.Telephony.SMS_DELIVER" />
+    </intent>
   </queries>
   <application>
     <receiver android:name="expo.modules.blocker.BootReceiver" android:exported="false">

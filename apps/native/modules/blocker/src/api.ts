@@ -10,6 +10,10 @@ export interface RulesApi {
   /** Replaces the Blocklist (Android package names). Mirrored to SharedPreferences; the app in front is re-evaluated at once. */
   setBlocklist(packages: string[]): void;
   getBlocklist(): string[];
+  /** Replaces the owner's exempt additions (never blocked, never counted to Limits). */
+  setExemptApps(packages: string[]): void;
+  /** Runtime-discovered exempt apps as "UPI\t<pkg>", "DIALER\t<pkg>", "SMS\t<pkg>" lines (see lib/exempt parseDiscovered). */
+  getDiscoveredExempt(): string[];
   /** Replaces Limits with one `wire.limit` line each (Group members resolved). */
   setLimits(lines: string[]): void;
   /** Streak shown on the block screen. */

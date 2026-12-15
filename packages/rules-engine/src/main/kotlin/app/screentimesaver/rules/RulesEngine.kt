@@ -117,7 +117,10 @@ class RulesEngine(
         schedules: List<Schedule> = emptyList(),
         paused: Boolean = false,
         blockedUntilMillis: Long? = null,
+        /** Exempt apps (see [ExemptApps]): never blocked, and their time never counts toward a Limit. */
+        exempt: Set<String> = emptySet(),
     ): Decision {
+        if (pkg in exempt) return Decision.Allow
         // Pause suspends everything: blocks, Limits and Schedules.
         if (paused) return Decision.Allow
         // A 30-minute block from an accepted Nudge: no Continue, whatever else applies.
@@ -133,7 +136,7 @@ class RulesEngine(
         }
         val scheduleMode = Schedules.modeFor(clock, schedules, pkg)
         val effective = Schedules.stronger(mode, scheduleMode)
-        val over = limitReached(pkg, limits, openStartMillis)
+        val over = limitReached(pkg, withoutExempt(limits, exempt), openStartMillis)
         if (pkg !in blocklist && over == null && scheduleMode == null) return Decision.Allow
         if (effective == Mode.NORMAL && passExpiresAt(pkg) != null) return Decision.Allow
         return Decision.Block(
@@ -166,15 +169,18 @@ class RulesEngine(
     }
 
     /** Millis until the soonest minutes Limit on [pkg] is reached while it stays in front; null if none can be. */
-    fun msUntilLimit(pkg: String, limits: List<Limit>, openStartMillis: Long): Long? {
+    fun msUntilLimit(pkg: String, limits: List<Limit>, openStartMillis: Long, exempt: Set<String> = emptySet()): Long? {
         val now = clock.nowMillis()
-        return limits.filter { pkg in it.packages }.flatMap { l ->
+        return withoutExempt(limits, exempt).filter { pkg in it.packages }.flatMap { l ->
             when (l.kind) {
                 LimitKind.MINUTES -> listOf(l.value * MIN - usedMs(l, openStartMillis))
                 LimitKind.OPENS -> l.minutesPerOpen?.let { listOf(it * MIN - (now - openStartMillis)) }.orEmpty()
             }
         }.filter { it > 0 }.minOrNull()
     }
+
+    private fun withoutExempt(limits: List<Limit>, exempt: Set<String>): List<Limit> =
+        if (exempt.isEmpty()) limits else limits.map { it.copy(packages = it.packages - exempt) }
 
     private fun usedMs(limit: Limit, openStartMillis: Long?): Long {
         val now = clock.nowMillis()

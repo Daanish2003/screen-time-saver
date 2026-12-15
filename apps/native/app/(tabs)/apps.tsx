@@ -17,6 +17,8 @@ import {
 import { todayUsage } from "@/lib/db/usage";
 import { GROUP_PRESETS, presetMembers, type Group } from "@/lib/groups";
 import { describeLimit, type LimitRow } from "@/lib/limits";
+import { addOwnerExempt, loadExemptMap, loadOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
+import { pickerEntries, type ExemptReason } from "@/lib/exempt";
 import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { reporter } from "@/lib/log";
@@ -31,6 +33,10 @@ export default function Apps() {
   const [groupsOpen, setGroupsOpen] = useState(false); // collapsed by default
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [exempt, setExempt] = useState<Map<string, ExemptReason>>(new Map());
+  const [ownerExempt, setOwnerExempt] = useState<string[]>([]);
+  const [exemptInput, setExemptInput] = useState("");
+  const [exemptError, setExemptError] = useState<string | null>(null);
   const [limits, setLimits] = useState<LimitRow[]>([]);
   const [limitForm, setLimitForm] = useState(false);
   const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
@@ -47,6 +53,8 @@ export default function Apps() {
     setBlocklist(r.blocklist);
     setGroups(r.groups);
     setLimits(await loadLimits());
+    setExempt(await loadExemptMap());
+    setOwnerExempt(await loadOwnerExempt());
     setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
   }, []);
 
@@ -67,9 +75,14 @@ export default function Apps() {
   );
   const nameOf = (b: BlockRow) => b.label ?? labels[b.pkg] ?? b.pkg;
   const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
-  const shown = installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()));
+  const shown = pickerEntries(
+    installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase())),
+    blocked,
+    exempt,
+  );
 
   const toggle = async (a: InstalledApp) => {
+    if (exempt.has(a.pkg)) return; // exempt apps cannot be blocked
     await setBlocked(a.pkg, a.label, !blocked.has(a.pkg));
     await refresh();
   };
@@ -147,15 +160,26 @@ export default function Apps() {
             <Pressable
               key={a.pkg}
               testID={`pick-${a.pkg}`}
+              disabled={a.disabled}
+              accessibilityState={{ disabled: a.disabled }}
               onPress={() => toggle(a)}
-              className="flex-row items-center justify-between py-2"
+              className={`flex-row items-center justify-between py-2 ${a.disabled ? "opacity-60" : ""}`}
             >
-              <Text className="text-foreground flex-1" numberOfLines={1}>
-                {a.label}
-              </Text>
+              <View className="flex-1">
+                <Text className="text-foreground" numberOfLines={1}>
+                  {a.label}
+                </Text>
+                {a.reason && (
+                  <Text testID={`exempt-reason-${a.pkg}`} className="text-muted text-xs">
+                    {a.reason}
+                  </Text>
+                )}
+              </View>
               <View pointerEvents="none">
-                <Chip variant={blocked.has(a.pkg) ? "primary" : "secondary"}>
-                  <Chip.Label>{blocked.has(a.pkg) ? "Blocked" : "Block"}</Chip.Label>
+                <Chip variant={a.blocked ? "primary" : "secondary"}>
+                  <Chip.Label>
+                    {a.disabled ? "Never blocked" : a.blocked ? "Blocked" : "Block"}
+                  </Chip.Label>
                 </Chip>
               </View>
             </Pressable>
@@ -170,6 +194,52 @@ export default function Apps() {
         ) : (
           blocklist.map(row)
         )}
+      </Card>
+
+      <Card variant="secondary" className="p-4 gap-2 mb-4">
+        <Card.Title>Never blocked ({ownerExempt.length} added by you)</Card.Title>
+        <Text className="text-muted">
+          Payment, banking, wallet, phone and SMS apps are never blocked and never count toward
+          Limits. Add any other app by its package name.
+        </Text>
+        {ownerExempt.map((p) => (
+          <View key={p} className="flex-row items-center justify-between py-1">
+            <Text className="text-foreground flex-1" numberOfLines={1}>
+              {labels[p] ?? p}
+            </Text>
+            <Pressable
+              testID={`remove-exempt-${p}`}
+              onPress={async () => {
+                await removeOwnerExempt(p);
+                await refresh();
+              }}
+            >
+              <Text className="text-danger">Remove</Text>
+            </Pressable>
+          </View>
+        ))}
+        <TextInput
+          testID="exempt-input"
+          value={exemptInput}
+          onChangeText={setExemptInput}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="com.example.bank"
+          className="text-foreground border border-border rounded-lg px-3 py-2"
+        />
+        {exemptError && <Text className="text-danger">{exemptError}</Text>}
+        <Button
+          testID="add-exempt"
+          size="sm"
+          onPress={async () => {
+            const ok = await addOwnerExempt(exemptInput);
+            setExemptError(ok ? null : "That is not a package name, such as com.example.bank.");
+            if (ok) setExemptInput("");
+            await refresh();
+          }}
+        >
+          <Button.Label>Never block this app</Button.Label>
+        </Button>
       </Card>
 
       <Pressable

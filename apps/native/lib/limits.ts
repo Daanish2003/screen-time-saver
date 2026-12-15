@@ -13,12 +13,17 @@ export interface LimitRow {
 }
 
 /** Lines mirrored to the service: one versioned JSON line per Limit, Group members resolved. */
-export function limitLines(limits: LimitRow[], blocklist: Block[]): string[] {
+export function limitLines(
+  limits: LimitRow[],
+  blocklist: Block[],
+  /** Exempt apps (#54) are left out so their time never triggers a Limit. */
+  exempt: ReadonlySet<string> = new Set(),
+): string[] {
   const lines: string[] = [];
   for (const l of limits) {
-    const pkgs = l.pkg
-      ? [l.pkg]
-      : blocklist.filter((b) => b.groupId === l.groupId).map((b) => b.pkg);
+    const pkgs = (
+      l.pkg ? [l.pkg] : blocklist.filter((b) => b.groupId === l.groupId).map((b) => b.pkg)
+    ).filter((p) => !exempt.has(p));
     if (pkgs.length === 0) continue;
     lines.push(
       limit.encode({
