@@ -46,13 +46,7 @@ export function HabitForm({
 
   const toggleDay = (n: number) => {
     const d = String(n);
-    setDays((cur) =>
-      cur.includes(d)
-        ? cur.replace(d, "")
-        : [...cur, d]
-            .sort()
-            .join(""),
-    );
+    setDays((cur) => (cur.includes(d) ? cur.replace(d, "") : [...cur, d].sort().join("")));
   };
   const pickKind = (kind: HabitCue["kind"]) =>
     setCue(
@@ -68,7 +62,12 @@ export function HabitForm({
   return (
     <View style={{ gap: spacing.md }}>
       <QText variant="label">Habit name</QText>
-      <QInput testID="habit-name" placeholder="e.g. Go for a run" value={name} onChangeText={setName} />
+      <QInput
+        testID="habit-name"
+        placeholder="e.g. Go for a run"
+        value={name}
+        onChangeText={setName}
+      />
 
       <QText variant="label">Cue: when will you do it?</QText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>

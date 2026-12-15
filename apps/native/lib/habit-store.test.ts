@@ -71,8 +71,20 @@ describe("Habit CRUD", () => {
       reward: "Good coffee",
       archivedAt: null,
     });
-    expect((await updateHabit(db, hid, { ...input, name: "Run far", cue: { kind: "place", place: "Park" } }, 20)).ok).toBe(true);
-    expect((await loadHabits(db))[0]).toMatchObject({ name: "Run far", cue: { kind: "place", place: "Park" } });
+    expect(
+      (
+        await updateHabit(
+          db,
+          hid,
+          { ...input, name: "Run far", cue: { kind: "place", place: "Park" } },
+          20,
+        )
+      ).ok,
+    ).toBe(true);
+    expect((await loadHabits(db))[0]).toMatchObject({
+      name: "Run far",
+      cue: { kind: "place", place: "Park" },
+    });
     await archiveHabit(db, hid, 30);
     expect((await loadHabits(db))[0].archivedAt).toBe(30);
   });
@@ -92,8 +104,18 @@ describe("Habit CRUD", () => {
     const { db } = fresh();
     await setIdentity(db, "x", 1);
     const a = (await createHabit(db, input, 1, id)) as { id: string };
-    const b = (await createHabit(db, { ...input, cue: { kind: "after", habitId: a.id } }, 1, id)) as { id: string };
-    const c = (await createHabit(db, { ...input, cue: { kind: "after", habitId: b.id } }, 1, id)) as { id: string };
+    const b = (await createHabit(
+      db,
+      { ...input, cue: { kind: "after", habitId: a.id } },
+      1,
+      id,
+    )) as { id: string };
+    const c = (await createHabit(
+      db,
+      { ...input, cue: { kind: "after", habitId: b.id } },
+      1,
+      id,
+    )) as { id: string };
     const d = await createHabit(db, { ...input, cue: { kind: "after", habitId: c.id } }, 1, id);
     expect(d.ok).toBe(false);
   });
@@ -114,7 +136,12 @@ describe("logHabit", () => {
     ]);
     const events = await loadProgressEvents(db);
     expect(events).toEqual([
-      { type: "habit.done", source: `habit:${h.id}`, sourceId: `habit:${h.id}:2026-12-15`, atMillis: now },
+      {
+        type: "habit.done",
+        source: `habit:${h.id}`,
+        sourceId: `habit:${h.id}:2026-12-15`,
+        atMillis: now,
+      },
     ]);
   });
 
@@ -145,7 +172,12 @@ describe("nextDue", () => {
     const { db } = fresh();
     await setIdentity(db, "x", 1);
     const a = (await createHabit(db, input, 1, id)) as { id: string };
-    const b = (await createHabit(db, { ...input, name: "Stretch", starter: "Touch toes", cue: { kind: "after", habitId: a.id } }, 1, id)) as { id: string };
+    const b = (await createHabit(
+      db,
+      { ...input, name: "Stretch", starter: "Touch toes", cue: { kind: "after", habitId: a.id } },
+      1,
+      id,
+    )) as { id: string };
     const now = at("2026-12-15");
     expect((await nextDue(db, now))?.id).toBe(a.id);
     await logHabit(db, a.id, "full", now);
