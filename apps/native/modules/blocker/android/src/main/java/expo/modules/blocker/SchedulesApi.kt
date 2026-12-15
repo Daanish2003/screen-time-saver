@@ -1,7 +1,9 @@
 package expo.modules.blocker
 
 import android.content.Context
+import app.screentimesaver.rules.BridgeInput
 import app.screentimesaver.rules.Pause
+import app.screentimesaver.rules.Schedule
 import app.screentimesaver.rules.Schedules
 import app.screentimesaver.rules.Wire
 import expo.modules.kotlin.modules.ModuleDefinitionBuilder
@@ -10,8 +12,10 @@ import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 internal fun ModuleDefinitionBuilder.schedulesApi(context: () -> Context) {
   // One Wire.schedule line per Schedule (Group members resolved); the service enforces them.
   Function("setSchedules") { lines: List<String> ->
-    BlockerPrefs.saveSchedules(context(), lines)
+    val clean = BridgeInput.lines(lines, Schedule::parse) ?: return@Function false
+    BlockerPrefs.saveSchedules(context(), clean)
     FocusCoordinator.sessionChanged(context())
+    true
   }
   // Ids of the Schedules whose window is open right now.
   Function("getActiveScheduleIds") {

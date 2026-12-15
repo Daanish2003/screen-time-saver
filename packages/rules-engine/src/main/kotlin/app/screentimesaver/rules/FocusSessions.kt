@@ -108,8 +108,8 @@ class FocusSessions(private val clock: Clock, private val store: SessionStore) {
     }
 }
 
-/** The Beast Mode emergency exit: hold for 30 seconds, then type the phrase. */
-class EmergencyExitGate(private val clock: Clock) {
+/** The Beast Mode emergency exit: hold for 30 seconds, then type the [phrase]; a new gate (each attempt) has a new random phrase. */
+class EmergencyExitGate(private val clock: Clock, val phrase: String = ExitPhrase.generate()) {
     private var downAt: Long? = null
     private var held = false
 
@@ -129,7 +129,7 @@ class EmergencyExitGate(private val clock: Clock) {
         return ((clock.nowMillis() - d).toDouble() / HOLD_MILLIS).coerceIn(0.0, 1.0)
     }
 
-    fun canExit(typed: String): Boolean = holdComplete() && typed.trim() == PHRASE
+    fun canExit(typed: String): Boolean = holdComplete() && typed.trim() == phrase
 
     private fun refresh() {
         val d = downAt ?: return
@@ -138,6 +138,22 @@ class EmergencyExitGate(private val clock: Clock) {
 
     companion object {
         const val HOLD_MILLIS = 30_000L
-        const val PHRASE = "I choose to quit my focus session"
     }
+}
+
+/** Random exit phrases, so the words cannot be memorised or pasted from an earlier attempt. */
+object ExitPhrase {
+    const val WORDS_PER_PHRASE = 5
+    private val WORDS = listOf(
+        "amber", "anchor", "arrow", "aspen", "badger", "banner", "birch", "breeze", "bridge", "candle",
+        "canyon", "cedar", "cinder", "clover", "comet", "copper", "coral", "crane", "dawn", "delta",
+        "ember", "falcon", "fern", "flint", "forest", "garnet", "glacier", "harbor", "hazel", "heron",
+        "indigo", "island", "jasper", "juniper", "kettle", "lantern", "lichen", "lotus", "maple", "marble",
+        "meadow", "mist", "nectar", "oak", "olive", "orchid", "otter", "pebble", "pine", "plume",
+        "quartz", "raven", "reef", "river", "saffron", "sage", "sparrow", "summit", "thistle", "tundra",
+        "velvet", "willow", "winter", "zephyr",
+    )
+
+    fun generate(random: kotlin.random.Random = kotlin.random.Random.Default): String =
+        (1..WORDS_PER_PHRASE).joinToString(" ") { WORDS[random.nextInt(WORDS.size)] }
 }
