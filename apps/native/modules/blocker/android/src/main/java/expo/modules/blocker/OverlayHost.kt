@@ -36,8 +36,8 @@ class OverlayHost(private val context: Context) {
       PixelFormat.OPAQUE,
     )
     if (softInputResize) params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-    windows().addView(root, params)
-    view = root
+    // A service that was switched off in the meantime throws here; nothing should be left half-added.
+    if (runCatching { windows().addView(root, params) }.isSuccess) view = root
   }
 
   fun remove() {

@@ -205,3 +205,9 @@ Mode and Pause.
 - [x] Xiaomi findings written in [xiaomi-findings.md](xiaomi-findings.md).
 - Date, phone model, Android/HyperOS version: 2026-12-14, Xiaomi 22041219PI (POCO light_p_in), HyperOS
   OS1.0.4.0.ULSINXM, Android 14, arm64-v8a.
+
+## Note: Developer options and Google Pay
+
+Google Pay failed while Developer options was on and worked once it was off (see [xiaomi-findings.md](xiaomi-findings.md)).
+Turn Developer options on only for the install and `adb` steps above, then switch it off again before using payment apps.
+

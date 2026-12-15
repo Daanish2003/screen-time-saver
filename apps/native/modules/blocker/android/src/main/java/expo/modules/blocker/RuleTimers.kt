@@ -74,6 +74,7 @@ class RuleTimers(private val context: Context) {
     stopHeartbeat()
     limitHandler.removeCallbacksAndMessages(null)
     passHandler.removeCallbacksAndMessages(null)
+    rulesHandler.removeCallbacksAndMessages(null)
     passTimers.clear()
   }
 

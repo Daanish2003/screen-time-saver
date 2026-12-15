@@ -30,13 +30,28 @@ export function useFocusSession() {
   }, []);
 
   useEffect(() => {
+    // Poll only while the app is in front: a background interval keeps the process busy for nothing.
+    let id: ReturnType<typeof setInterval> | null = null;
+    const stop = () => {
+      if (id) clearInterval(id);
+      id = null;
+    };
+    const start = () => {
+      stop();
+      id = setInterval(refresh, 1000);
+    };
     const first = setTimeout(refresh, 0);
-    const id = setInterval(refresh, 1000);
-    const sub = AppState.addEventListener("change", (st) => st === "active" && refresh());
+    if (AppState.currentState === "active") start();
+    const sub = AppState.addEventListener("change", (st) => {
+      if (st === "active") {
+        refresh();
+        start();
+      } else stop();
+    });
     drainSessionOutcomes().catch(reporter("focus-runtime"));
     return () => {
       clearTimeout(first);
-      clearInterval(id);
+      stop();
       sub.remove();
     };
   }, [refresh]);

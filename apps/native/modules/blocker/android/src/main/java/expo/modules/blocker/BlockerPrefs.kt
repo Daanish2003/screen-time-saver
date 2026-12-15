@@ -310,12 +310,16 @@ object BlockerPrefs {
     return enabled.split(':').any { it.equals(me, ignoreCase = true) }
   }
 
+  /** Own small file: a beat every 30 s must not rewrite the large stays/events file each time. */
+  private fun beatPrefs(c: Context) = c.getSharedPreferences("blocker_beat", Context.MODE_PRIVATE)
+
   fun writeHeartbeat(c: Context, nowMillis: Long = System.currentTimeMillis()) {
-    prefs(c).edit().putLong("heartbeat", nowMillis).apply()
+    beatPrefs(c).edit().putLong("heartbeat", nowMillis).apply()
   }
 
   /** Epoch millis of the service's last Heartbeat, or null if it never ran. */
-  fun lastHeartbeat(c: Context): Long? = prefs(c).getLong("heartbeat", -1L).takeIf { it >= 0 }
+  fun lastHeartbeat(c: Context): Long? =
+    beatPrefs(c).getLong("heartbeat", prefs(c).getLong("heartbeat", -1L)).takeIf { it >= 0 }
 
   /**
    * Records an Unprotected gap when the Heartbeat is stale as the service comes back (or at boot), so an
