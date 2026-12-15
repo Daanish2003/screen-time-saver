@@ -43,7 +43,8 @@
       ],
       "expo-sqlite",
       "./plugins/with-release-signing",
-      "./plugins/with-release-hardening"
+      "./plugins/with-release-hardening",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
