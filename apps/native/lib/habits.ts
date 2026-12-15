@@ -162,6 +162,10 @@ export function nextDueHabit(habits: Habit[], logs: HabitLog[], today: string): 
   return dueHabits(habits, logs, today)[0] ?? null;
 }
 
+/** Where "Do my Starter version" goes: the next due Habit, or Today when nothing is due. */
+export const starterHref = (habit: Pick<Habit, "id"> | null): string =>
+  habit ? `/habit/${habit.id}` : "/";
+
 /** Is Habit [id] done today? */
 export function isHabitDoneToday(logs: HabitLog[], id: string, today: string): boolean {
   return logs.some((l) => l.habitId === id && l.day === today);
@@ -221,7 +225,7 @@ export function validateHabit(
     }
     // Walk up the chain from the target.
     let up = 0;
-    for (let cur = byId.get(targetId); cur; ) {
+    for (let cur = byId.get(targetId); cur;) {
       up++;
       if (cur.id === editingId) return "That Cue would loop back to this Habit.";
       cur = cur.cue.kind === "after" ? byId.get(cur.cue.habitId) : undefined;
@@ -230,7 +234,7 @@ export function validateHabit(
     // Followers hanging below the edited Habit lengthen the stack too.
     let down = 0;
     if (editingId !== null) {
-      for (let cur = editingId; ; ) {
+      for (let cur = editingId; ;) {
         const f = others.find((h) => h.cue.kind === "after" && h.cue.habitId === cur);
         if (!f) break;
         if (f.id === targetId) return "That Cue would loop back to this Habit.";
@@ -242,4 +246,3 @@ export function validateHabit(
   }
   return null;
 }
-

@@ -21,6 +21,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.screentimesaver.rules.BlockCopy
+import app.screentimesaver.rules.BlockLinks
 import app.screentimesaver.rules.BreathingStep
 import app.screentimesaver.rules.Decision
 import app.screentimesaver.rules.IntentNote
@@ -34,6 +35,10 @@ import app.screentimesaver.rules.REASON_CHIPS
 interface BlockScreenActions {
   fun continueWith(pkg: String, reason: String, note: String?)
   fun goBack(pkg: String)
+  /** Opens the Urge log pre-filled with the blocked app. */
+  fun logUrge(pkg: String)
+  /** Opens the next due Habit. */
+  fun doStarterVersion(pkg: String)
   fun emergencyExit()
   /** "I'm paying: pause 60 s": suspends all blocking for 60 seconds. */
   fun startPaymentMode()
@@ -145,7 +150,7 @@ class BlockScreen(
       gravity = Gravity.CENTER_HORIZONTAL
       setPadding(dp(24), dp(48), dp(24), dp(32))
       addView(fox)
-      addView(label(if (d.timed) "Blocked for 30 min" else if (d.over != null) "Limit reached" else if (d.scheduled) "Scheduled block" else "This app is blocked", 24f, p.text, bold = true))
+      addView(label(if (d.timed) "Blocked for 30 min" else if (d.over != null) "Limit reached" else if (d.gated) "Locked until your Habit is done" else if (d.scheduled) "Scheduled block" else "This app is blocked", 24f, p.text, bold = true))
       addView(label(BlockCopy.CALM, 16f, p.textMuted))
       // Cost reframe: how far over, the streak at stake, then Passes used today and opens this week.
       d.over?.let { o -> addView(label(overText(o), 18f, p.danger, "cost_over")) }
@@ -162,6 +167,9 @@ class BlockScreen(
     }
     // Go back is the primary action and comes first.
     column.addView(button(p, "Go back", "go_back", true) { actions.goBack(pkg) })
+    // Secondary links into the app (SPEC-v3 section 6): quieter than Go back.
+    column.addView(button(p, BlockLinks.LOG_URGE_LABEL, "log_urge", false) { actions.logUrge(pkg) })
+    column.addView(button(p, BlockLinks.STARTER_LABEL, "do_starter", false) { actions.doStarterVersion(pkg) })
 
     val breathing = label("", 16f, p.textMuted, "countdown")
     val chips = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }

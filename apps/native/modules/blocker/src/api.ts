@@ -21,6 +21,8 @@ export interface RulesApi {
   getDiscoveredExempt(): string[];
   /** Replaces Limits with one `wire.limit` line each (Group members resolved). */
   setLimits(lines: string[]): boolean;
+  /** Replaces Habit gates with one `wire.habitGate` line each; re-send whenever a Habit is logged. */
+  setHabitGates(lines: string[]): boolean;
   /** Streak shown on the block screen. */
   setStreak(n: number): void;
   /** Focus Session / Beast Mode remove Continue from the block screen. */

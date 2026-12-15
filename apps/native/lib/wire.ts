@@ -95,6 +95,14 @@ export interface WireLimit {
   pkgs: string[];
 }
 
+/** A Habit gate as the service enforces it: Block packages locked until the Habit is done today. */
+export interface WireHabitGate {
+  habitId: string;
+  /** Next local midnight when the Habit is done today; null while it is not. */
+  clearedUntilMillis: number | null;
+  pkgs: string[];
+}
+
 /** What the home screen widget shows: Streak, Level and today's total foreground time. */
 export interface WidgetSummary {
   streak: number;
@@ -415,6 +423,22 @@ export const widget: Codec<WidgetSummary> = codec<WidgetSummary>(
   () => null,
 );
 
+/** A Habit gate mirrored to the service. No old text format exists. */
+export const habitGate: Codec<WireHabitGate> = codec<WireHabitGate>(
+  (g) => line({ habit: g.habitId, until: g.clearedUntilMillis, pkgs: sorted(g.pkgs) }),
+  (o) => {
+    const pkgs = strList(o.pkgs);
+    if (!isStr(o.habit) || o.habit === "" || !pkgs || pkgs.length === 0) return null;
+    if (o.until !== undefined && o.until !== null && !isInt(o.until)) return null;
+    return {
+      habitId: o.habit,
+      clearedUntilMillis: isInt(o.until) ? o.until : null,
+      pkgs: sorted([...new Set(pkgs)]),
+    };
+  },
+  () => null,
+);
+
 /** Every codec by the name used in the golden fixtures. */
 export const codecs: Record<string, Codec<unknown>> = {
   event,
@@ -428,6 +452,7 @@ export const codecs: Record<string, Codec<unknown>> = {
   schedule,
   limit,
   widget,
+  habitGate,
 } as Record<string, Codec<unknown>>;
 
 /** Parses [line] as [kind] (current or old format) and writes it back in the current format. */

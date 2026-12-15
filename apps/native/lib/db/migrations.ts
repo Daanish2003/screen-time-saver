@@ -217,6 +217,20 @@ export const MIGRATIONS: string[] = [
     logged_at INTEGER NOT NULL,
     PRIMARY KEY (habit_id, day)
   )`,
+  // Habit gate (SPEC-v3 section 6, ticket #75): a Block locked until a Habit is done today.
+  `CREATE TABLE block_gate (
+    pkg TEXT PRIMARY KEY NOT NULL,
+    habit_id TEXT NOT NULL REFERENCES habit (id)
+  )`,
+  // Reset rules (SPEC-v3 section 6, ticket #77): the Blocker rules a Reset program created, so ending
+  // it removes exactly those and never rules the owner already had. kind: 'block' (ref = pkg) or
+  // 'schedule' (ref = schedule id).
+  `CREATE TABLE reset_created (
+    program_id TEXT NOT NULL REFERENCES reset_program (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('block', 'schedule')),
+    ref TEXT NOT NULL,
+    PRIMARY KEY (program_id, kind, ref)
+  )`,
   // v3.3: Weekly review (week_start is the local Monday) and per-Habit reminder opt-in.
   `CREATE TABLE weekly_review (
     week_start TEXT PRIMARY KEY NOT NULL,

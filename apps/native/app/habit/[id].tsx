@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { HabitForm } from "@/components/habit-form";
 import { QButton, QCard, QScreen, QText } from "@/components/ui";
+import { mirrorHabitGates } from "@/lib/db/habit-gates";
 import { habitDb } from "@/lib/db/habits";
 import { archiveHabit, loadHabitLogs, loadHabits, updateHabit } from "@/lib/habit-store";
 import { habitStatus, type Habit, type HabitLog } from "@/lib/habits";
@@ -89,6 +90,7 @@ export default function HabitDetail() {
         onSubmit={async (v) => {
           const r = await updateHabit(await habitDb(), habit.id, v, Date.now());
           if (r.ok) {
+            await mirrorHabitGates();
             await syncReminders().catch(reporter("reminders"));
             router.back();
           } else setError(r.error);
@@ -100,6 +102,7 @@ export default function HabitDetail() {
         variant="ghost"
         onPress={async () => {
           await archiveHabit(await habitDb(), habit.id, Date.now());
+          await mirrorHabitGates();
           await syncReminders().catch(reporter("reminders"));
           router.back();
         }}

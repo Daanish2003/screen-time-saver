@@ -3,6 +3,7 @@ package expo.modules.blocker
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import app.screentimesaver.rules.HabitGates
 import app.screentimesaver.rules.Schedules
 
 /**
@@ -47,6 +48,7 @@ class RuleTimers(private val context: Context) {
     val next = listOfNotNull(
       BlockerPrefs.sessions(context).active()?.endMillis,
       Schedules.nextChange(SystemClock, BlockerPrefs.loadSchedules(context)),
+      HabitGates.nextChange(SystemClock, BlockerPrefs.loadHabitGates(context)),
       if (pause.isPaused()) pause.untilMillis() else null,
       BlockerPrefs.payment(context).untilMillis(),
       // Local midnight: Limits and Pass caps reset, so an app in front at 00:00 is re-evaluated.

@@ -57,7 +57,7 @@ export default function Home() {
 
       <ResetCard />
 
-      <QCard testID="home-trail"style={{ gap: spacing.md }}>
+      <QCard testID="home-trail" style={{ gap: spacing.md }}>
         <QText variant="title" accessibilityRole="header">
           Today's trail
         </QText>

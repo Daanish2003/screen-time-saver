@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { mirrorHabitGates } from "./db/habit-gates";
 import { habitDb } from "./db/habits";
 import { getIdentity, loadHabitLogs, loadHabits, logHabit, type Identity } from "./habit-store";
 import {
@@ -48,6 +49,7 @@ export function useHabitsData() {
   const log = useCallback(
     async (habitId: string, level: HabitLevel) => {
       await logHabit(await habitDb(), habitId, level, Date.now());
+      await mirrorHabitGates().catch(reporter("habit-gates")); // logging clears its gates now
       await reload();
     },
     [reload],

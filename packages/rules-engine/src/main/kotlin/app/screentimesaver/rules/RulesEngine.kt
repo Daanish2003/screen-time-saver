@@ -58,6 +58,8 @@ sealed interface Decision {
         val opensThisWeek: Int = 0,
         /** True for the 30-minute block created by accepting a Nudge. */
         val timed: Boolean = false,
+        /** True when a Habit gate is locking this app until its Habit is done today. */
+        val gated: Boolean = false,
     ) : Decision
 }
 
@@ -121,6 +123,8 @@ class RulesEngine(
         exempt: Set<String> = emptySet(),
         /** True while Payment mode is on: all blocking is suspended, like Pause but self-ending. */
         paymentMode: Boolean = false,
+        /** Habit gates (see [HabitGate]): a locked one blocks like an open Schedule; Payment mode and exempt apps still win. */
+        gates: List<HabitGate> = emptyList(),
     ): Decision {
         if (pkg in exempt) return Decision.Allow
         // Pause suspends everything: blocks, Limits and Schedules.
@@ -137,9 +141,10 @@ class RulesEngine(
             )
         }
         val scheduleMode = Schedules.modeFor(clock, schedules, pkg)
-        val effective = Schedules.stronger(mode, scheduleMode)
+        val gated = HabitGates.locked(clock, gates, pkg)
+        val effective = Schedules.stronger(mode, scheduleMode, if (gated) Mode.FOCUS else null)
         val over = limitReached(pkg, withoutExempt(limits, exempt), openStartMillis)
-        if (pkg !in blocklist && over == null && scheduleMode == null) return Decision.Allow
+        if (pkg !in blocklist && over == null && scheduleMode == null && !gated) return Decision.Allow
         if (effective == Mode.NORMAL && passExpiresAt(pkg) != null) return Decision.Allow
         return Decision.Block(
             pkg,
@@ -148,6 +153,7 @@ class RulesEngine(
             streak = streak.current(),
             mode = effective,
             scheduled = scheduleMode != null,
+            gated = gated,
             passesToday = passesToday(pkg),
             opensThisWeek = opensThisWeek(pkg),
         )
