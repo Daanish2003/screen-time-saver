@@ -8,7 +8,7 @@
   PROTOTYPE v2, THROWAWAY. Branch prototype/today-ia, never merged to main.
   v1 (variants A to D) is in git history. v2 applies the verdicts of the information architecture, Today screen and
   visual language tickets, and adds a skin toggle for the "Solo Leveling style System" ticket (#118).
-  Scenes (?variant=): A Today, B You, C Blocker, D Progress. Skin (?skin=calm|system), also a sidebar toggle.
+  Scenes (?variant=): A Today, B You, C Blocker, D Progress, E Reset (from Blocker), F Settings (from You). Skin (?skin=calm|system), also a sidebar toggle.
   Decided: one hero per screen, orange (Calm) or glow-blue (System) only on the hero and primary button, red only for alerts,
   Habits under plain Area headings in one card (collapses when done), Cue time picks Next up, no punishments.
   Assumption: no emulator available, so this stands in for the React Native screens, using the app's real tokens.
@@ -83,14 +83,16 @@ body.system .circle{border-radius:6px}
   <label><input type="checkbox" id="dark"> Dark (Calm skin)</label>
   <label><input type="checkbox" id="review"> Weekly review due</label>
   <label><input type="checkbox" id="fresh"> First run (new user)</label>
-  <p style="margin-top:14px"><b>A</b> Today<br><b>B</b> You (status window)<br><b>C</b> Blocker<br><b>D</b> Progress<br>Bottom tabs also switch scene.</p>
+  <label><input type="checkbox" id="reset" checked> Reset program running</label>
+  <p style="margin-top:14px"><b>A</b> Today<br><b>B</b> You (status window)<br><b>C</b> Blocker<br><b>D</b> Progress<br><b>E</b> Reset (tap "Reset programs" in Blocker)<br><b>F</b> Settings (tap Settings in You)<br>Bottom tabs also switch scene.</p>
 </div>
 <div class="phone"><div class="scroll" id="screen"></div>
   <div class="tabs" id="tabs"></div></div>
 <div class="bar"><button id="prev">←</button><span id="vlabel"></span><button id="next">→</button></div>
 
 <script>
-const SCENES={A:["Today","◉","Today"],B:["You","☺","You"],C:["Blocker","◈","Blocker"],D:["Progress","◔","Progress"]};
+const SCENES={A:["Today","◉","Today"],B:["You","☺","You"],C:["Blocker","◈","Blocker"],D:["Progress","◔","Progress"],E:["Reset","◈","Reset"],F:["Settings","☺","Settings"]};
+const PARENT={E:"C",F:"B"};
 const TABORDER=["A","D","C","B"];
 const KEYS=Object.keys(SCENES);
 const $=s=>document.querySelector(s);const sys=()=>$("#system").checked;
@@ -141,7 +143,7 @@ function A(){
 }
 /* B: You (decided: 4 sections; System adds the status window on top) */
 function B(){
-  const rows=(a)=>`<div class="card list">${a.map(r=>`<div class="row"><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div><span class="chev">›</span></div>`).join("")}</div>`;
+  const rows=(a)=>`<div class="card list">${a.map(r=>`<div class="row" ${r[0]==="Settings"?`onclick="setV('F')"`:""}><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div><span class="chev">›</span></div>`).join("")}</div>`;
   const st=Object.entries(state.stats);
   const status=sys()?`<div class="card hero" style="background:var(--surface);color:var(--text);border-color:var(--primary)"><div style="display:flex;gap:16px;align-items:center"><div class="rank">${RANK}</div><div style="flex:1"><div class="cap">Status</div><div class="title">Level ${state.level}</div><div class="caption">${state.xp} / ${state.xpMax} XP to next level</div><div class="xp" style="margin-top:8px"><i style="width:${state.xp/state.xpMax*100}%"></i></div></div></div>
      <div class="hsep" style="margin:14px 0 6px"></div><div class="cap">Stats</div>${st.map(([k,v])=>`<div class="stat"><span>${k}</span><div class="xp"><i style="width:${v*4}%"></i></div><b>${v}</b></div>`).join("")}</div>`
@@ -158,7 +160,7 @@ function C(){
   return `<div class="title">Blocker</div>
   <div class="card" style="display:flex;justify-content:space-between;align-items:center"><div><div class="label">Blocking is on</div><div class="caption">8 apps · 2h 10m of 3h goal today</div></div><button class="btn ghost sm">Pause</button></div>
   <div class="card hero"><div class="title">${T("Start a Focus Session","Enter a dungeon")}</div><div class="body" style="opacity:.85;margin:4px 0 14px">${T("Block everything for a set time.","Lock all apps for a set time. No passes.")}</div><button class="btn onhero" style="width:100%">${T("Start Focus","Start")}</button></div>
-  <div class="card list">${[["Apps","8 blocked"],["Schedules","Digital sunset 22:00 to 06:30"],[T("Reset programs","Gates (Reset programs)"),"Day 3 of 7"],["Reason log","Why you opened apps"]].map(r=>`<div class="row"><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div><span class="chev">›</span></div>`).join("")}</div>${urge()}`;
+  <div class="card list">${[["Apps","8 blocked"],["Schedules","Digital sunset 22:00 to 06:30"],[T("Reset programs","Gates (Reset programs)"),"Day 3 of 7"],["Reason log","Why you opened apps"]].map(r=>`<div class="row" ${r[0].match(/Reset|Gates/)?`onclick="setV('E')"`:""}><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div><span class="chev">›</span></div>`).join("")}</div>${urge()}`;
 }
 /* D: Progress (hero = Life wheel; Goals; trends; reviews) */
 function radar(){
@@ -181,7 +183,40 @@ function D(){
   <div class="card"><div class="cap">Weight trend (neutral colour, no target line)</div><svg viewBox="0 0 220 70" width="100%"><polyline points="${w}" fill="none" stroke="var(--text2)" stroke-width="2"/></svg><div class="caption">Trend 71.2 kg. Raw numbers are one tap away.</div></div>
   <div class="card list">${[["Weekly review","Last done Sunday"],["Monthly review","Due 1 January"],["Writing and reading","4,120 words · 2 books"],["Mood and sleep","Plain trends, side by side"]].map(r=>`<div class="row"><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div><span class="chev">›</span></div>`).join("")}</div>`;
 }
-const FN={A,B,C,D};
+
+/* E: Reset (reached from Blocker). One hero: today's result. */
+function E(){
+  const on=$("#reset").checked;
+  const back=`<div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="setV('C')"><span class="chev">‹</span><span class="caption">Blocker</span></div>`;
+  if(!on)return back+`<div class="title">${T("Reset program","Gate")}</div>
+   <div class="card hero"><div class="title">${T("Start a Reset","Enter a gate")}</div><div class="body" style="opacity:.85;margin:4px 0 14px">Cut back chosen apps for a fixed run. A slipped day does not end it.</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">${[3,7,14].map(n=>`<span class="pill" style="background:var(--onPrimary);color:var(--primary);padding:8px 16px;font-size:14px">${n} days</span>`).join("")}</div>
+    <button class="btn onhero" style="width:100%">Choose what to cut</button></div>
+   <div class="caption">Not a medical or treatment programme. It is a way to practise doing less of something.</div>`;
+  const dots=[1,2,3,4,5,6,7].map(i=>`<i style="width:14px;height:14px;border-radius:50%;display:inline-block;background:${i<3?"var(--success)":i===3?"var(--onPrimary)":"transparent"};border:2px solid ${i<3?"var(--success)":"var(--onPrimary)"};opacity:${i>3?.45:1}"></i>`).join(" ");
+  return back+`<div class="title">${T("Reset program","Gate")}</div>
+   <div class="card hero"><div class="cap" style="color:inherit;opacity:.8">Day 3 of 7 · Short video and social</div>
+    <div class="title" style="margin:6px 0 10px">How did today go?</div><div style="display:flex;gap:6px;margin-bottom:14px">${dots}</div>
+    <div style="display:flex;gap:10px"><button class="btn onhero" style="flex:1">Held</button><button class="btn onhero" style="flex:1;opacity:.75">Slipped</button></div>
+    <div class="caption" style="color:inherit;opacity:.8;margin-top:8px">A slip is fine. Tomorrow starts clean.</div></div>
+   <div class="card list"><div class="row"><div class="rowtxt"><div class="label">What you cut</div><div class="caption">Group: Social (5 apps) · Schedule 22:00 to 06:30</div></div><span class="chev">›</span></div>
+    <div class="row"><div class="rowtxt"><div class="label">When the urge comes, I will…</div><div class="caption">Read one page (Starter version of Read 20 pages)</div></div><span class="chev">›</span></div>
+    <div class="row"><div class="rowtxt"><div class="label">Urges this program</div><div class="caption">6 logged · 4 resisted · most often: boredom, 22:00</div></div><span class="chev">›</span></div></div>
+   ${urge()}<div style="text-align:center"><button class="link">End this program</button></div>`;
+}
+/* F: Settings (reached from You). Grouped lists, no hero. */
+const sw=(on)=>`<span style="width:42px;height:24px;border-radius:99px;background:${on?"var(--primary)":"var(--border)"};position:relative;display:inline-block;flex:none"><i style="position:absolute;top:3px;${on?"right":"left"}:3px;width:18px;height:18px;border-radius:50%;background:${on?"var(--onPrimary)":"var(--surface)"}"></i></span>`;
+function F(){
+  const grp=(h,rows)=>`<div class="cap">${h}</div><div class="card list">${rows.map(r=>`<div class="row"><div class="rowtxt"><div class="label">${r[0]}</div><div class="caption">${r[1]}</div></div>${r[2]||'<span class="chev">›</span>'}</div>`).join("")}</div>`;
+  return `<div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="setV('B')"><span class="chev">‹</span><span class="caption">You</span></div><div class="title">Settings</div>
+   ${grp("Look",[["Skin",T("Calm (default)","System"),"<span class='pill'>Switch</span>"],["Light or dark","Follows the phone",'<span class="pill">Auto</span>']])}
+   ${grp("Blocking",[["Daily screen-time goal","3h 0m"],["Pause blocking","Sick day or travel"],["Reminders and quiet hours","Habit Cues at their time"]])}
+   ${grp("Optional modules",[["Daily plan","Pick your top 3 each morning",sw(false)],["Evening review","A short prompt at bedtime",sw(true)]])}
+   ${grp("Privacy",[["Lock the journal","Phone PIN or fingerprint",sw(true)]])}
+   ${grp("Backup",[["Export my data","One file, kept on your phone"],["Include journal in export","The file is not encrypted",sw(false)],["Import","Replaces current data after a backup"]])}
+   ${grp("About",[["Privacy and data","Nothing leaves this phone"],["Not a medical device","Habit and screen-time tool, not medical advice"]])}`;
+}
+const FN={A,B,C,D,E,F};
 const getV=()=>{const v=new URLSearchParams(location.search).get("variant");return KEYS.includes(v)?v:"A"};
 function setQ(k,v){const u=new URL(location);u.searchParams.set(k,v);history.replaceState(null,"",u)}
 const setV=v=>{setQ("variant",v);render()};
@@ -189,13 +224,13 @@ function render(){
   const v=getV();document.body.classList.toggle("system",$("#system").checked);
   document.body.classList.toggle("dark",$("#dark").checked&&!$("#system").checked);
   $("#screen").innerHTML=FN[v]();
-  $("#tabs").innerHTML=TABORDER.map(k=>`<div class="tab ${k===v?"on":""}" onclick="setV('${k}')"><b>${SCENES[k][1]}</b>${SCENES[k][0]}</div>`).join("");
+  $("#tabs").innerHTML=TABORDER.map(k=>`<div class="tab ${k===(PARENT[v]||v)?"on":""}" onclick="setV('${k}')"><b>${SCENES[k][1]}</b>${SCENES[k][0]}</div>`).join("");
   $("#vlabel").textContent=`${v} (${SCENES[v][0]}${sys()?" · System":" · Calm"})`;
 }
 const step=d=>setV(KEYS[(KEYS.indexOf(getV())+d+KEYS.length)%KEYS.length]);
 $("#prev").onclick=()=>step(-1);$("#next").onclick=()=>step(1);
 addEventListener("keydown",e=>{if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1)});
-["system","dark","review","fresh"].forEach(i=>$("#"+i).onchange=()=>{state.reviewDismissed=false;if(i==="system")setQ("skin",$("#system").checked?"system":"calm");render()});
+["system","dark","review","fresh","reset"].forEach(i=>$("#"+i).onchange=()=>{state.reviewDismissed=false;if(i==="system")setQ("skin",$("#system").checked?"system":"calm");render()});
 if(new URLSearchParams(location.search).get("skin")==="system")$("#system").checked=true;
 render();
 </script>
