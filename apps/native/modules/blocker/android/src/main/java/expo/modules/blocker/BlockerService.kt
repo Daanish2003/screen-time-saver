@@ -94,6 +94,8 @@ class BlockerService : Service(), BlockScreenActions {
     timers.post {
       if (!connected) return@post
       timers.wakeAtNextRuleChange(rulesWake)
+      // Payment mode starting or ending changes the status text and its action.
+      if (BlockerPrefs.status(this) == BlockingStatus.On) BlockingOffNotifier.refresh(this)
       host.remove()
       fg.current?.let { reevaluate(it) }
     }
@@ -108,6 +110,15 @@ class BlockerService : Service(), BlockScreenActions {
   /** Block for 30 min was accepted on a Nudge: re-evaluate so the block screen goes up now. */
   fun onNudgeBlock(pkg: String) {
     host.post { if (connected && fg.current == pkg) reevaluate(pkg) }
+  }
+
+  /** Payment mode: drops the block screen and pauses all blocking for 60 s; it lifts itself (see [RuleTimers]). */
+  override fun startPaymentMode() {
+    timers.post {
+      if (!connected) return@post
+      if (BlockerPrefs.payment(this).start()) BlockerLog.i(this, "payment_mode_started")
+      onSessionChanged()
+    }
   }
 
   /** Shows the Beast Mode emergency exit; false when no Beast Mode session is running. */
@@ -130,6 +141,7 @@ class BlockerService : Service(), BlockScreenActions {
       return START_NOT_STICKY
     }
     if (!connected) begin()
+    if (intent?.action == ACTION_PAYMENT) startPaymentMode()
     return START_STICKY
   }
 
@@ -232,6 +244,7 @@ class BlockerService : Service(), BlockScreenActions {
       pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start,
       BlockerPrefs.loadSchedules(this), BlockerPrefs.pause(this).isPaused(),
       BlockerPrefs.nudges(this).blockedUntil(pkg),
+      paymentMode = BlockerPrefs.payment(this).isActive(),
     )) {
       is Decision.Block -> blockScreen.show(d)
       Decision.Allow -> if (start != null) {
@@ -285,6 +298,8 @@ class BlockerService : Service(), BlockScreenActions {
 
   companion object {
     @Volatile var instance: BlockerService? = null
+    /** Intent action from the status notification that starts Payment mode. */
+    const val ACTION_PAYMENT = "app.stillquest.action.PAYMENT_MODE"
     private const val POLL_MS = 500L
 
     fun startIntent(c: Context): Intent = Intent(c, BlockerService::class.java)

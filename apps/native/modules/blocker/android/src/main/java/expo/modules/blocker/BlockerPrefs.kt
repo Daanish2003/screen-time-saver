@@ -10,7 +10,10 @@ import app.screentimesaver.rules.Blocklist
 import app.screentimesaver.rules.CounterStore
 import app.screentimesaver.rules.Counts
 import app.screentimesaver.rules.Limit
+import app.screentimesaver.rules.Gap
 import app.screentimesaver.rules.Gaps
+import app.screentimesaver.rules.PaymentMode
+import app.screentimesaver.rules.PaymentStore
 import app.screentimesaver.rules.FocusSession
 import app.screentimesaver.rules.FocusSessions
 import app.screentimesaver.rules.SessionRecord
@@ -65,6 +68,34 @@ object BlockerPrefs {
     (prefs(c).getString("schedules", "") ?: "").lines().mapNotNull { Schedule.parse(it) }
 
   private val systemClock = SystemClock
+
+  /** Payment mode (60 s pause of all blocking) over the SharedPreferences-backed store. */
+  fun payment(c: Context): PaymentMode = PaymentMode(systemClock, PrefsPaymentStore(c))
+
+  /**
+   * The open Payment mode window, and finished ones written straight into the Unprotected gaps list
+   * (same key and JSON as the app's GapStore, with kind "payment") so Insights shows them.
+   */
+  class PrefsPaymentStore(private val c: Context) : PaymentStore {
+    override fun current(): Wire.PaymentState? =
+      prefs(c).getString("payment", null)?.let { Wire.payment.parse(it) }
+
+    override fun setCurrent(state: Wire.PaymentState?) {
+      prefs(c).edit().apply {
+        if (state == null) remove("payment") else putString("payment", Wire.payment.encode(state))
+      }.apply()
+    }
+
+    override fun gaps(): List<Gap> = Gaps.parse(getItem(c, GAPS_KEY)).filter { it.kind == Gap.PAYMENT }
+
+    @Synchronized
+    override fun addGap(gap: Gap) {
+      setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
+    }
+
+    // Gaps stay in the shared list for Insights; nothing is drained from it.
+    override fun removeGaps(count: Int) {}
+  }
 
   /** Pause mode rules over the SharedPreferences-backed store. */
   fun pause(c: Context): Pause = Pause(systemClock, PrefsPauseStore(c))

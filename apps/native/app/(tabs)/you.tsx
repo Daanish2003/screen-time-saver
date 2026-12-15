@@ -1,15 +1,17 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { Card } from "heroui-native";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
-import { Container } from "@/components/container";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { QuestList } from "@/components/progress-cards";
+import { BossCard } from "@/components/boss-card";
+import { BuyFreeze } from "@/components/buy-freeze";
 import { RewardsCard } from "@/components/rewards-card";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { QCard, QLinkRow, QProgressBar, QScreen, QText } from "@/components/ui";
 import { refreshProgress, unlockedBadgeIds } from "@/lib/db/progress";
-import { BADGES, type ProgressResult } from "@/lib/progress";
 import { reporter } from "@/lib/log";
+import { BADGES, type ProgressResult } from "@/lib/progress";
+import { spacing } from "@/theme";
 
 export default function You() {
   const router = useRouter();
@@ -28,34 +30,35 @@ export default function You() {
     label: string,
     href: "/reason-log" | "/onboarding" | "/schedules" | "/settings",
   ) => (
-    <Pressable
+    <QLinkRow
       key={href}
       testID={`link-${href.slice(1)}`}
+      label={label}
       onPress={() => router.push(href)}
-      className="flex-row justify-between py-2"
-    >
-      <Text className="text-foreground">{label}</Text>
-      <Text className="text-muted">›</Text>
-    </Pressable>
+    />
   );
   return (
-    <Container className="p-6">
-      <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-3xl font-bold text-foreground">You</Text>
-        <ThemeToggle />
-      </View>
-      <Card variant="secondary" className="p-4 mb-4">
-        {link("Settings, blocking status and Heartbeat", "/settings")}
-      </Card>
+    <QScreen title="You" headerRight={<ThemeToggle />}>
+      <QCard>{link("Settings, blocking status and Heartbeat", "/settings")}</QCard>
       {progress ? (
         <>
-          <Card variant="secondary" className="p-4 mb-4">
-            <Card.Title>Level {progress.level.level}</Card.Title>
-            <Text testID="you-xp" className="text-muted">
+          <QCard style={{ gap: spacing.sm }}>
+            <QText variant="title" accessibilityRole="header">
+              Level {progress.level.level}
+            </QText>
+            <QProgressBar
+              fraction={
+                progress.level.forNext > 0 ? progress.level.intoLevel / progress.level.forNext : 0
+              }
+              label={`Level ${progress.level.level}, ${progress.level.intoLevel} of ${progress.level.forNext} XP to next Level`}
+            />
+            <QText testID="you-xp" tone="muted">
               {progress.xp} XP · {progress.level.intoLevel}/{progress.level.forNext} to next Level ·{" "}
               {progress.points} Points · {progress.streak}-day Streak
-            </Text>
-          </Card>
+            </QText>
+          </QCard>
+          <BossCard boss={progress.boss} />
+          <BuyFreeze points={progress.points} held={progress.freezes} onBought={refresh} />
           <QuestList
             title="Daily Quests"
             quests={progress.quests.filter((q) => q.period === "daily")}
@@ -67,26 +70,36 @@ export default function You() {
         </>
       ) : null}
       <RewardsCard points={progress?.points ?? 0} onSpent={refresh} />
-      <Card variant="secondary" className="p-4 gap-2 mb-4">
-        <Card.Title>Badges</Card.Title>
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Badges
+        </QText>
         {BADGES.map((b) => {
           const got = badges.includes(b.id);
           return (
-            <View key={b.id} testID={`badge-${b.id}`} className={got ? "" : "opacity-40"}>
-              <Text className="text-foreground">
+            <View
+              key={b.id}
+              testID={`badge-${b.id}`}
+              accessible
+              accessibilityLabel={`${got ? "Unlocked" : "Locked"}: ${b.title}. ${b.description}`}
+              style={{ opacity: got ? 1 : 0.5 }}
+            >
+              <QText>
                 {got ? "Unlocked: " : "Locked: "}
                 {b.title}
-              </Text>
-              <Text className="text-muted text-xs">{b.description}</Text>
+              </QText>
+              <QText variant="caption" tone="muted">
+                {b.description}
+              </QText>
             </View>
           );
         })}
-      </Card>
-      <Card variant="secondary" className="p-4">
+      </QCard>
+      <QCard>
         {link("Schedules and Pause", "/schedules")}
         {link("Reason log", "/reason-log")}
         {link("Permissions setup", "/onboarding")}
-      </Card>
-    </Container>
+      </QCard>
+    </QScreen>
   );
 }
