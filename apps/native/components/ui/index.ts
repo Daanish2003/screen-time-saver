@@ -1,4 +1,11 @@
 export { QButton } from "./button";
 export { QCard } from "./card";
+export { QChip } from "./chip";
 export { Companion } from "./companion";
+export { QInput } from "./input";
+export { QLinkRow } from "./link-row";
+export { QProgressBar } from "./progress-bar";
+export { QScreen } from "./screen";
+export { QStatTile } from "./stat-tile";
 export { QText } from "./text";
+export { QTrail } from "./trail";
