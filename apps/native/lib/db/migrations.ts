@@ -249,6 +249,25 @@ export const MIGRATIONS: string[] = [
     enabled INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL
   )`,
+  // v4 Areas (SPEC-v4 section 5, ticket #123): Areas group Habits. Additive: existing Habits get the
+  // column default 'mind'; nothing is dropped or rewritten. (SQLite cannot add a REFERENCES column
+  // with a non-NULL default, so habit.area_id is a plain text link to area.id.)
+  `CREATE TABLE area (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    builtin INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  INSERT INTO area (id, name, builtin, hidden, position, created_at, updated_at) VALUES
+    ('body', 'Body', 1, 0, 0, 0, 0),
+    ('mind', 'Mind', 1, 0, 1, 0, 0),
+    ('craft', 'Craft', 1, 0, 2, 0, 0),
+    ('people', 'People', 1, 0, 3, 0, 0),
+    ('money', 'Money', 1, 0, 4, 0, 0);
+  ALTER TABLE habit ADD COLUMN area_id TEXT NOT NULL DEFAULT 'mind'`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

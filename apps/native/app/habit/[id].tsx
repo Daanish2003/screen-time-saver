@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { HabitForm } from "@/components/habit-form";
-import { QButton, QCard, QScreen, QText } from "@/components/ui";
+import { QButton, QCard, QChip, QScreen, QText } from "@/components/ui";
+import { loadAreas, moveHabit } from "@/lib/area-store";
+import type { Area } from "@/lib/areas";
 import { mirrorHabitGates } from "@/lib/db/habit-gates";
 import { habitDb } from "@/lib/db/habits";
 import { archiveHabit, loadHabitLogs, loadHabits, updateHabit } from "@/lib/habit-store";
@@ -22,6 +24,7 @@ export default function HabitDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [logs, setLogs] = useState<HabitLog[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [remind, setRemind] = useState(false);
@@ -32,6 +35,7 @@ export default function HabitDetail() {
     (async () => {
       const db = await habitDb();
       setHabits(await loadHabits(db));
+      setAreas(await loadAreas(db));
       setLogs(await loadHabitLogs(db));
       setRemind((await loadReminderIds(db)).has(id));
     })().catch(reporter("habit-detail"));
@@ -61,6 +65,24 @@ export default function HabitDetail() {
         >
           {trail.map((d) => (
             <QText key={d}>{done.has(d) ? "●" : "·"}</QText>
+          ))}
+        </View>
+      </QCard>
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="label">Area</QText>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {areas.map((a) => (
+            <QChip
+              key={a.id}
+              testID={`habit-area-${a.id}`}
+              label={a.name}
+              selected={a.id === habit.areaId}
+              onPress={async () => {
+                const db = await habitDb();
+                await moveHabit(db, habit.id, a.id, Date.now());
+                setHabits(await loadHabits(db));
+              }}
+            />
           ))}
         </View>
       </QCard>

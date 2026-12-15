@@ -15,6 +15,7 @@ const habit = (id: string, extra: Partial<Habit> = {}): Habit => ({
   id,
   name: id,
   identityId: 1,
+  areaId: "mind",
   cue: { kind: "none" },
   starter: "s",
   full: "f",

@@ -59,6 +59,39 @@ describe("migrate", () => {
   });
 });
 
+describe("areas migration", () => {
+  function upTo(count: number) {
+    const raw = new DatabaseSync(":memory:");
+    raw.exec("PRAGMA foreign_keys = ON");
+    MIGRATIONS.slice(0, count).forEach((m) => raw.exec(m));
+    return raw;
+  }
+  const idx = MIGRATIONS.findIndex((m) => m.includes("CREATE TABLE area"));
+
+  it("is additive and seeds the five default Areas", () => {
+    expect(idx).toBeGreaterThan(-1);
+    expect(MIGRATIONS[idx]).not.toMatch(/DROP /);
+    const rows = upTo(idx + 1)
+      .prepare("SELECT id, hidden FROM area ORDER BY position")
+      .all() as { id: string; hidden: number }[];
+    expect(rows.map((r) => r.id)).toEqual(["body", "mind", "craft", "people", "money"]);
+    expect(rows.every((r) => r.hidden === 0)).toBe(true);
+  });
+
+  it("moves Habits made before it to Mind without rewriting them", () => {
+    const raw = upTo(idx);
+    raw.exec("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
+    raw.exec(
+      "INSERT INTO habit VALUES ('h1','Run',1,'none',NULL,'Shoes','Run','1234567',NULL,NULL,5,5)",
+    );
+    raw.exec(MIGRATIONS[idx]);
+    const h = raw.prepare("SELECT * FROM habit WHERE id='h1'").get() as any;
+    expect(h.area_id).toBe("mind");
+    expect(h.name).toBe("Run");
+    expect(h.updated_at).toBe(5);
+  });
+});
+
 describe("pause_period schema", () => {
   const sql = MIGRATIONS.find((m) => m.includes("CREATE TABLE pause_period")) ?? "";
 
