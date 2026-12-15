@@ -48,6 +48,14 @@ object BlockerPrefs {
   fun loadBlocklist(c: Context): Blocklist =
     Blocklist.of(prefs(c).getStringSet("blocklist", emptySet()) ?: emptySet())
 
+  /** Apps the owner marked as never blocked (ticket #54); the app's SQLite is the source of truth. */
+  fun saveExemptOwner(c: Context, packages: List<String>) {
+    prefs(c).edit().putStringSet("exempt_owner", Blocklist.of(packages).packages).apply()
+  }
+
+  fun loadExemptOwner(c: Context): Set<String> =
+    Blocklist.of(prefs(c).getStringSet("exempt_owner", emptySet()) ?: emptySet()).packages
+
   /** Limits mirrored by the app (group members already resolved), one per line. */
   fun saveLimits(c: Context, lines: List<String>) {
     prefs(c).edit().putString("limits", lines.joinToString("\n")).apply()

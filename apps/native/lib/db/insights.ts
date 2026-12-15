@@ -1,4 +1,5 @@
 import { nativeGapStore } from "../health-runtime";
+import { loadExemptMap } from "./exempt-store";
 import { buildInsights, INSIGHT_DAYS, type Insights } from "../insights";
 import { addDays } from "../progress";
 import { dayOf, type DailyUsage } from "../usage";
@@ -23,5 +24,11 @@ export async function loadInsights(now = Date.now()): Promise<Insights> {
     since,
   );
   const events = await recentBlockEvents(5000);
-  return buildInsights({ now, usage, events, gaps: nativeGapStore().list() });
+  return buildInsights({
+    now,
+    usage,
+    events,
+    gaps: nativeGapStore().list(),
+    exempt: await loadExemptMap(),
+  });
 }

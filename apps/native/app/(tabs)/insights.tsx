@@ -132,6 +132,12 @@ export default function InsightsScreen() {
         <QText variant="title" accessibilityRole="header">
           By app
         </QText>
+        {data.exemptMs > 0 && (
+          <QText testID="insights-exempt" tone="muted">
+            {formatMinutes(minutes(data.exemptMs))} in payment, banking and phone apps. These are
+            never blocked and never count toward Limits.
+          </QText>
+        )}
         {topApps.length === 0 ? (
           <QText tone="muted">No usage recorded yet.</QText>
         ) : (
@@ -145,6 +151,7 @@ export default function InsightsScreen() {
               <View style={row}>
                 <QText style={{ flex: 1 }} numberOfLines={1}>
                   {label(a.pkg)}
+                  {a.exempt ? " (never blocked)" : ""}
                 </QText>
                 <QText tone="muted">
                   {formatMinutes(minutes(a.ms))} · {a.opens} {a.opens === 1 ? "open" : "opens"}

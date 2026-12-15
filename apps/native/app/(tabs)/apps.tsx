@@ -16,6 +16,8 @@ import {
 import { todayUsage } from "@/lib/db/usage";
 import { GROUP_PRESETS, presetMembers, type Group } from "@/lib/groups";
 import { describeLimit, type LimitRow } from "@/lib/limits";
+import { addOwnerExempt, loadExemptMap, loadOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
+import { pickerEntries, type ExemptReason } from "@/lib/exempt";
 import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { reporter } from "@/lib/log";
@@ -31,6 +33,10 @@ export default function Apps() {
   const [groupsOpen, setGroupsOpen] = useState(false); // collapsed by default
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [exempt, setExempt] = useState<Map<string, ExemptReason>>(new Map());
+  const [ownerExempt, setOwnerExempt] = useState<string[]>([]);
+  const [exemptInput, setExemptInput] = useState("");
+  const [exemptError, setExemptError] = useState<string | null>(null);
   const [limits, setLimits] = useState<LimitRow[]>([]);
   const [limitForm, setLimitForm] = useState(false);
   const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
@@ -47,6 +53,8 @@ export default function Apps() {
     setBlocklist(r.blocklist);
     setGroups(r.groups);
     setLimits(await loadLimits());
+    setExempt(await loadExemptMap());
+    setOwnerExempt(await loadOwnerExempt());
     setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
   }, []);
 
@@ -67,7 +75,11 @@ export default function Apps() {
   );
   const nameOf = (b: BlockRow) => b.label ?? labels[b.pkg] ?? b.pkg;
   const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
-  const shown = installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()));
+  const shown = pickerEntries(
+    installed.filter((a) => a.label.toLowerCase().includes(query.toLowerCase())),
+    blocked,
+    exempt,
+  );
 
   const toggle = async (a: InstalledApp) => {
     await setBlocked(a.pkg, a.label, !blocked.has(a.pkg));
@@ -155,9 +167,16 @@ export default function Apps() {
               key={a.pkg}
               testID={`pick-${a.pkg}`}
               accessibilityRole="button"
-              accessibilityLabel={`${a.label}, ${blocked.has(a.pkg) ? "blocked, tap to unblock" : "tap to block"}`}
+              accessibilityState={{ disabled: a.disabled }}
+              accessibilityLabel={
+                a.reason
+                  ? `${a.label}, never blocked. ${a.reason}`
+                  : `${a.label}, ${a.blocked ? "blocked, tap to unblock" : "tap to block"}`
+              }
+              disabled={a.disabled}
               onPress={() => toggle(a)}
               style={{
+                opacity: a.disabled ? 0.6 : 1,
                 flexDirection: "row",
                 alignItems: "center",
                 justifyContent: "space-between",
@@ -165,13 +184,18 @@ export default function Apps() {
                 minHeight: 48,
               }}
             >
-              <QText style={{ flex: 1 }} numberOfLines={1}>
-                {a.label}
-              </QText>
+              <View style={{ flex: 1 }}>
+                <QText numberOfLines={1}>{a.label}</QText>
+                {a.reason && (
+                  <QText testID={`exempt-reason-${a.pkg}`} tone="muted">
+                    {a.reason}
+                  </QText>
+                )}
+              </View>
               <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
                 <QChip
-                  label={blocked.has(a.pkg) ? "Blocked" : "Block"}
-                  selected={blocked.has(a.pkg)}
+                  label={a.disabled ? "Never blocked" : a.blocked ? "Blocked" : "Block"}
+                  selected={a.blocked}
                 />
               </View>
             </Pressable>
@@ -188,6 +212,58 @@ export default function Apps() {
         ) : (
           blocklist.map(row)
         )}
+      </QCard>
+
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Never blocked ({ownerExempt.length} added by you)
+        </QText>
+        <QText tone="muted">
+          Payment, banking, wallet, phone and SMS apps are never blocked and never count toward
+          Limits. Add any other app by its package name.
+        </QText>
+        {ownerExempt.map((p) => (
+          <View
+            key={p}
+            style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
+          >
+            <QText style={{ flex: 1 }} numberOfLines={1}>
+              {labels[p] ?? p}
+            </QText>
+            <Pressable
+              testID={`remove-exempt-${p}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${labels[p] ?? p} from never blocked`}
+              hitSlop={8}
+              style={{ minHeight: 48, justifyContent: "center" }}
+              onPress={async () => {
+                await removeOwnerExempt(p);
+                await refresh();
+              }}
+            >
+              <QText tone="danger">Remove</QText>
+            </Pressable>
+          </View>
+        ))}
+        <QInput
+          testID="exempt-input"
+          value={exemptInput}
+          onChangeText={setExemptInput}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="com.example.bank"
+        />
+        {exemptError && <QText tone="danger">{exemptError}</QText>}
+        <QButton
+          testID="add-exempt"
+          label="Never block this app"
+          onPress={async () => {
+            const ok = await addOwnerExempt(exemptInput);
+            setExemptError(ok ? null : "That is not a package name, such as com.example.bank.");
+            if (ok) setExemptInput("");
+            await refresh();
+          }}
+        />
       </QCard>
 
       <QCard>

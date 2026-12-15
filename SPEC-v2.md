@@ -27,7 +27,7 @@ Amends [SPEC.md](SPEC.md) (the app was called Screen Time Saver). Each decision 
 
 ## 4. Exempt apps ([ticket](https://github.com/Daanish2003/screen-time-saver/issues/40), [research](https://github.com/Daanish2003/screen-time-saver/issues/46))
 
-Built from a bundled package-name list shipped with each release, default dialer and SMS read at runtime, apps discovered via `upi://pay` (declared in `<queries>`; no `QUERY_ALL_PACKAGES`) and owner additions. Shown **disabled with a reason** in the picker. Time in exempt apps shows in Insights but never counts toward Limits. Open: source real bank and UPI package names; Telecom getter permissions; verify discovery on the device.
+Built from a bundled package-name list shipped with each release, default dialer and SMS read at runtime, apps discovered via `upi://pay` (declared in `<queries>`; no `QUERY_ALL_PACKAGES`) and owner additions. Shown **disabled with a reason** in the picker. Time in exempt apps shows in Insights but never counts toward Limits. Bundled package names are sourced from Google Play listings (see `packages/wire-fixtures/exempt-bundled.tsv`). Open: Telecom getter permissions; verify `upi://pay` discovery on the device.
 
 ## 5. Security ([ticket](https://github.com/Daanish2003/screen-time-saver/issues/41), [audit](https://github.com/Daanish2003/screen-time-saver/issues/38))
 

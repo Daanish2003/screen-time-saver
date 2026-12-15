@@ -1,0 +1,21 @@
+# Bundled exempt apps (ticket #54): package <TAB> app name as listed on Google Play.
+# Each id was confirmed against its Google Play listing (https://play.google.com/store/apps/details?id=<package>,
+# HTTP 200 and the title below) on 2026-12-15. Package names from memory were rejected when the page was 404:
+# com.snapwork.hdfc, com.hdfc.retail.banking, com.kotak.mobile.banking, com.boi.bankingapp,
+# com.canarabank.mobile, com.upi.axispay, com.infinity.pnb. Banks not listed here are found through the
+# upi://pay discovery or added by the owner. Both the Kotlin ExemptApps.BUNDLED and the TypeScript
+# BUNDLED_EXEMPT list must equal this file, in this order.
+com.google.android.apps.nbu.paisa.user	Google Pay
+com.google.android.apps.walletnfcrel	Google Wallet
+com.phonepe.app	PhonePe
+net.one97.paytm	Paytm
+in.org.npci.upiapp	BHIM
+com.sbi.lotusintouch	YONO SBI
+com.csam.icici.bank.imobile	ICICI iMobile
+com.axis.mobile	Axis Mobile
+com.dreamplug.androidapp	CRED
+com.freecharge.android	Freecharge
+com.mobikwik_new	MobiKwik
+com.samsung.android.spay	Samsung Wallet
+com.google.android.dialer	Phone by Google
+com.google.android.apps.messaging	Google Messages

@@ -24,4 +24,12 @@ internal fun ModuleDefinitionBuilder.rulesApi(context: () -> Context) {
 
   // "NORMAL" | "FOCUS" | "BEAST"; Focus/Beast take away Continue on the block screen.
   Function("setMode") { mode: String -> BlockerPrefs.setMode(context(), Mode.valueOf(mode)) }
+
+  // Exempt apps (#54): the owner's additions replace the stored list; discovery is read on the device.
+  Function("setExemptApps") { packages: List<String> ->
+    BlockerPrefs.saveExemptOwner(context(), packages)
+    ExemptResolver.invalidate()
+  }
+  // "UPI\t<pkg>", "DIALER\t<pkg>", "SMS\t<pkg>" lines found at runtime; the app merges them with the bundled list.
+  Function("getDiscoveredExempt") { ExemptResolver.discoveredLines(context()) }
 }

@@ -230,11 +230,10 @@ class BlockerService : Service(), BlockScreenActions {
     }.getOrDefault(false)
 
   /**
-   * Hook for apps the owner must never be blocked in (exempt apps, payment mode). Not implemented
-   * here: those tickets extend the rules engine and wire it in at this one place.
+   * Apps the owner must never be blocked in: exempt apps (#54, see [ExemptResolver]). Payment mode (#55)
+   * is a flag on the engine call instead.
    */
-  @Suppress("UNUSED_PARAMETER")
-  private fun neverBlocked(pkg: String): Boolean = false
+  private fun neverBlocked(pkg: String): Boolean = pkg in ExemptResolver.exempt(this)
 
   private fun reevaluate(pkg: String) {
     if (neverBlocked(pkg)) return
@@ -244,12 +243,13 @@ class BlockerService : Service(), BlockScreenActions {
       pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start,
       BlockerPrefs.loadSchedules(this), BlockerPrefs.pause(this).isPaused(),
       BlockerPrefs.nudges(this).blockedUntil(pkg),
+      exempt = ExemptResolver.exempt(this),
       paymentMode = BlockerPrefs.payment(this).isActive(),
     )) {
       is Decision.Block -> blockScreen.show(d)
       Decision.Allow -> if (start != null) {
         nudges.arm(pkg)
-        engine.msUntilLimit(pkg, limits, start)?.let { ms ->
+        engine.msUntilLimit(pkg, limits, start, ExemptResolver.exempt(this))?.let { ms ->
           timers.limitIn(ms) { if (connected && fg.current == pkg) reevaluate(pkg) }
         }
       }
