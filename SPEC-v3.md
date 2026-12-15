@@ -20,16 +20,16 @@ The point of one app is the links between them (section 6), not three tabs side 
 
 Each feature in sections 4 and 5 exists to serve one of these. A feature that serves none is cut.
 
-| Idea                       | Where it lives                                                                                                          |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Identity-based habits      | One **Identity** statement; every completed Habit, Reset day and resisted Urge is a "vote" for it                       |
-| Make it obvious            | **Cue** (time and place) and **Habit stack** ("After I X, I will Y"); a reminder at the Cue                             |
-| Make it attractive         | Optional reward note (temptation bundling), the Companion and XP                                                        |
-| Make it easy               | **Starter version**: a 2-minute form of every Habit; scale up only after it sticks                                      |
-| Make it satisfying         | Trail, streak, Companion reactions, sound and haptics (already built in v2)                                             |
-| Never miss twice           | A missed day shows a recovery prompt; the streak only breaks on the second miss in a row                                |
-| Break bad habits (inverse) | Make it invisible and hard: the Blocker and Reset programs                                                              |
-| Review                     | **Weekly review**: what worked, what to shrink or grow, whether difficulty is right                                     |
+| Idea                       | Where it lives                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| Identity-based habits      | One **Identity** statement; every completed Habit, Reset day and resisted Urge is a "vote" for it |
+| Make it obvious            | **Cue** (time and place) and **Habit stack** ("After I X, I will Y"); a reminder at the Cue       |
+| Make it attractive         | Optional reward note (temptation bundling), the Companion and XP                                  |
+| Make it easy               | **Starter version**: a 2-minute form of every Habit; scale up only after it sticks                |
+| Make it satisfying         | Trail, streak, Companion reactions, sound and haptics (already built in v2)                       |
+| Never miss twice           | A missed day shows a recovery prompt; the streak only breaks on the second miss in a row          |
+| Break bad habits (inverse) | Make it invisible and hard: the Blocker and Reset programs                                        |
+| Review                     | **Weekly review**: what worked, what to shrink or grow, whether difficulty is right               |
 
 ## 3. Shared foundation (build first)
 

@@ -41,6 +41,19 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "setting", key: ["key"], merge: "replace" },
   { name: "boss_progress", key: ["id"], merge: "updated" },
   { name: "intent_note", key: ["id"], merge: "updated" },
+  { name: "progress_event", key: ["type", "source_id"], merge: "ignore" },
+  { name: "reset_program", key: ["id"], merge: "updated" },
+  { name: "reset_day", key: ["program_id", "date"], merge: "replace" },
+  { name: "reset_created", key: ["program_id", "kind", "ref"], merge: "ignore" },
+  { name: "urge", key: ["id"], merge: "ignore" },
+  { name: "urge_trigger", key: ["name"], merge: "ignore" },
+  { name: "identity", key: ["id"], merge: "updated" },
+  { name: "habit", key: ["id"], merge: "updated" },
+  { name: "habit_log", key: ["habit_id", "day"], merge: "replace" },
+  { name: "block_gate", key: ["pkg"], merge: "replace" },
+  { name: "weekly_review", key: ["week_start"], merge: "updated" },
+  { name: "weekly_review_choice", key: ["week_start", "habit_id"], merge: "replace" },
+  { name: "habit_reminder", key: ["habit_id"], merge: "updated" },
 ];
 
 export class ImportError extends Error {}

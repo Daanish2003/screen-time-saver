@@ -1,8 +1,10 @@
 import Blocker from "../../modules/blocker";
 import { drainQueue } from "../drain";
 import type { SessionRecordRow } from "../focus";
+import { recordEvent, sessionFinishedEvent } from "../progress-events";
 import { sessionRecord } from "../wire";
 import { getDb, transaction } from "./index";
+import { sqlWriter } from "./sql-writer";
 
 /** Native session outcomes -> SQLite. Safe to call often: inserts are keyed by start time. */
 export async function drainSessionOutcomes(): Promise<number> {
@@ -22,6 +24,7 @@ export async function drainSessionOutcomes(): Promise<number> {
         r.actualMillis,
         r.outcome,
       );
+      if (r.outcome === "COMPLETED") await recordEvent(sqlWriter(db), sessionFinishedEvent(r));
     },
   });
   return rows.length;

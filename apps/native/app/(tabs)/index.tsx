@@ -3,7 +3,9 @@ import { View } from "react-native";
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { BossCard } from "@/components/boss-card";
 import { IntentCheckin } from "@/components/intent-checkin";
+import { ResetCard } from "@/components/reset-card";
 import { Ring } from "@/components/ring";
+import { TodayHabits } from "@/components/today-habits";
 import { Companion, QCard, QProgressBar, QScreen, QText, QTrail } from "@/components/ui";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { useHomeData } from "@/lib/use-home-data";
@@ -18,6 +20,7 @@ export default function Home() {
     <QScreen>
       <BlockingOffBanner />
       <IntentCheckin />
+      <TodayHabits />
       <View style={{ alignItems: "center" }}>
         <Companion state={mood} size={96} />
       </View>
@@ -51,6 +54,8 @@ export default function Home() {
           {progress?.points ?? 0} Points
         </QText>
       </View>
+
+      <ResetCard />
 
       <QCard testID="home-trail" style={{ gap: spacing.md }}>
         <QText variant="title" accessibilityRole="header">

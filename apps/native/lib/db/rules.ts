@@ -6,6 +6,7 @@ import { applyPreset, type Block, type BlocklistState, type Group } from "../gro
 import { getDb } from "./index";
 import { mirrorSchedules } from "./schedules";
 import { loadExemptMap } from "./exempt-store";
+import { mirrorHabitGates } from "./habit-gates";
 
 export interface BlockRow extends Block {
   label: string | null;
@@ -67,6 +68,7 @@ export async function mirrorLimits() {
     ),
   );
   await mirrorSchedules(); // Group membership resolves Schedule targets too
+  await mirrorHabitGates(); // a removed Block drops its gate
   mirrorStreakSoon(); // Limits decide the Streak
 }
 
@@ -101,6 +103,7 @@ export async function setBlocked(pkg: string, label: string | null, blocked: boo
       Date.now(),
     );
   } else {
+    await db.runAsync("DELETE FROM block_gate WHERE pkg = ?", pkg);
     await db.runAsync("DELETE FROM block WHERE pkg = ?", pkg);
   }
   await mirrorBlocklist();

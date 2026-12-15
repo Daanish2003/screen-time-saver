@@ -24,6 +24,7 @@ import app.screentimesaver.rules.PassStore
 import app.screentimesaver.rules.Pause
 import app.screentimesaver.rules.PausePeriod
 import app.screentimesaver.rules.PauseStore
+import app.screentimesaver.rules.HabitGate
 import app.screentimesaver.rules.Schedule
 import app.screentimesaver.rules.NudgeRecord
 import app.screentimesaver.rules.NudgeSettings
@@ -75,6 +76,14 @@ object BlockerPrefs {
 
   fun loadSchedules(c: Context): List<Schedule> =
     (prefs(c).getString("schedules", "") ?: "").lines().mapNotNull { Schedule.parse(it) }
+
+  /** Habit gates mirrored by the app (Block packages resolved, cleared-until set when the Habit is done today), one per line. */
+  fun saveHabitGates(c: Context, lines: List<String>) {
+    prefs(c).edit().putString("habit_gates", lines.joinToString("\n")).apply()
+  }
+
+  fun loadHabitGates(c: Context): List<HabitGate> =
+    (prefs(c).getString("habit_gates", "") ?: "").lines().mapNotNull { HabitGate.parse(it) }
 
   private val systemClock = SystemClock
 

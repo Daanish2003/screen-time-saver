@@ -259,10 +259,41 @@ describe("evaluateProgress: quests", () => {
   });
 });
 
+describe("evaluateProgress: Reset and the weekly boss", () => {
+  it("counts a Reset completion this week toward the boss", () => {
+    const base = evaluateProgress(input()).boss.progress;
+    const award: Award = {
+      id: "r",
+      atMillis: at("2026-03-11"),
+      reason: "RESET_COMPLETE",
+      sourceId: "p1",
+      xp: 100,
+      points: 50,
+    };
+    const r = evaluateProgress(input({ awards: [award] }));
+    expect(r.boss.progress).toBeGreaterThan(base);
+    const old = evaluateProgress(input({ awards: [{ ...award, atMillis: at("2026-02-20") }] }));
+    expect(old.boss.progress).toBe(base);
+  });
+});
+
 describe("evaluateProgress: badges", () => {
-  it("has about ten fixed Badges", () => {
-    expect(BADGES).toHaveLength(10);
-    expect(new Set(BADGES.map((b) => b.id)).size).toBe(10);
+  it("has thirteen fixed Badges, Habit and Reset ones included", () => {
+    expect(BADGES).toHaveLength(13);
+    expect(new Set(BADGES.map((b) => b.id)).size).toBe(13);
+    expect(BADGES.map((b) => b.id)).toContain("reset-complete");
+  });
+  it("unlocks Habit Badges from the Habit facts", () => {
+    expect(evaluateProgress(input()).newBadges).not.toContain("habit-first");
+    const r = evaluateProgress(input({ habits: { bestStreak: 7, logged: 9 } }));
+    expect(r.newBadges).toEqual(expect.arrayContaining(["habit-first", "habit-streak-7"]));
+    const few = evaluateProgress(input({ habits: { bestStreak: 6, logged: 6 } }));
+    expect(few.newBadges).toContain("habit-first");
+    expect(few.newBadges).not.toContain("habit-streak-7");
+  });
+  it("shows a completed Reset program's stored Badge as earned, never re-unlocking it", () => {
+    const r = evaluateProgress(input({ unlockedBadges: ["reset-complete"] }));
+    expect(r.newBadges).not.toContain("reset-complete");
   });
   it("unlocks first-focus and long-session on a 60 minute session", () => {
     const r = evaluateProgress(input({ sessions: [session("2026-03-12", 60)] }));

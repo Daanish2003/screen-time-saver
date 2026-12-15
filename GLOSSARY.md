@@ -107,3 +107,43 @@ _Avoid_: Ping, keepalive
 **Unprotected gap**:
 A span between the last Heartbeat and the moment the app noticed the service was off, shown in Insights.
 _Avoid_: Outage, downtime
+
+**Habit**:
+A small repeated action the owner wants to do, with a Cue, a Starter version and a full version; at most 7 are active.
+_Avoid_: Task, goal
+
+**Identity**:
+The one "I am someone who..." statement that Habits, Reset and the Blocker all vote for; its score counts the votes of the last 30 days.
+_Avoid_: Profile, persona
+
+**Cue**:
+What prompts a Habit: a time, a place or finishing another Habit.
+_Avoid_: Trigger (a Trigger belongs to an Urge)
+
+**Starter version**:
+The 2-minute form of a Habit, kept to one short sentence; doing it counts and keeps the streak.
+_Avoid_: Easy mode, minimum
+
+**Habit stack**:
+Habits chained by "after Habit X", ordered by Cue time; at most 3 in a chain.
+_Avoid_: Routine
+
+**Habit gate**:
+A Block set to stay locked until a chosen Habit is done today; Payment mode and Exempt apps still override it.
+_Avoid_: Habit lock
+
+**Reset program**:
+A 3, 7 or 14 day run in which the owner cuts back chosen apps; a slipped day does not end it.
+_Avoid_: Challenge, cleanse, treatment
+
+**Urge**:
+A logged moment of wanting to open a distracting app, with a Trigger, intensity 1 to 5 and whether it was resisted or gave in.
+_Avoid_: Craving, relapse
+
+**Trigger**:
+What set an Urge off (Boredom, Stress, Before bed, or the owner's own).
+_Avoid_: Cause, Cue
+
+**Weekly review**:
+A once-a-week look back at each Habit, where the owner picks to keep, shrink or drop it.
+_Avoid_: Report (the Sunday report is the Blocker's)

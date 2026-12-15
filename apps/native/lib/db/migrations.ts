@@ -142,6 +142,113 @@ export const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL,
     UNIQUE (at_millis, pkg)
   )`,
+  // Progress events (SPEC-v3, ticket #72): every event the shared progress module has taken, from
+  // any source (Habits, Reset, Blocker). (type, source_id) is unique so recording is idempotent.
+  // Per-source Streaks and the Identity score are derived from this table.
+  `CREATE TABLE progress_event (
+    type TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    at_millis INTEGER NOT NULL,
+    PRIMARY KEY (type, source_id)
+  )`,
+  // Reset module (SPEC-v3 section 5, ticket #76). `start` is the local date of day 1; group_id,
+  // pkgs (JSON array) and schedule_id say what the program cuts (rules are written by #77) and are
+  // plain text, not foreign keys, so deleting a Group never breaks history. The Trigger table is
+  // named urge_trigger because `trigger` is an SQL keyword; presets live in code, only owner
+  // additions are stored. Urge intensity is 1 to 5.
+  `CREATE TABLE reset_program (
+    id TEXT PRIMARY KEY NOT NULL,
+    length INTEGER NOT NULL CHECK (length IN (3, 7, 14)),
+    start TEXT NOT NULL,
+    group_id TEXT,
+    pkgs TEXT NOT NULL DEFAULT '[]',
+    schedule_id TEXT,
+    replacement TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'completed', 'abandoned')),
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE reset_day (
+    program_id TEXT NOT NULL REFERENCES reset_program (id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    result TEXT NOT NULL CHECK (result IN ('held', 'slipped')),
+    PRIMARY KEY (program_id, date)
+  );
+  CREATE TABLE urge (
+    id TEXT PRIMARY KEY NOT NULL,
+    logged_at INTEGER NOT NULL,
+    trigger_name TEXT NOT NULL,
+    intensity INTEGER NOT NULL CHECK (intensity BETWEEN 1 AND 5),
+    outcome TEXT NOT NULL CHECK (outcome IN ('resisted', 'gave_in')),
+    note TEXT,
+    pkg TEXT
+  );
+  CREATE TABLE urge_trigger (
+    name TEXT PRIMARY KEY NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  // Habits (SPEC-v3, ticket #73): the single Identity row, Habits and their daily logs. A Habit's
+  // Cue is cue_kind plus cue_value (time "HH:MM", place text, or the id of the Habit it follows).
+  // At most one log per Habit per local day; a full log upgrades a Starter one.
+  `CREATE TABLE identity (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE habit (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    identity_id INTEGER NOT NULL REFERENCES identity (id),
+    cue_kind TEXT NOT NULL CHECK (cue_kind IN ('none', 'time', 'place', 'after')),
+    cue_value TEXT,
+    starter TEXT NOT NULL,
+    full_version TEXT NOT NULL,
+    active_days TEXT NOT NULL,
+    reward_note TEXT,
+    archived_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE habit_log (
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    day TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('starter', 'full')),
+    logged_at INTEGER NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  )`,
+  // Habit gate (SPEC-v3 section 6, ticket #75): a Block locked until a Habit is done today.
+  `CREATE TABLE block_gate (
+    pkg TEXT PRIMARY KEY NOT NULL,
+    habit_id TEXT NOT NULL REFERENCES habit (id)
+  )`,
+  // Reset rules (SPEC-v3 section 6, ticket #77): the Blocker rules a Reset program created, so ending
+  // it removes exactly those and never rules the owner already had. kind: 'block' (ref = pkg) or
+  // 'schedule' (ref = schedule id).
+  `CREATE TABLE reset_created (
+    program_id TEXT NOT NULL REFERENCES reset_program (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('block', 'schedule')),
+    ref TEXT NOT NULL,
+    PRIMARY KEY (program_id, kind, ref)
+  )`,
+  // v3.3: Weekly review (week_start is the local Monday) and per-Habit reminder opt-in.
+  `CREATE TABLE weekly_review (
+    week_start TEXT PRIMARY KEY NOT NULL,
+    note TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE weekly_review_choice (
+    week_start TEXT NOT NULL REFERENCES weekly_review (week_start),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    choice TEXT NOT NULL CHECK (choice IN ('keep', 'shrink', 'grow')),
+    PRIMARY KEY (week_start, habit_id)
+  );
+  CREATE TABLE habit_reminder (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    enabled INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

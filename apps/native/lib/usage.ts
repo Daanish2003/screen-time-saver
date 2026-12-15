@@ -21,6 +21,12 @@ export function dayOf(millis: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** The next local midnight after [millis]. */
+export function nextLocalMidnight(millis: number): number {
+  const d = new Date(millis);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+}
+
 /** Rolls Stays into per-day, per-app totals. A Stay over midnight is split; its open counts on the day it began. */
 export function rollStays(stays: Stay[]): DailyUsage[] {
   const rows = new Map<string, DailyUsage>();
@@ -35,9 +41,7 @@ export function rollStays(stays: Stay[]): DailyUsage[] {
     let cursor = s.startMillis;
     let first = true;
     while (cursor < s.endMillis) {
-      const d = new Date(cursor);
-      const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
-      const end = Math.min(s.endMillis, nextMidnight);
+      const end = Math.min(s.endMillis, nextLocalMidnight(cursor));
       add(dayOf(cursor), s.pkg, end - cursor, first ? 1 : 0);
       first = false;
       cursor = end;

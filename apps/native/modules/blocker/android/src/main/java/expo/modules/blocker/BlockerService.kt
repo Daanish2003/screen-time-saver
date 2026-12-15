@@ -14,6 +14,8 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
+import android.net.Uri
+import app.screentimesaver.rules.BlockLinks
 import app.screentimesaver.rules.BlockingStatus
 import app.screentimesaver.rules.Decision
 import app.screentimesaver.rules.ForegroundChange
@@ -240,6 +242,7 @@ class BlockerService : Service(), BlockScreenActions {
       BlockerPrefs.nudges(this).blockedUntil(pkg),
       exempt = exempt,
       paymentMode = BlockerPrefs.payment(this).isActive(),
+      gates = BlockerPrefs.loadHabitGates(this),
     )) {
       is Decision.Block -> blockScreen.show(d)
       Decision.Allow -> if (start != null) {
@@ -273,6 +276,21 @@ class BlockerService : Service(), BlockScreenActions {
     closeStay()
     // Allowed from the background because the app holds the overlay permission.
     startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+  }
+
+  override fun logUrge(pkg: String) = openInApp(pkg, BlockLinks.urge(pkg))
+
+  override fun doStarterVersion(pkg: String) = openInApp(pkg, BlockLinks.STARTER)
+
+  /** Leaves the blocked app (counts as going back) and opens a route of this app; no new permission. */
+  private fun openInApp(pkg: String, link: String) {
+    val event = recorder.outcome(pkg, Outcome.WENT_BACK)
+    BlockerLog.i(this, "outcome_recorded ${event.toLine()}")
+    host.remove()
+    closeStay()
+    startActivity(
+      Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
   }
 
   override fun emergencyExit() {
