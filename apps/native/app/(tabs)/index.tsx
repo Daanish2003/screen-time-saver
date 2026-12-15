@@ -7,12 +7,14 @@ import { IntentCheckin } from "@/components/intent-checkin";
 import { TodayHabits } from "@/components/today-habits";
 import { QButton, QLoading, QPlayerStrip, QScreen, QToast, QSkeletonCard } from "@/components/ui";
 import { useHomeData } from "@/lib/use-home-data";
+import { useProgressTab } from "@/lib/use-progress-tab";
 import { spacing } from "@/theme";
 
 /** Today: Identity, one "Next up" hero, the Habit checklist, the player strip (Rank, Level, XP, Streak), and the urge link. */
 export default function Home() {
   const router = useRouter();
   const { loaded, progress } = useHomeData();
+  const tab = useProgressTab();
   const [toast, setToast] = useState<string | null>(null);
 
   if (!loaded) {
@@ -39,6 +41,7 @@ export default function Home() {
           intoLevel={level.intoLevel}
           forNext={level.forNext}
           streak={streak}
+          stats={tab?.stats}
         />
       ) : null}
       <View style={{ alignItems: "center", paddingTop: spacing.sm }}>
