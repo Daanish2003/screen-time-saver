@@ -11,6 +11,7 @@ import { playSound } from "./sound";
 import type { BlockEventRow, SessionRecordRow } from "./wire";
 
 const CELEBRATE_MS = 6_000;
+const NOW_TICK_MS = 60_000;
 
 function playHaptic(cue: HapticCue) {
   if (cue === "none" || Platform.OS === "web") return;
@@ -40,6 +41,13 @@ export function useCompanionState(input: UseCompanionStateInput) {
   const { progress, blocks = [], sessions = [], onBlockScreen, silent = false } = input;
   const prev = useRef<RewardSnapshot | null>(null);
   const [celebrating, setCelebrating] = useState(false);
+  // Impure clock reads stay out of render: seed once, then tick so the mood keeps up with time.
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), NOW_TICK_MS);
+    return () => clearInterval(t);
+  }, []);
 
   const level = progress?.level.level;
   const badgeKey = progress?.newBadges.join(",") ?? "";
@@ -67,7 +75,7 @@ export function useCompanionState(input: UseCompanionStateInput) {
   }, [level, badgeKey, finished, silent, reduceMotion]);
 
   return companionStateFor({
-    now: Date.now(),
+    now,
     streak: progress?.streak ?? 0,
     blocks,
     sessions,
