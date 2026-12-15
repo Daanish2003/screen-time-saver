@@ -339,6 +339,27 @@ export const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+
+  // v4 Life wheel (SPEC-v4 section 8, ticket #137): monthly Area ratings, the Monthly review and the
+  // yearly focus word. Additive; month is YYYY-MM and year is YYYY in local time.
+  `CREATE TABLE life_wheel_rating (
+    month TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 10),
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (month, area_id)
+  );
+  CREATE TABLE monthly_review (
+    month TEXT PRIMARY KEY NOT NULL,
+    focus TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE yearly_focus (
+    year TEXT PRIMARY KEY NOT NULL,
+    word TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

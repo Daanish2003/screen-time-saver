@@ -67,6 +67,9 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO goal VALUES ('gl1','Run 5k','body','2027-01-01','active',NULL,5,5)");
   await q("INSERT INTO goal_milestone VALUES ('gm1','gl1','First 1k',0,6,5)");
   await q("INSERT INTO goal_habit VALUES ('gl1','h1')");
+  await q("INSERT INTO life_wheel_rating VALUES ('2026-11','body',6,5)");
+  await q("INSERT INTO monthly_review VALUES ('2026-11','Walk more',5,5)");
+  await q("INSERT INTO yearly_focus VALUES ('2026','Steady',5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
   await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
