@@ -7,6 +7,7 @@
  */
 import { createHabit } from "./habit-store";
 import type { SqlDb } from "./db/sql-writer";
+import { getSetting, putSetting } from "./setting-store";
 import { loadSleepRest } from "./sleep-store";
 import { recordEvent } from "./progress-events";
 import { dayOf } from "./usage";
@@ -55,10 +56,7 @@ export async function loadCheckins(db: SqlDb): Promise<Checkin[]> {
 }
 
 async function moodHabitId(db: SqlDb): Promise<string | null> {
-  const r = (await db.all("SELECT value FROM setting WHERE key = ?", HABIT_KEY)) as {
-    value: string;
-  }[];
-  return r[0]?.value ?? null;
+  return getSetting(db, HABIT_KEY);
 }
 
 /** Creates the "Mood check-in" Habit in Mind (once). Starts with the Starter: one tap. */
@@ -78,7 +76,7 @@ export async function addMoodHabit(db: SqlDb, now: number): Promise<MoodResult<{
     now,
   );
   if (!r.ok) return r;
-  await db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", HABIT_KEY, r.id);
+  await putSetting(db, HABIT_KEY, r.id);
   return { ok: true, id: r.id };
 }
 
@@ -90,11 +88,17 @@ export async function saveCheckin(
   newId: () => string = defaultId,
 ): Promise<MoodResult<{ id: string }>> {
   if (!validScore(input.mood) || !validScore(input.energy)) {
-    return { ok: false, error: "Pick a number from 1 to 5 for mood and energy." };
+    return {
+      ok: false,
+      error: "Pick a number from 1 to 5 for mood and energy.",
+    };
   }
   const note = input.note.trim();
   if (note.length > MAX_NOTE_LENGTH) {
-    return { ok: false, error: `Keep the note under ${MAX_NOTE_LENGTH} characters.` };
+    return {
+      ok: false,
+      error: `Keep the note under ${MAX_NOTE_LENGTH} characters.`,
+    };
   }
   const day = dayOf(now);
   const today = (await db.all("SELECT COUNT(*) AS n FROM mood_checkin WHERE day = ?", day)) as {
@@ -184,7 +188,9 @@ export function moodTrend(i: TrendInput): { rows: TrendRow[]; copy: string } {
 export async function loadMoodTrend(db: SqlDb, days: string[]) {
   const checkins = await loadCheckins(db);
   const logs = (await db.all("SELECT day FROM habit_log")) as { day: string }[];
-  const urgeRows = (await db.all("SELECT logged_at FROM urge")) as { logged_at: number }[];
+  const urgeRows = (await db.all("SELECT logged_at FROM urge")) as {
+    logged_at: number;
+  }[];
   const count = (ds: string[]) =>
     ds.reduce<Record<string, number>>((m, d) => ((m[d] = (m[d] ?? 0) + 1), m), {});
   return moodTrend({

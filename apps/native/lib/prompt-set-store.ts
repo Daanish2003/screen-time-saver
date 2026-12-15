@@ -7,8 +7,15 @@
 import type { SqlDb } from "./db/sql-writer";
 import { createHabit, logHabit, type SaveResult } from "./habit-store";
 import { addDays } from "./progress";
+import {
+  COMMUNICATION_TEMPLATES,
+  REFLECTION_TEMPLATES,
+  type PromptHabitTemplate,
+} from "./template-registry";
 import { dayOf } from "./usage";
 import { newId } from "./uuid";
+
+export { COMMUNICATION_TEMPLATES, REFLECTION_TEMPLATES, type PromptHabitTemplate };
 
 export interface PromptSet {
   id: string;
@@ -51,66 +58,6 @@ export const PROMPT_SETS: Record<string, PromptSet> = {
     changeIndex: 2,
   },
 };
-
-export interface PromptHabitTemplate {
-  id: string;
-  name: string;
-  starter: string;
-  full: string;
-  setId: string;
-  cue: { kind: "none" } | { kind: "time"; time: string };
-}
-
-const comm = (id: string, name: string, starter: string, full: string): PromptHabitTemplate => ({
-  id,
-  name,
-  starter,
-  full,
-  setId: "communication",
-  cue: { kind: "none" },
-});
-
-export const COMMUNICATION_TEMPLATES: PromptHabitTemplate[] = [
-  comm(
-    "comm-start-conversation",
-    "Start one conversation",
-    "Say hello first",
-    "Start one conversation",
-  ),
-  comm(
-    "comm-speak-up",
-    "Speak up once in a meeting",
-    "Prepare one sentence",
-    "Speak up once in a meeting",
-  ),
-  comm("comm-ask-question", "Ask one question", "Write the question down", "Ask one question"),
-  comm("comm-thank-you", "Say a thank-you", "Think of who to thank", "Say a thank-you out loud"),
-  comm(
-    "comm-listen",
-    "Listen without interrupting",
-    "Listen for one minute",
-    "Listen without interrupting",
-  ),
-];
-
-export const REFLECTION_TEMPLATES: PromptHabitTemplate[] = [
-  {
-    id: "gratitude",
-    name: "Gratitude",
-    starter: "Name one good thing",
-    full: "Write three good things",
-    setId: "gratitude",
-    cue: { kind: "none" },
-  },
-  {
-    id: "evening-review",
-    name: "Evening review",
-    starter: "Name one thing that went well",
-    full: "Answer the evening review",
-    setId: "evening-review",
-    cue: { kind: "time", time: "22:00" },
-  },
-];
 
 const ALL_TEMPLATES = [...COMMUNICATION_TEMPLATES, ...REFLECTION_TEMPLATES];
 

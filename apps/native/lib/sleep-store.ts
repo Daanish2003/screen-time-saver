@@ -11,6 +11,7 @@
  */
 import { bedtimePreset } from "./bedtime";
 import type { SqlDb } from "./db/sql-writer";
+import { getSetting, putSetting } from "./setting-store";
 import { archiveHabit, createHabit, type SaveResult } from "./habit-store";
 import { loadMeasurements, logMeasurement, setMeasurement } from "./measurement-store";
 import { BACKFILL_MESSAGE, canBackfill } from "./measurements";
@@ -54,15 +55,6 @@ export function durationMinutes(bedtime: string, wakeTime: string): number | nul
   if (b === null || w === null || b === w) return null;
   return (w - b + 1440) % 1440;
 }
-
-async function getSetting(db: SqlDb, key: string): Promise<string | null> {
-  const r = (await db.all("SELECT value FROM setting WHERE key = ?", key)) as {
-    value: string;
-  }[];
-  return r[0]?.value ?? null;
-}
-const putSetting = (db: SqlDb, key: string, value: string) =>
-  db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", key, value);
 
 interface SleepRow {
   day: string;
@@ -134,7 +126,10 @@ export async function saveSleep(
   if (!habit.ok) return habit;
   const exists = (await loadMeasurements(db)).some((m) => m.habitId === habit.id);
   if (!exists) {
-    return { ok: false, error: "The Sleep Habit lost its number. Open the Habit to fix it." };
+    return {
+      ok: false,
+      error: "The Sleep Habit lost its number. Open the Habit to fix it.",
+    };
   }
   await db.run(
     `INSERT INTO sleep_log (day, bedtime, wake_time, rest, minutes, updated_at)

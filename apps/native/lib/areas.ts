@@ -6,6 +6,18 @@
 /** The five default Areas. Custom Areas have their own generated ids. */
 export type AreaId = "body" | "mind" | "craft" | "people" | "money";
 
+/** The default Areas, in order. */
+export const AREA_IDS: readonly AreaId[] = ["body", "mind", "craft", "people", "money"];
+
+export function isAreaId(id: string): id is AreaId {
+  return (AREA_IDS as readonly string[]).includes(id);
+}
+
+/** The entry of an Area-keyed map for [areaId], or undefined for an Area of the owner's own. */
+export function forArea<T>(map: Record<AreaId, T>, areaId: string): T | undefined {
+  return isAreaId(areaId) ? map[areaId] : undefined;
+}
+
 export const MAX_CUSTOM_AREAS = 2;
 export const MAX_AREA_NAME_LENGTH = 24;
 /** Habits made before v4 (and Habits created without a choice) live here. */

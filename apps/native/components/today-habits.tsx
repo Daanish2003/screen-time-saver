@@ -112,9 +112,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
             label={target === "starter" ? "Do the Starter version" : "Done"}
             variant="primary"
             size="lg"
-            onPress={() =>
-              tapHabit(heroHabit.habit.id, target)
-            }
+            onPress={() => tapHabit(heroHabit.habit.id, target)}
           />
         )}
       </QCard>
@@ -148,12 +146,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
       {moLine ? (
         <QCard testID="mo-line" variant="tinted" style={{ gap: spacing.xs }}>
           <QText tone="onSecondary">{moLine}</QText>
-          <QButton
-            testID="mo-line-dismiss"
-            label="Dismiss"
-            variant="ghost"
-            onPress={dismissMo}
-          />
+          <QButton testID="mo-line-dismiss" label="Dismiss" variant="ghost" onPress={dismissMo} />
         </QCard>
       ) : null}
       {hero}

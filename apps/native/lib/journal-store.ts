@@ -5,6 +5,7 @@
  * as any Habit.
  */
 import type { SqlDb } from "./db/sql-writer";
+import { getSetting, putSetting } from "./setting-store";
 import { logHabit } from "./habit-store";
 import {
   JOURNAL_HABIT_ID,
@@ -119,14 +120,10 @@ export async function saveEntry(
 // ---- settings --------------------------------------------------------------------------------
 
 async function flag(db: SqlDb, key: string): Promise<boolean> {
-  const rows = (await db.all("SELECT value FROM setting WHERE key = ?", key)) as {
-    value: string;
-  }[];
-  return rows[0]?.value === "1";
+  return (await getSetting(db, key)) === "1";
 }
 
-const setFlag = (db: SqlDb, key: string, on: boolean) =>
-  db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", key, on ? "1" : "0");
+const setFlag = (db: SqlDb, key: string, on: boolean) => putSetting(db, key, on ? "1" : "0");
 
 export const isJournalLocked = (db: SqlDb) => flag(db, JOURNAL_LOCK_KEY);
 export const setJournalLocked = (db: SqlDb, on: boolean) => setFlag(db, JOURNAL_LOCK_KEY, on);

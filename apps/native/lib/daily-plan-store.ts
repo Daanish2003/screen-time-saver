@@ -1,18 +1,12 @@
 import type { PlanPick } from "./daily-plan";
 import type { SqlDb } from "./db/sql-writer";
+import { getSetting, putSetting } from "./setting-store";
 
 const ENABLED_KEY = "dailyPlanEnabled";
 const PLAN_KEY = "dailyPlan";
 
-async function read(db: SqlDb, key: string): Promise<string | null> {
-  const rows = (await db.all("SELECT value FROM setting WHERE key = ?", key)) as {
-    value: string;
-  }[];
-  return rows[0]?.value ?? null;
-}
-
-const write = (db: SqlDb, key: string, value: string) =>
-  db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", key, value);
+const read = getSetting;
+const write = putSetting;
 
 export async function isDailyPlanEnabled(db: SqlDb): Promise<boolean> {
   return (await read(db, ENABLED_KEY)) === "1";
