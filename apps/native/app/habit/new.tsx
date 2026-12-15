@@ -55,6 +55,12 @@ export default function NewHabit() {
           <QText tone="muted">{identity}</QText>
           <BodyTemplates onAdded={() => router.back()} />
           <CpmTemplates onAdded={() => router.back()} />
+          <QButton
+            testID="meditate-open"
+            label="Meditation timer"
+            variant="secondary"
+            onPress={() => router.push("/meditate")}
+          />
           <HabitForm
             others={others}
             submitLabel="Create Habit"

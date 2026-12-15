@@ -77,6 +77,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "monthly_review", key: ["month"], merge: "updated" },
   { name: "yearly_focus", key: ["year"], merge: "updated" },
   { name: "book", key: ["id"], merge: "updated" },
+  { name: "workout_entry", key: ["habit_id", "day"], merge: "replace" },
 ];
 
 /** Left out of an export unless the owner switched the journal on (SPEC-v4 section 7). */
