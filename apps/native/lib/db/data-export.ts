@@ -41,6 +41,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "setting", key: ["key"], merge: "replace" },
   { name: "boss_progress", key: ["id"], merge: "updated" },
   { name: "intent_note", key: ["id"], merge: "updated" },
+  { name: "progress_event", key: ["type", "source_id"], merge: "ignore" },
 ];
 
 export class ImportError extends Error {}
