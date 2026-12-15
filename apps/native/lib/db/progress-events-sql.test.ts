@@ -8,7 +8,9 @@ import {
   goBackEvent,
   loadProgressEvents,
   recordEvent,
-  sessionFinishedEvent, type ProgressEvent } from "../progress-events";
+  sessionFinishedEvent,
+  type ProgressEvent,
+} from "../progress-events";
 import { MIGRATIONS } from "./migrations";
 import type { SqlWriter } from "./sql-writer";
 

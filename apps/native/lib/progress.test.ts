@@ -259,6 +259,24 @@ describe("evaluateProgress: quests", () => {
   });
 });
 
+describe("evaluateProgress: Reset and the weekly boss", () => {
+  it("counts a Reset completion this week toward the boss", () => {
+    const base = evaluateProgress(input()).boss.progress;
+    const award: Award = {
+      id: "r",
+      atMillis: at("2026-03-11"),
+      reason: "RESET_COMPLETE",
+      sourceId: "p1",
+      xp: 100,
+      points: 50,
+    };
+    const r = evaluateProgress(input({ awards: [award] }));
+    expect(r.boss.progress).toBeGreaterThan(base);
+    const old = evaluateProgress(input({ awards: [{ ...award, atMillis: at("2026-02-20") }] }));
+    expect(old.boss.progress).toBe(base);
+  });
+});
+
 describe("evaluateProgress: badges", () => {
   it("has thirteen fixed Badges, Habit and Reset ones included", () => {
     expect(BADGES).toHaveLength(13);

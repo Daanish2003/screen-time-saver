@@ -4,6 +4,7 @@ import {
   PRESET_TRIGGERS,
   RESET_LENGTHS,
   dayDate,
+  programState,
   isIntensity,
   type DayResult,
   type ResetDay,
@@ -73,6 +74,8 @@ export async function activeProgram(db: SqlDb): Promise<ResetProgram | null> {
  * Starts a program today (day 1). Only one can run at a time. Writes the Blocks (for chosen apps not
  * yet blocked) and the optional Schedule, recording each in `reset_created`; rules the owner already
  * had are never recorded, so ending the program leaves them alone. The caller re-mirrors the Blocker.
+ * (The rules module writes through the app connection and mirrors on every call, so the rows are
+ * inserted here, on the caller's connection, in the same shape.)
  */
 export async function startProgram(
   db: SqlDb,
@@ -92,6 +95,13 @@ export async function startProgram(
     replacement: p.replacement?.trim() || null,
     status: "active",
   };
+  await insertProgramRow(db, program, nowMillis);
+  await createProgramBlocks(db, program, nowMillis);
+  if (p.schedule) await createProgramSchedules(db, program, p.schedule, nowMillis, newId);
+  return program;
+}
+
+async function insertProgramRow(db: SqlDb, program: ResetProgram, nowMillis: number) {
   await db.run(
     `INSERT INTO reset_program (${COLS}, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     program.id,
@@ -104,13 +114,18 @@ export async function startProgram(
     program.status,
     nowMillis,
   );
-  const created = (kind: "block" | "schedule", ref: string) =>
-    db.run(
-      "INSERT OR IGNORE INTO reset_created (program_id, kind, ref) VALUES (?, ?, ?)",
-      program.id,
-      kind,
-      ref,
-    );
+}
+
+const recordCreated = (db: SqlDb, programId: string, kind: "block" | "schedule", ref: string) =>
+  db.run(
+    "INSERT OR IGNORE INTO reset_created (program_id, kind, ref) VALUES (?, ?, ?)",
+    programId,
+    kind,
+    ref,
+  );
+
+/** Blocks for the chosen apps that are not blocked yet. */
+async function createProgramBlocks(db: SqlDb, program: ResetProgram, nowMillis: number) {
   for (const pkg of program.pkgs) {
     const had = (await db.all("SELECT 1 AS x FROM block WHERE pkg = ?", pkg)) as unknown[];
     if (had.length > 0) continue;
@@ -119,37 +134,44 @@ export async function startProgram(
       pkg,
       nowMillis,
     );
-    await created("block", pkg);
+    await recordCreated(db, program.id, "block", pkg);
   }
-  const sched = p.schedule;
-  if (sched && (program.groupId || program.pkgs.length > 0)) {
-    const targets = program.groupId
-      ? [{ pkg: null, groupId: program.groupId }]
-      : program.pkgs.map((pkg) => ({ pkg, groupId: null }));
-    for (const t of targets) {
-      const id = newId();
-      await db.run(
-        `INSERT INTO schedule (id, days, start_min, end_min, mode, pkg, group_id, enabled, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-        id,
-        daysToString(sched.days),
-        sched.startMin,
-        sched.endMin,
-        sched.mode,
-        t.pkg,
-        t.groupId,
-        nowMillis,
-      );
-      await created("schedule", id);
-      program.scheduleId ??= id;
-    }
+}
+
+/** One Schedule per cut Block, or one for the cut Group; the first id is kept on the program. */
+async function createProgramSchedules(
+  db: SqlDb,
+  program: ResetProgram,
+  sched: ProgramSchedule,
+  nowMillis: number,
+  newId: () => string,
+) {
+  if (!program.groupId && program.pkgs.length === 0) return;
+  const targets = program.groupId
+    ? [{ pkg: null, groupId: program.groupId }]
+    : program.pkgs.map((pkg) => ({ pkg, groupId: null }));
+  for (const t of targets) {
+    const id = newId();
     await db.run(
-      "UPDATE reset_program SET schedule_id = ? WHERE id = ?",
-      program.scheduleId,
-      program.id,
+      `INSERT INTO schedule (id, days, start_min, end_min, mode, pkg, group_id, enabled, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      id,
+      daysToString(sched.days),
+      sched.startMin,
+      sched.endMin,
+      sched.mode,
+      t.pkg,
+      t.groupId,
+      nowMillis,
     );
+    await recordCreated(db, program.id, "schedule", id);
+    program.scheduleId ??= id;
   }
-  return program;
+  await db.run(
+    "UPDATE reset_program SET schedule_id = ? WHERE id = ?",
+    program.scheduleId,
+    program.id,
+  );
 }
 
 /** Removes exactly the Blocks and Schedules this program created (and the Block's Habit gate). Idempotent. */
@@ -239,6 +261,22 @@ export async function completeProgram(
     sourceId: programId,
     ...RESET_COMPLETE_BONUS,
   });
+}
+
+/**
+ * Completes the active program when its last day has passed without being marked (or was marked
+ * already): badge, bonus, rules removed. Idempotent; returns the program it completed, if any.
+ */
+export async function settleFinishedProgram(
+  db: SqlDb,
+  nowMillis: number,
+): Promise<ResetProgram | null> {
+  const program = await activeProgram(db);
+  if (!program) return null;
+  const state = programState(program, await programDays(db, program.id), dayOf(nowMillis));
+  if (!state.complete) return null;
+  await completeProgram(db, program.id, nowMillis);
+  return program;
 }
 
 /** Ends a program early. History stays; nothing is earned. */

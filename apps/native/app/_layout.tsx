@@ -8,6 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider } from "@/contexts/app-theme-context";
 import { drainNativeEvents, drainNativeNudges } from "@/lib/db";
+import { watchDayState } from "@/lib/db/app-open";
 import { mirrorStreakSoon } from "@/lib/db/streak";
 import { mirrorBlocklist } from "@/lib/db/rules";
 import { mirrorStoredSettings } from "@/lib/db/settings";
@@ -45,7 +46,14 @@ export default function Layout() {
     mirrorStoredSettings().catch(reporter("_layout"));
     // A day rollover while the app is open changes the Streak: re-mirror when it comes back to the front.
     const sub = AppState.addEventListener("change", (s) => s === "active" && mirrorStreakSoon());
-    return () => sub.remove();
+    const stopDay = watchDayState((cb) => {
+      const s = AppState.addEventListener("change", (state) => state === "active" && cb());
+      return () => s.remove();
+    });
+    return () => {
+      sub.remove();
+      stopDay();
+    };
   }, []);
 
   return (

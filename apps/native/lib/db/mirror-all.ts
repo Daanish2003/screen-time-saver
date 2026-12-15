@@ -1,4 +1,6 @@
 import Blocker from "../../modules/blocker";
+import { syncReminders } from "../reminder-runtime";
+import { mirrorHabitGates } from "./habit-gates";
 import { loadOwnerExempt } from "./exempt-store";
 import { mirrorBlocklist, mirrorLimits } from "./rules";
 import { mirrorSchedules } from "./schedules";
@@ -11,4 +13,6 @@ export async function mirrorAfterImport() {
   await mirrorSchedules();
   await mirrorStoredSettings();
   Blocker.setExemptApps(await loadOwnerExempt());
+  await mirrorHabitGates();
+  await syncReminders();
 }

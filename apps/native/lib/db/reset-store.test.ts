@@ -13,6 +13,7 @@ import {
   logUrge,
   markDay,
   recentUrges,
+  settleFinishedProgram,
   startProgram,
 } from "./reset-store";
 
@@ -167,5 +168,24 @@ describe("Urge log", () => {
     expect(t.filter((x) => x === "Commute")).toHaveLength(1);
     expect(t[t.length - 1]).toBe("Commute");
     expect(s.q("SELECT name FROM urge_trigger")).toEqual([{ name: "Commute" }]);
+  });
+});
+
+describe("settling a program whose last day passed", () => {
+  it("completes it with Badge, bonus and rules removed, even with the last day unmarked", async () => {
+    const s = setup();
+    const p = await start(s);
+    await markDay(s.db, p, "2026-12-01", "held", D1);
+    const mid = Date.parse("2026-12-03T10:00:00");
+    expect(await settleFinishedProgram(s.db, mid)).toBeNull(); // last day, not yet over
+    expect(s.q("SELECT * FROM block")).toHaveLength(1);
+    const after = Date.parse("2026-12-04T09:00:00");
+    expect((await settleFinishedProgram(s.db, after))?.id).toBe(p.id);
+    expect(await activeProgram(s.db)).toBeNull();
+    expect(s.q("SELECT status FROM reset_program")).toEqual([{ status: "completed" }]);
+    expect(s.q("SELECT badge_id FROM badge_unlocked")).toEqual([{ badge_id: "reset-complete" }]);
+    expect(s.q("SELECT * FROM block")).toHaveLength(0);
+    expect(await settleFinishedProgram(s.db, after)).toBeNull();
+    expect(s.q("SELECT reason FROM award WHERE reason = 'RESET_COMPLETE'")).toHaveLength(1);
   });
 });

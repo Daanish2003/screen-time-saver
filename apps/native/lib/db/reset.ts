@@ -9,6 +9,7 @@ import {
   logUrge,
   markDay,
   programDays,
+  settleFinishedProgram,
   startProgram,
   type NewProgram,
   type NewUrge,
@@ -26,9 +27,20 @@ export async function currentProgram(): Promise<{
   program: ResetProgram;
   days: ResetDay[];
 } | null> {
+  await settleResetProgram();
   const db = await resetDb();
   const program = await activeProgram(db);
   return program ? { program, days: await programDays(db, program.id) } : null;
+}
+
+/**
+ * Completes a program whose last day passed unmarked (badge, bonus, its rules removed) and
+ * re-mirrors the Blocker. Cheap and idempotent: call on app open and whenever Today loads.
+ */
+export async function settleResetProgram(now = Date.now()): Promise<boolean> {
+  const done = await settleFinishedProgram(await resetDb(), now);
+  if (done) await mirrorBlocklist();
+  return done !== null;
 }
 
 /** Starts a Reset program today, writing its Blocks and Schedule, then re-mirrors the Blocker. */

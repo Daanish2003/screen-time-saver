@@ -413,7 +413,13 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
   const weekSessions = thisWeek(facts);
   const bossResult = evaluateBoss({
     week: facts.week,
-    stats: { focusMinutes: focusMinutes(weekSessions), focusSessions: weekSessions.length },
+    stats: {
+      focusMinutes: focusMinutes(weekSessions),
+      focusSessions: weekSessions.length,
+      resetCompleted: input.awards.filter(
+        (a) => a.reason === "RESET_COMPLETE" && dayOf(a.atMillis) >= facts.week,
+      ).length,
+    },
     awarded: have.has(`BOSS|boss:${facts.week}`),
   });
   if (bossResult.award) add(bossResult.award);
