@@ -61,6 +61,8 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO area VALUES ('custom1','Novels',0,0,6,5,5)");
   await q("UPDATE area SET hidden = 1, updated_at = 9 WHERE id = 'money'");
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
+  await q("INSERT INTO measurement VALUES ('h1','words','daily','up',500,5,5)");
+  await q("INSERT INTO measurement_entry VALUES ('h1','2026-12-01',420.5,5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
   await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
@@ -117,9 +119,25 @@ describe("export and import", () => {
       "SELECT id, name, hidden FROM area ORDER BY position, id",
     )) as any[];
     expect(areas.find((r) => r.id === "money").hidden).toBe(1);
-    expect(areas.find((r) => r.id === "custom1")).toMatchObject({ name: "Novels", hidden: 0 });
+    expect(areas.find((r) => r.id === "custom1")).toMatchObject({
+      name: "Novels",
+      hidden: 0,
+    });
     expect(await b.db.all("SELECT area_id FROM habit WHERE id = 'h1'")).toEqual([
       { area_id: "body" },
+    ]);
+  });
+
+  it("round-trips the Measurements slice: a Habit's Measurement and its entries", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const b = fresh();
+    await importData(b.db, await exportData(a.db, 1));
+    expect(await b.db.all("SELECT unit, cadence, direction, target FROM measurement")).toEqual([
+      { unit: "words", cadence: "daily", direction: "up", target: 500 },
+    ]);
+    expect(await b.db.all("SELECT day, value FROM measurement_entry")).toEqual([
+      { day: "2026-12-01", value: 420.5 },
     ]);
   });
 
@@ -277,7 +295,10 @@ describe("safe import", () => {
       formatVersion: 1,
       tables: { setting: [{ key: "k", value: "v" }] },
     });
-    await importWithBackup(b.db, old, { confirm: async () => true, saveBackup: async () => {} });
+    await importWithBackup(b.db, old, {
+      confirm: async () => true,
+      saveBackup: async () => {},
+    });
     expect(dump(b.raw).setting).toEqual([{ key: "k", value: "v" }]);
   });
 });

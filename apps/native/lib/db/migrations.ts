@@ -268,6 +268,24 @@ export const MIGRATIONS: string[] = [
     ('people', 'People', 1, 0, 3, 0, 0),
     ('money', 'Money', 1, 0, 4, 0, 0);
   ALTER TABLE habit ADD COLUMN area_id TEXT NOT NULL DEFAULT 'mind'`,
+  // v4 Measurements (SPEC-v4 section 6, ticket #126): one optional number per Habit, plus its
+  // entries (one per Habit per local day). Additive: nothing existing is touched.
+  `CREATE TABLE measurement (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    unit TEXT NOT NULL,
+    cadence TEXT NOT NULL CHECK (cadence IN ('daily', 'weekly')),
+    direction TEXT NOT NULL CHECK (direction IN ('up', 'down', 'maintain')),
+    target REAL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE measurement_entry (
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    day TEXT NOT NULL,
+    value REAL NOT NULL,
+    logged_at INTEGER NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

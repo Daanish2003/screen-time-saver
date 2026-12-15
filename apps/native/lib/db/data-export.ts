@@ -44,16 +44,26 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "progress_event", key: ["type", "source_id"], merge: "ignore" },
   { name: "reset_program", key: ["id"], merge: "updated" },
   { name: "reset_day", key: ["program_id", "date"], merge: "replace" },
-  { name: "reset_created", key: ["program_id", "kind", "ref"], merge: "ignore" },
+  {
+    name: "reset_created",
+    key: ["program_id", "kind", "ref"],
+    merge: "ignore",
+  },
   { name: "urge", key: ["id"], merge: "ignore" },
   { name: "urge_trigger", key: ["name"], merge: "ignore" },
   { name: "identity", key: ["id"], merge: "updated" },
   { name: "area", key: ["id"], merge: "updated" },
   { name: "habit", key: ["id"], merge: "updated" },
   { name: "habit_log", key: ["habit_id", "day"], merge: "replace" },
+  { name: "measurement", key: ["habit_id"], merge: "updated" },
+  { name: "measurement_entry", key: ["habit_id", "day"], merge: "replace" },
   { name: "block_gate", key: ["pkg"], merge: "replace" },
   { name: "weekly_review", key: ["week_start"], merge: "updated" },
-  { name: "weekly_review_choice", key: ["week_start", "habit_id"], merge: "replace" },
+  {
+    name: "weekly_review_choice",
+    key: ["week_start", "habit_id"],
+    merge: "replace",
+  },
   { name: "habit_reminder", key: ["habit_id"], merge: "updated" },
 ];
 
@@ -105,7 +115,11 @@ async function parse(db: ExportDb, text: string) {
   for (const name of Object.keys(file.tables)) {
     if (!known.has(name)) throw new ImportError(`Unknown table in file: ${name}.`);
   }
-  const plan: { table: ExportTable; columns: string[]; rows: Record<string, unknown>[] }[] = [];
+  const plan: {
+    table: ExportTable;
+    columns: string[];
+    rows: Record<string, unknown>[];
+  }[] = [];
   for (const table of EXPORT_TABLES) {
     const rows = file.tables[table.name];
     if (rows === undefined) continue;
@@ -136,7 +150,10 @@ async function parse(db: ExportDb, text: string) {
 export async function importWithBackup(
   db: ExportDb,
   text: string,
-  io: { confirm: () => Promise<boolean>; saveBackup: (backupText: string) => Promise<void> },
+  io: {
+    confirm: () => Promise<boolean>;
+    saveBackup: (backupText: string) => Promise<void>;
+  },
 ): Promise<"imported" | "cancelled"> {
   await parse(db, text);
   if (!(await io.confirm())) return "cancelled";
