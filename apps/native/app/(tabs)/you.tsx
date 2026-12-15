@@ -6,6 +6,8 @@ import { Pressable, Text, View } from "react-native";
 import { Container } from "@/components/container";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { QuestList } from "@/components/progress-cards";
+import { BossCard } from "@/components/boss-card";
+import { BuyFreeze } from "@/components/buy-freeze";
 import { RewardsCard } from "@/components/rewards-card";
 import { refreshProgress, unlockedBadgeIds } from "@/lib/db/progress";
 import { BADGES, type ProgressResult } from "@/lib/progress";
@@ -56,6 +58,8 @@ export default function You() {
               {progress.points} Points · {progress.streak}-day Streak
             </Text>
           </Card>
+          <BossCard boss={progress.boss} />
+          <BuyFreeze points={progress.points} held={progress.freezes} onBought={refresh} />
           <QuestList
             title="Daily Quests"
             quests={progress.quests.filter((q) => q.period === "daily")}

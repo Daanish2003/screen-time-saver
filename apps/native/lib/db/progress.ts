@@ -3,6 +3,7 @@ import Blocker from "../../modules/blocker";
 import { evaluateProgress, type Award, type LimitTarget, type ProgressResult } from "../progress";
 import { dayOf, type DailyUsage } from "../usage";
 import { newId } from "../uuid";
+import { UPSERT_BOSS_SQL } from "./boss-sql";
 import { drainSessionOutcomes, recentSessions } from "./focus";
 import { drainNativeNudges, getDb } from "./index";
 import { loadPausePeriods } from "./pause";
@@ -95,6 +96,16 @@ export async function refreshProgress(now = Date.now()): Promise<ProgressResult>
       now,
     );
   }
+  await db.runAsync(
+    UPSERT_BOSS_SQL,
+    newId(),
+    result.boss.week,
+    result.boss.bossId,
+    result.boss.progress,
+    result.boss.target,
+    result.boss.defeated ? now : null,
+    now,
+  );
   Blocker.setStreak(result.streak);
   return result;
 }
