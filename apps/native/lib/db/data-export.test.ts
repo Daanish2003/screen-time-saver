@@ -54,6 +54,9 @@ async function seed(db: ExportDb) {
   );
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
+  await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
+  await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
+  await q("INSERT INTO habit_reminder VALUES ('h1',1,7)");
 }
 
 const dump = (raw: any) =>

@@ -1,0 +1,82 @@
+// @vitest-environment node
+// @ts-ignore node:sqlite types are not installed (test-only, runs under Node)
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+
+import { MIGRATIONS } from "./db/migrations";
+import { createHabit, logHabit, setIdentity, type HabitDb } from "./habit-store";
+import { getReview, isReviewDue, saveReview, summarizeWeek, weekStartOf } from "./weekly-review";
+
+function fresh() {
+  const raw = new DatabaseSync(":memory:");
+  raw.exec("PRAGMA foreign_keys = ON");
+  for (const m of MIGRATIONS) raw.exec(m);
+  const db: HabitDb = {
+    run: async (sql, ...p) => void raw.prepare(sql).run(...p),
+    all: async (sql, ...p) => raw.prepare(sql).all(...p),
+  };
+  return db;
+}
+const at = (day: string, h = 9) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d, h).getTime();
+};
+const input = {
+  name: "Run",
+  starter: "Put on shoes",
+  full: "Run 30 min",
+  activeDays: "1234567",
+  cue: { kind: "none" as const },
+};
+
+describe("week helpers", () => {
+  it("starts the week on Monday, local date", () => {
+    expect(weekStartOf("2026-12-13")).toBe("2026-12-07"); // Sunday
+    expect(weekStartOf("2026-12-07")).toBe("2026-12-07");
+    expect(weekStartOf("2026-12-09")).toBe("2026-12-07");
+  });
+  it("prompts on Sunday until the week is reviewed", () => {
+    expect(isReviewDue("2026-12-13", [])).toBe(true);
+    expect(isReviewDue("2026-12-13", ["2026-12-07"])).toBe(false);
+    expect(isReviewDue("2026-12-12", [])).toBe(false);
+  });
+});
+
+describe("weekly review store", () => {
+  it("summarises kept and missed days per Habit", async () => {
+    const db = fresh();
+    await setIdentity(db, "I am a runner", 1);
+    const r = await createHabit(db, { ...input, activeDays: "12345" }, 1);
+    if (!r.ok) throw new Error(r.error);
+    await logHabit(db, r.id, "full", at("2026-12-07"));
+    await logHabit(db, r.id, "starter", at("2026-12-08"));
+    const s = await summarizeWeek(db, "2026-12-07");
+    expect(s).toEqual([
+      { habitId: r.id, name: "Run", scheduled: 5, done: 2, missed: 3, choice: null },
+    ]);
+  });
+
+  it("saves choices and the note, and replaces them on re-save", async () => {
+    const db = fresh();
+    await setIdentity(db, "I am a runner", 1);
+    const r = await createHabit(db, input, 1);
+    if (!r.ok) throw new Error(r.error);
+    await saveReview(db, "2026-12-07", { [r.id]: "shrink" }, "Start smaller", 10);
+    let rev = await getReview(db, "2026-12-07");
+    expect(rev).toEqual({
+      weekStart: "2026-12-07",
+      note: "Start smaller",
+      choices: { [r.id]: "shrink" },
+    });
+    await saveReview(db, "2026-12-07", { [r.id]: "grow" }, "Go bigger", 20);
+    rev = await getReview(db, "2026-12-07");
+    expect(rev?.choices[r.id]).toBe("grow");
+    expect(rev?.note).toBe("Go bigger");
+    expect((await summarizeWeek(db, "2026-12-07"))[0].choice).toBe("grow");
+  });
+
+  it("rejects an unknown choice", async () => {
+    const db = fresh();
+    await expect(saveReview(db, "2026-12-07", { x: "nope" as never }, "", 1)).rejects.toThrow();
+  });
+});

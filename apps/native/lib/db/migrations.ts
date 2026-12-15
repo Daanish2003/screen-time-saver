@@ -231,6 +231,24 @@ export const MIGRATIONS: string[] = [
     ref TEXT NOT NULL,
     PRIMARY KEY (program_id, kind, ref)
   )`,
+  // v3.3: Weekly review (week_start is the local Monday) and per-Habit reminder opt-in.
+  `CREATE TABLE weekly_review (
+    week_start TEXT PRIMARY KEY NOT NULL,
+    note TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE weekly_review_choice (
+    week_start TEXT NOT NULL REFERENCES weekly_review (week_start),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    choice TEXT NOT NULL CHECK (choice IN ('keep', 'shrink', 'grow')),
+    PRIMARY KEY (week_start, habit_id)
+  );
+  CREATE TABLE habit_reminder (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    enabled INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

@@ -9,7 +9,7 @@ import { minTouchTarget, spacing } from "@/theme";
 /** Identity line and today's Habits as a checklist. Tap logs; long-press logs the Starter version. */
 export function TodayHabits() {
   const router = useRouter();
-  const { loaded, identity, today, log } = useHabitsData();
+  const { loaded, identity, today, log, reviewDue } = useHabitsData();
   if (!loaded) return null;
 
   return (
@@ -67,6 +67,14 @@ export function TodayHabits() {
           </View>
         ))
       )}
+      {today.length > 0 ? (
+        <QButton
+          testID="weekly-review-link"
+          label="Weekly review"
+          variant={reviewDue ? "primary" : "ghost"}
+          onPress={() => router.push("/weekly-review")}
+        />
+      ) : null}
       <QButton
         testID="habit-new"
         label="New Habit"
