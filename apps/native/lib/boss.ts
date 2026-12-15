@@ -46,9 +46,14 @@ export const BOSSES: BossDef[] = [
 
 export const BOSS_REASON = "BOSS" as const;
 
+/** A Reset program completed this week counts as this much toward the boss (SPEC-v3 section 5). */
+export const RESET_BOSS_CREDIT = { minutes: 60, sessions: 2 } as const;
+
 export interface BossStats {
   focusMinutes: number;
   focusSessions: number;
+  /** Reset programs completed this week; each adds [RESET_BOSS_CREDIT]. */
+  resetCompleted?: number;
 }
 
 export interface BossStatus {
@@ -80,7 +85,11 @@ export function evaluateBoss(a: { week: string; stats: BossStats; awarded: boole
   award: { reason: typeof BOSS_REASON; sourceId: string; xp: number; points: number } | null;
 } {
   const boss = bossForWeek(a.week);
-  const raw = boss.kind === "minutes" ? a.stats.focusMinutes : a.stats.focusSessions;
+  const resets = a.stats.resetCompleted ?? 0;
+  const raw =
+    boss.kind === "minutes"
+      ? a.stats.focusMinutes + resets * RESET_BOSS_CREDIT.minutes
+      : a.stats.focusSessions + resets * RESET_BOSS_CREDIT.sessions;
   const beaten = raw >= boss.target;
   const defeated = beaten || a.awarded;
   return {

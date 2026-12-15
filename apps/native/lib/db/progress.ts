@@ -1,6 +1,8 @@
 import { reporter } from "../log";
 import Blocker from "../../modules/blocker";
 import { insertAward, rowToAward, type AwardRow } from "../awards";
+import { habitStatus } from "../habits";
+import { loadHabitLogs, loadHabits } from "../habit-store";
 import { evaluateProgress, type LimitTarget, type ProgressResult } from "../progress";
 import { dayOf, type DailyUsage } from "../usage";
 import { newId } from "../uuid";
@@ -10,7 +12,7 @@ import { drainSessionOutcomes, recentSessions } from "./focus";
 import { drainNativeNudges, getDb } from "./index";
 import { loadPausePeriods } from "./pause";
 import { loadLimits, loadRules } from "./rules";
-import { sqlWriter } from "./sql-writer";
+import { sqlDb } from "./sql-writer";
 import { todayUsage } from "./usage";
 
 async function limitTargets(): Promise<LimitTarget[]> {
@@ -57,6 +59,10 @@ export async function refreshProgress(now = Date.now()): Promise<ProgressResult>
     db.getAllAsync<AwardRow>("SELECT * FROM award ORDER BY at_millis"),
     db.getAllAsync<{ badge_id: string }>("SELECT badge_id FROM badge_unlocked"),
   ]);
+  const sql = sqlDb(db);
+  const [habits, habitLogs] = [await loadHabits(sql), await loadHabitLogs(sql)];
+  const today = dayOf(now);
+  const bestStreak = Math.max(0, ...habits.map((h) => habitStatus(h, habitLogs, today).streak));
   const result = evaluateProgress({
     now,
     firstDay: firstDay(now),
@@ -66,8 +72,9 @@ export async function refreshProgress(now = Date.now()): Promise<ProgressResult>
     pausePeriods,
     awards: awards.map(rowToAward),
     unlockedBadges: badges.map((b) => b.badge_id),
+    habits: { bestStreak, logged: habitLogs.length },
   });
-  const writer = sqlWriter(db);
+  const writer = sqlDb(db);
   for (const a of result.newAwards) {
     await insertAward(writer, { id: newId(), atMillis: now, ...a });
   }

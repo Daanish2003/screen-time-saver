@@ -7,6 +7,7 @@ import type { NudgeRow } from "../nudges";
 import { newId } from "../uuid";
 import { event, nudge } from "../wire";
 import { insertBlockEventWithNote } from "./intent-note-store";
+import { goBackEvent, recordEvent } from "../progress-events";
 import { migrate } from "./migrations";
 import { insertNudgeWithAward } from "./nudge-store";
 import { sqlWriter } from "./sql-writer";
@@ -44,7 +45,10 @@ export async function drainNativeEvents(): Promise<number> {
     remove: (n) => Blocker.removeBlockEvents(n),
     parse: event.parse,
     transaction,
-    insert: (e) => insertBlockEventWithNote(writer, e, newId, Date.now()),
+    insert: async (e) => {
+      await insertBlockEventWithNote(writer, e, newId, Date.now());
+      if (e.outcome === "WENT_BACK") await recordEvent(writer, goBackEvent(e));
+    },
   });
   return rows.length;
 }

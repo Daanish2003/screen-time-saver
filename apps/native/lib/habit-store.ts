@@ -5,6 +5,7 @@
  */
 import {
   dueHabits,
+  isActive,
   isHabitDoneToday,
   nextDueHabit,
   validateHabit,
@@ -14,14 +15,10 @@ import {
   type HabitLevel,
   type HabitLog,
 } from "./habits";
+import type { SqlDb } from "./db/sql-writer";
 import { recordEvent } from "./progress-events";
 import { dayOf } from "./usage";
 import { newId as defaultId } from "./uuid";
-
-export interface HabitDb {
-  run(sql: string, ...params: (string | number | null)[]): Promise<void>;
-  all(sql: string, ...params: (string | number | null)[]): Promise<unknown[]>;
-}
 
 export interface Identity {
   text: string;
@@ -33,7 +30,7 @@ export type SaveResult = { ok: true; id: string } | { ok: false; error: string }
 
 // ---- Identity ------------------------------------------------------------------------------------
 
-export async function getIdentity(db: HabitDb): Promise<Identity | null> {
+export async function getIdentity(db: SqlDb): Promise<Identity | null> {
   const rows = (await db.all("SELECT text, created_at FROM identity WHERE id = 1")) as {
     text: string;
     created_at: number;
@@ -42,7 +39,7 @@ export async function getIdentity(db: HabitDb): Promise<Identity | null> {
 }
 
 /** Writes the single Identity row ("I am someone who..."); the first write fixes created_at. */
-export async function setIdentity(db: HabitDb, text: string, now: number): Promise<void> {
+export async function setIdentity(db: SqlDb, text: string, now: number): Promise<void> {
   await db.run(
     `INSERT INTO identity (id, text, created_at, updated_at) VALUES (1, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at`,
@@ -95,7 +92,7 @@ function cueValue(cue: HabitCue): string | null {
 }
 
 /** Every Habit, archived ones included, oldest first. */
-export async function loadHabits(db: HabitDb): Promise<Habit[]> {
+export async function loadHabits(db: SqlDb): Promise<Habit[]> {
   const rows = (await db.all("SELECT * FROM habit ORDER BY created_at, id")) as HabitRow[];
   return rows.map((r) => ({
     id: r.id,
@@ -111,7 +108,7 @@ export async function loadHabits(db: HabitDb): Promise<Habit[]> {
   }));
 }
 
-export async function loadHabitLogs(db: HabitDb): Promise<HabitLog[]> {
+export async function loadHabitLogs(db: SqlDb): Promise<HabitLog[]> {
   const rows = (await db.all(
     "SELECT habit_id, day, level, logged_at FROM habit_log ORDER BY day, habit_id",
   )) as { habit_id: string; day: string; level: HabitLevel; logged_at: number }[];
@@ -125,7 +122,7 @@ export async function loadHabitLogs(db: HabitDb): Promise<HabitLog[]> {
 
 /** Creates a Habit under the Identity. Enforces the 7-active cap and the 3-Habit stack. */
 export async function createHabit(
-  db: HabitDb,
+  db: SqlDb,
   input: HabitSaveInput,
   now: number,
   newId: () => string = defaultId,
@@ -153,7 +150,7 @@ export async function createHabit(
 }
 
 export async function updateHabit(
-  db: HabitDb,
+  db: SqlDb,
   id: string,
   input: HabitSaveInput,
   now: number,
@@ -179,7 +176,7 @@ export async function updateHabit(
 }
 
 /** Archives a Habit (kept for history). Habits that followed it fall back to no Cue. */
-export async function archiveHabit(db: HabitDb, id: string, now: number): Promise<void> {
+export async function archiveHabit(db: SqlDb, id: string, now: number): Promise<void> {
   await db.run("UPDATE habit SET archived_at = ?, updated_at = ? WHERE id = ?", now, now, id);
   await db.run(
     "UPDATE habit SET cue_kind = 'none', cue_value = NULL, updated_at = ? WHERE cue_kind = 'after' AND cue_value = ?",
@@ -196,13 +193,13 @@ export async function archiveHabit(db: HabitDb, id: string, now: number): Promis
  * earned once per day.
  */
 export async function logHabit(
-  db: HabitDb,
+  db: SqlDb,
   habitId: string,
   level: HabitLevel,
   now: number,
 ): Promise<void> {
   const habit = (await loadHabits(db)).find((h) => h.id === habitId);
-  if (!habit || habit.archivedAt !== null) throw new Error("No such active Habit.");
+  if (!habit || !isActive(habit)) throw new Error("No such active Habit.");
   const day = dayOf(now);
   await db.run(
     `INSERT INTO habit_log (habit_id, day, level, logged_at) VALUES (?, ?, ?, ?)
@@ -225,16 +222,16 @@ export async function logHabit(
 // ---- queries -------------------------------------------------------------------------------------
 
 /** Is Habit [habitId] done on the local day of [now]? */
-export async function habitDoneToday(db: HabitDb, habitId: string, now: number): Promise<boolean> {
+export async function habitDoneToday(db: SqlDb, habitId: string, now: number): Promise<boolean> {
   return isHabitDoneToday(await loadHabitLogs(db), habitId, dayOf(now));
 }
 
 /** The next due Habit today (its `starter` is the Starter version to offer), or null. */
-export async function nextDue(db: HabitDb, now: number): Promise<Habit | null> {
+export async function nextDue(db: SqlDb, now: number): Promise<Habit | null> {
   return nextDueHabit(await loadHabits(db), await loadHabitLogs(db), dayOf(now));
 }
 
 /** All Habits still to do today, in stack order. */
-export async function dueToday(db: HabitDb, now: number): Promise<Habit[]> {
+export async function dueToday(db: SqlDb, now: number): Promise<Habit[]> {
   return dueHabits(await loadHabits(db), await loadHabitLogs(db), dayOf(now));
 }

@@ -2,7 +2,7 @@ import { mirrorStreakSoon } from "./streak";
 import Blocker from "../../modules/blocker";
 import { newId } from "../uuid";
 import { drainQueue } from "../drain";
-import { scheduleLines, type ScheduleRow } from "../schedules";
+import { daysFromString, daysToString, scheduleLines, type ScheduleRow } from "../schedules";
 import { pauseRecord } from "../wire";
 import { getDb, transaction } from "./index";
 
@@ -20,7 +20,7 @@ export async function loadSchedules(): Promise<ScheduleRow[]> {
   }>("SELECT * FROM schedule ORDER BY start_min, id");
   return rows.map((r) => ({
     id: r.id,
-    days: r.days.split("").map(Number),
+    days: daysFromString(r.days),
     startMin: r.start_min,
     endMin: r.end_min,
     mode: r.mode,
@@ -50,7 +50,7 @@ export async function addSchedule(s: Omit<ScheduleRow, "id" | "enabled">) {
     `INSERT INTO schedule (id, days, start_min, end_min, mode, pkg, group_id, enabled, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
     newId(),
-    [...s.days].sort((a, b) => a - b).join(""),
+    daysToString(s.days),
     s.startMin,
     s.endMin,
     s.mode,

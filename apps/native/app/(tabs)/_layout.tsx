@@ -5,13 +5,16 @@ import { useQuestTheme } from "@/theme/use-theme";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
+/** The four tabs (SPEC-v3 section 7). Apps and Focus live inside the Blocker tab. */
 const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: "index", title: "Home", icon: "home" },
-  { name: "apps", title: "Apps", icon: "apps" },
-  { name: "focus", title: "Focus", icon: "timer" },
+  { name: "index", title: "Today", icon: "today" },
+  { name: "blocking", title: "Blocker", icon: "shield" },
   { name: "insights", title: "Insights", icon: "stats-chart" },
   { name: "you", title: "You", icon: "person" },
 ];
+
+/** Screens that exist as routes but are shown inside another tab, not in the bar. */
+const HIDDEN = ["apps", "focus"];
 
 export default function TabLayout() {
   const { colors } = useQuestTheme();
@@ -37,6 +40,9 @@ export default function TabLayout() {
             tabBarIcon: ({ color, size }) => <Ionicons name={t.icon} size={size} color={color} />,
           }}
         />
+      ))}
+      {HIDDEN.map((name) => (
+        <Tabs.Screen key={name} name={name} options={{ href: null }} />
       ))}
     </Tabs>
   );

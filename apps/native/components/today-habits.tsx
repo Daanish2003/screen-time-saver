@@ -9,11 +9,23 @@ import { minTouchTarget, spacing } from "@/theme";
 /** Identity line and today's Habits as a checklist. Tap logs; long-press logs the Starter version. */
 export function TodayHabits() {
   const router = useRouter();
-  const { loaded, identity, today, log, reviewDue } = useHabitsData();
+  const { loaded, identity, today, log, reviewDue, identityScore, next } = useHabitsData();
   if (!loaded) return null;
 
   return (
     <QCard testID="today-habits" style={{ gap: spacing.md }}>
+      {next ? (
+        <View testID="habit-next" style={{ gap: spacing.xs }}>
+          <QText variant="label">Next up</QText>
+          <QText>{next.habit.name}</QText>
+          <QText tone="muted">Starter: {next.habit.starter}</QText>
+          <QButton
+            testID={`habit-next-${next.habit.id}`}
+            label={next.target === "starter" ? "Do the Starter version" : "Done"}
+            onPress={() => log(next.habit.id, next.target).catch(reporter("habits"))}
+          />
+        </View>
+      ) : null}
       {identity ? (
         <QText variant="title" accessibilityRole="header">
           {identity.text}
@@ -23,12 +35,15 @@ export function TodayHabits() {
           Who do you want to become?
         </QText>
       )}
+      <QText testID="identity-score" tone="muted">
+        Identity score: {identityScore} {identityScore === 1 ? "vote" : "votes"} in the last 30 days
+      </QText>
       {today.length === 0 ? (
         <QText tone="muted">
           {identity ? "No Habits today." : "Pick an Identity and add your first Habit."}
         </QText>
       ) : (
-        today.map(({ habit, status }) => (
+        today.map(({ habit, status, target }) => (
           <View key={habit.id} style={{ gap: spacing.xs }}>
             <Pressable
               testID={`habit-${habit.id}`}
@@ -37,7 +52,7 @@ export function TodayHabits() {
               accessibilityLabel={`${habit.name}, ${status.streak} day streak${status.doneToday ? ", done" : ""}`}
               accessibilityHint="Tap to log. Long press to log the Starter version."
               disabled={status.doneToday}
-              onPress={() => log(habit.id, "full").catch(reporter("habits"))}
+              onPress={() => log(habit.id, target).catch(reporter("habits"))}
               onLongPress={() => log(habit.id, "starter").catch(reporter("habits"))}
               style={{
                 minHeight: minTouchTarget,
@@ -49,7 +64,10 @@ export function TodayHabits() {
               <QText>{status.doneToday ? "✓" : "○"}</QText>
               <View style={{ flex: 1 }}>
                 <QText>{habit.name}</QText>
-                <QText tone="muted">Starter: {habit.starter}</QText>
+                <QText tone="muted">
+                  Starter: {habit.starter}
+                  {target === "starter" ? " (your target for now)" : ""}
+                </QText>
               </View>
               <QText tone="muted">{status.streak}d</QText>
             </Pressable>

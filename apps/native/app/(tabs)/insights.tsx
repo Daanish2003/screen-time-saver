@@ -2,7 +2,9 @@ import { Share, View } from "react-native";
 
 import { QButton, QCard, QScreen, QStatTile, QText } from "@/components/ui";
 import type { HabitResetInsights } from "@/lib/habit-reset-insights";
+import { isoWeekday } from "@/lib/habits";
 import { weeklySummary } from "@/lib/insights";
+import { WEEKDAY_NAMES } from "@/lib/schedules";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { useInsightsData } from "@/lib/use-insights-data";
 import { radius, spacing } from "@/theme";
@@ -10,13 +12,9 @@ import { useQuestTheme } from "@/theme/use-theme";
 
 import { reporter } from "@/lib/log";
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CHART_H = 120;
 
-const weekdayOf = (day: string) => {
-  const [y, m, d] = day.split("-").map(Number);
-  return WEEKDAYS[new Date(y, m - 1, d).getDay()];
-};
+const weekdayOf = (day: string) => WEEKDAY_NAMES[isoWeekday(day) - 1];
 const clock = (ms: number) =>
   new Date(ms).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
 

@@ -28,7 +28,7 @@ new grants (the manifest also gains `VIBRATE` from expo-notifications; see [stor
 4. Install once over USB: `adb install -r app-release.apk`. Then **unplug** the cable for every test below
    (USB keeps the phone out of Doze and keeps the CPU awake, so a plugged-in run proves nothing).
 5. Open the app, finish onboarding (grant Usage access, Display over other apps, Notifications), and add Chrome
-   (`com.android.chrome`) to the Blocklist from the Apps tab. The test deep link is debug-only; do not rely on it.
+   (`com.android.chrome`) to the Blocklist from the Blocker tab (Apps). The test deep link is debug-only; do not rely on it.
 
 ## 1. Recommended phone setup (to verify on device)
 
@@ -144,7 +144,7 @@ Expected: a "Your week is ready" notification appears; tapping opens the app.
 
 ### T11. Beast Mode emergency exit
 
-Steps: Focus tab, start a Beast Mode session. Confirm there is no early end button, that Chrome is blocked with
+Steps: Blocker tab, Focus section, start a Beast Mode session. Confirm there is no early end button, that Chrome is blocked with
 no Pass, then open the emergency exit. Hold the button for 30 seconds, then type the (random) phrase and confirm.
 Expected: the exit stays disabled until the hold finishes; a wrong phrase does not exit; the right phrase ends
 the session ("Emergency exit" in recent sessions). The session survives swipe-away and reboot.

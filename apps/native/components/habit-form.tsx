@@ -3,9 +3,9 @@ import { View } from "react-native";
 
 import { QButton, QChip, QInput, QText } from "@/components/ui";
 import type { Habit, HabitCue } from "@/lib/habits";
+import { WEEKDAY_NAMES } from "@/lib/schedules";
 import { spacing } from "@/theme";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const CUE_KINDS: { kind: HabitCue["kind"]; label: string }[] = [
   { kind: "time", label: "At a time" },
   { kind: "place", label: "At a place" },
@@ -120,7 +120,7 @@ export function HabitForm({
 
       <QText variant="label">Days</QText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        {DAYS.map((label, i) => (
+        {WEEKDAY_NAMES.map((label, i) => (
           <QChip
             key={label}
             label={label}

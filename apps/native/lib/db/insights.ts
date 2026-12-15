@@ -10,7 +10,7 @@ import { loadHabitLogs, loadHabits } from "../habit-store";
 import { buildHabitResetInsights, type HabitResetInsights } from "../habit-reset-insights";
 import { allProgressEvents } from "./progress-events";
 import { recentUrges } from "./reset-store";
-import { sqlWriter } from "./sql-writer";
+import { sqlDb } from "./sql-writer";
 
 /** Loads the stored facts for the last 7 days and aggregates them. Add new sources (Nudges) here. */
 export async function loadInsights(now = Date.now()): Promise<Insights> {
@@ -41,10 +41,7 @@ export async function loadInsights(now = Date.now()): Promise<Insights> {
 /** Habits and Reset sections (SPEC-v3 section 6, item 5), from the Habit, Urge and event tables. */
 export async function loadHabitResetInsights(now = Date.now()): Promise<HabitResetInsights> {
   const db = await getDb();
-  const reader = {
-    run: sqlWriter(db).run,
-    all: (sql: string, ...p: (string | number | null)[]) => db.getAllAsync(sql, ...p),
-  };
+  const reader = sqlDb(db);
   return buildHabitResetInsights({
     now,
     habits: await loadHabits(reader),

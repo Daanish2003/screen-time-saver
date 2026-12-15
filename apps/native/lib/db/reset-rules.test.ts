@@ -1,16 +1,17 @@
+import type { SqlDb } from "./sql-writer";
 // @vitest-environment node
 // @ts-ignore node:sqlite types are not installed (test-only, runs under Node)
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { MIGRATIONS } from "./migrations";
-import { abandonProgram, markDay, startProgram, type ResetDb } from "./reset-store";
+import { abandonProgram, markDay, startProgram } from "./reset-store";
 
 function setup() {
   const raw = new DatabaseSync(":memory:");
   raw.exec("PRAGMA foreign_keys = ON");
   for (const m of MIGRATIONS) raw.exec(m);
-  const db: ResetDb = {
+  const db: SqlDb = {
     run: async (sql, ...p) => void raw.prepare(sql).run(...p),
     all: async (sql, ...p) => raw.prepare(sql).all(...p),
   };

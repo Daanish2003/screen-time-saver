@@ -1,10 +1,11 @@
 /**
  * Weekly review (SPEC-v3 section 4): per Habit, kept or missed days for a Monday-to-Sunday week,
  * one choice each (keep, shrink to the Starter version, grow) and a free-text "what to change"
- * note. All dates are device-local YYYY-MM-DD days. Runs on the minimal HabitDb connection.
+ * note. All dates are device-local YYYY-MM-DD days. Runs on the minimal SqlDb connection.
  */
-import { loadHabitLogs, loadHabits, type HabitDb } from "./habit-store";
-import { isScheduledOn } from "./habits";
+import { loadHabitLogs, loadHabits } from "./habit-store";
+import type { SqlDb } from "./db/sql-writer";
+import { isActive, isScheduledOn, type HabitLevel } from "./habits";
 import { addDays } from "./progress";
 
 export type ReviewChoice = "keep" | "shrink" | "grow";
@@ -38,12 +39,12 @@ export const weekStartOf = (day: string) => addDays(day, 1 - isoWeekdayOf(day));
 export const isReviewDue = (today: string, reviewedWeeks: string[]) =>
   isoWeekdayOf(today) === 7 && !reviewedWeeks.includes(weekStartOf(today));
 
-export async function reviewedWeeks(db: HabitDb): Promise<string[]> {
+export async function reviewedWeeks(db: SqlDb): Promise<string[]> {
   const rows = (await db.all("SELECT week_start FROM weekly_review")) as { week_start: string }[];
   return rows.map((r) => r.week_start);
 }
 
-export async function getReview(db: HabitDb, weekStart: string): Promise<Review | null> {
+export async function getReview(db: SqlDb, weekStart: string): Promise<Review | null> {
   const head = (await db.all("SELECT note FROM weekly_review WHERE week_start = ?", weekStart)) as {
     note: string;
   }[];
@@ -59,9 +60,22 @@ export async function getReview(db: HabitDb, weekStart: string): Promise<Review 
   };
 }
 
+/**
+ * The level each Habit is aimed at, from the latest shrink or grow choice (keep changes nothing):
+ * shrink aims at the Starter version, grow at the full one. Habits never shrunk are absent (full).
+ */
+export async function habitTargets(db: SqlDb): Promise<Record<string, HabitLevel>> {
+  const rows = (await db.all(
+    "SELECT habit_id, choice FROM weekly_review_choice WHERE choice != 'keep' ORDER BY week_start, habit_id",
+  )) as { habit_id: string; choice: ReviewChoice }[];
+  const out: Record<string, HabitLevel> = {};
+  for (const r of rows) out[r.habit_id] = r.choice === "shrink" ? "starter" : "full";
+  return out;
+}
+
 /** Active Habits' week: scheduled days (up to the week's end), done days, missed, saved choice. */
-export async function summarizeWeek(db: HabitDb, weekStart: string): Promise<WeekHabitSummary[]> {
-  const habits = (await loadHabits(db)).filter((h) => h.archivedAt === null);
+export async function summarizeWeek(db: SqlDb, weekStart: string): Promise<WeekHabitSummary[]> {
+  const habits = (await loadHabits(db)).filter(isActive);
   const logs = await loadHabitLogs(db);
   const saved = (await getReview(db, weekStart))?.choices ?? {};
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -81,7 +95,7 @@ export async function summarizeWeek(db: HabitDb, weekStart: string): Promise<Wee
 
 /** Saves (or replaces) the review for [weekStart]: one choice per Habit and the note. */
 export async function saveReview(
-  db: HabitDb,
+  db: SqlDb,
   weekStart: string,
   choices: Record<string, ReviewChoice>,
   note: string,

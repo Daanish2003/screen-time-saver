@@ -32,7 +32,12 @@ export interface ProgressInput {
   pausePeriods: PausePeriod[];
   awards: Award[];
   unlockedBadges: string[];
+  /** Habit facts for Habit Badges: the longest current Habit streak and the Habit logs made. */
+  habits?: { bestStreak: number; logged: number };
 }
+
+/** Badge unlocked when a Reset program completes (stored by the Reset store). */
+export const RESET_BADGE_ID = "reset-complete";
 
 export type { Award, NewAward };
 
@@ -211,6 +216,9 @@ interface BadgeStats {
   streak: number;
   level: number;
   questsDone: number;
+  habitStreak: number;
+  habitsLogged: number;
+  resetCompleted: boolean;
 }
 
 export interface BadgeDef {
@@ -270,6 +278,24 @@ export const BADGES: BadgeDef[] = [
     title: "Quest Hunter",
     description: "Finish 10 Quests",
     earned: (s) => s.questsDone >= 10,
+  },
+  {
+    id: "habit-first",
+    title: "First Vote",
+    description: "Log a Habit",
+    earned: (s) => s.habitsLogged >= 1,
+  },
+  {
+    id: "habit-streak-7",
+    title: "Habit Week",
+    description: "7 day Habit streak",
+    earned: (s) => s.habitStreak >= 7,
+  },
+  {
+    id: RESET_BADGE_ID,
+    title: "Reset Complete",
+    description: "Finish a Reset program",
+    earned: (s) => s.resetCompleted,
   },
 ];
 
@@ -387,7 +413,13 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
   const weekSessions = thisWeek(facts);
   const bossResult = evaluateBoss({
     week: facts.week,
-    stats: { focusMinutes: focusMinutes(weekSessions), focusSessions: weekSessions.length },
+    stats: {
+      focusMinutes: focusMinutes(weekSessions),
+      focusSessions: weekSessions.length,
+      resetCompleted: input.awards.filter(
+        (a) => a.reason === "RESET_COMPLETE" && dayOf(a.atMillis) >= facts.week,
+      ).length,
+    },
     awarded: have.has(`BOSS|boss:${facts.week}`),
   });
   if (bossResult.award) add(bossResult.award);
@@ -402,6 +434,9 @@ export function evaluateProgress(input: ProgressInput): ProgressResult {
     streak,
     level: level.level,
     questsDone: [...have].filter((k) => k.startsWith("QUEST|")).length,
+    habitStreak: input.habits?.bestStreak ?? 0,
+    habitsLogged: input.habits?.logged ?? 0,
+    resetCompleted: input.unlockedBadges.includes(RESET_BADGE_ID),
   };
   const unlocked = new Set(input.unlockedBadges);
   const newBadges = BADGES.filter((b) => !unlocked.has(b.id) && b.earned(stats)).map((b) => b.id);
