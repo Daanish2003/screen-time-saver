@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
 import { QButton, QCard, QInput, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
@@ -11,6 +11,7 @@ import { dayOf } from "@/lib/usage";
 import { reporter } from "@/lib/log";
 import { EVENT_AWARDS } from "@/lib/progress-events";
 import type { HabitLevel } from "@/lib/habits";
+import { levelForValue } from "@/lib/measurements";
 import { useHabitsData, type TodayHabit } from "@/lib/use-habits-data";
 import { minTouchTarget, spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
@@ -29,7 +30,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const [numberText, setNumberText] = useState("");
   // Mo's one line for today, only on an event; dismissing it does not bring another.
   const [moLine, setMoLine] = useState<string | null>(null);
-  const sayMo = (events: MoEvent[], areaId: string) => {
+  const sayMo = useCallback((events: MoEvent[], areaId: string) => {
     const event = pickMoEvent(events);
     if (!event) return;
     habitDb()
@@ -38,7 +39,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
         if (ok) setMoLine(moLineFor(event, areaId));
       })
       .catch(reporter("mo"));
-  };
+  }, []);
   // A Goal finished today is an event too.
   useEffect(() => {
     habitDb()
@@ -50,8 +51,7 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
         if (done) sayMo(["goal"], done.areaId);
       })
       .catch(reporter("mo"));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [sayMo]);
   if (!loaded) return <QSkeletonCard lines={3} />;
 
   const doLog = (id: string, level: HabitLevel) => {
@@ -83,17 +83,27 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
       .then(() => {
         if (t) sayMo(events, t.habit.areaId);
         setNumberText("");
-        onXp(`+${EVENT_AWARDS.habitStarter.xp} XP`);
+        // Full at (or past) the target earns the full XP; below it, the Starter amount.
+        const level = t?.measurement ? levelForValue(t.measurement, value) : "starter";
+        onXp(
+          `+${(level === "starter" ? EVENT_AWARDS.habitStarter : EVENT_AWARDS.habitFull).xp} XP`,
+        );
       })
       .catch(reporter("habits"));
   };
   const skip = (id: string) => setSkipped((s) => [...s, id]);
   const menu = (t: TodayHabit) =>
     Alert.alert(t.habit.name, `Starter version: ${t.habit.starter}`, [
-      {
-        text: "Do the Starter version",
-        onPress: () => doLog(t.habit.id, "starter"),
-      },
+      // A Measurement Habit needs a number, so the Starter option opens its detail to enter one.
+      t.measurement
+        ? {
+            text: "Enter a number",
+            onPress: () => router.push(`/habit/${t.habit.id}`),
+          }
+        : {
+            text: "Do the Starter version",
+            onPress: () => doLog(t.habit.id, "starter"),
+          },
       { text: "Edit", onPress: () => router.push(`/habit/${t.habit.id}`) },
       { text: "Skip for now", onPress: () => skip(t.habit.id) },
       { text: "Cancel", style: "cancel" },
@@ -277,15 +287,17 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                           accessibilityActions={[
                             {
                               name: "starter",
-                              label: "Do the Starter version",
+                              label: t.measurement ? "Enter a number" : "Do the Starter version",
                             },
                             { name: "edit", label: "Edit" },
                             { name: "skip", label: "Skip for now" },
                           ]}
                           onAccessibilityAction={(e) => {
                             const a = e.nativeEvent.actionName;
-                            if (a === "starter") doLog(habit.id, "starter");
-                            else if (a === "edit") router.push(`/habit/${habit.id}`);
+                            if (a === "starter") {
+                              if (t.measurement) router.push(`/habit/${habit.id}`);
+                              else doLog(habit.id, "starter");
+                            } else if (a === "edit") router.push(`/habit/${habit.id}`);
                             else if (a === "skip") skip(habit.id);
                           }}
                           disabled={status.doneToday}

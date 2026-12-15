@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { loadAreas } from "./area-store";
+import type { AreaId } from "./areas";
 import {
   AREA_TEMPLATES,
   completeAreaOnboarding,
@@ -26,7 +27,7 @@ function open() {
 
 const pick = (areaId: string, i = 0, identityLine?: string): AreaPick => ({
   areaId,
-  template: AREA_TEMPLATES[areaId][i],
+  template: AREA_TEMPLATES[areaId as AreaId][i],
   identityLine,
 });
 
@@ -44,7 +45,7 @@ describe("onboarding order", () => {
 
 describe("completeAreaOnboarding", () => {
   it("offers editable templates for every default Area", () => {
-    for (const id of ["body", "mind", "craft", "people", "money"]) {
+    for (const id of ["body", "mind", "craft", "people", "money"] as AreaId[]) {
       expect(AREA_TEMPLATES[id].length).toBeGreaterThan(0);
       for (const t of AREA_TEMPLATES[id]) expect(t.starter.length).toBeGreaterThan(0);
     }

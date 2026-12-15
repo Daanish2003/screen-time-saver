@@ -2,6 +2,7 @@
  * First-run onboarding from goals (SPEC-v4 section 5): the owner picks one to three Areas, takes
  * one editable template each, and starts with at most three Habits. Blocker setup comes after.
  */
+import type { AreaId } from "./areas";
 import { loadAreas } from "./area-store";
 import type { SqlDb } from "./db/sql-writer";
 import { createHabit, setIdentity } from "./habit-store";
@@ -19,7 +20,7 @@ export interface HabitTemplate {
 }
 
 /** Editable starting points per default Area. Starters are the 2-minute form. */
-export const AREA_TEMPLATES: Record<string, HabitTemplate[]> = {
+export const AREA_TEMPLATES: Record<AreaId, HabitTemplate[]> = {
   body: [
     { name: "Move my body", starter: "Put on my shoes", full: "Walk or work out for 20 minutes" },
     { name: "Drink water", starter: "Drink one glass", full: "Drink eight glasses" },

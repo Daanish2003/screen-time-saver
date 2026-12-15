@@ -187,6 +187,37 @@ export async function saveReflection(
   return { ok: true };
 }
 
+export interface Reflection {
+  id: string;
+  day: string;
+  title: string;
+  areaId: string;
+  /** The non-empty answers, in order. */
+  answers: string[];
+}
+
+/** Journal reflections, newest first. Shown on the Journal screen; exempt from XP. */
+export async function loadReflections(db: SqlDb): Promise<Reflection[]> {
+  const rows = (await db.all(
+    "SELECT id, day, set_id, area_id, a1, a2, a3 FROM journal_reflection ORDER BY day DESC, created_at DESC",
+  )) as {
+    id: string;
+    day: string;
+    set_id: string;
+    area_id: string;
+    a1: string;
+    a2: string;
+    a3: string;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    day: r.day,
+    title: PROMPT_SETS[r.set_id]?.title ?? "Reflection",
+    areaId: r.area_id,
+    answers: [r.a1, r.a2, r.a3].filter(Boolean),
+  }));
+}
+
 export interface WeekJournalSummary {
   /** Journal entries and reflections written this week. */
   count: number;

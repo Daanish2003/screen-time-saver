@@ -12,6 +12,7 @@ import {
   PROMPT_SETS,
   addPromptHabit,
   loadPromptSetMap,
+  loadReflections,
   saveReflection,
   weekJournalSummary,
 } from "./prompt-set-store";
@@ -75,6 +76,19 @@ describe("answering a prompt set", () => {
         day: "2026-12-10",
         a1: "Thanked Sam",
         a3: "Do it sooner",
+      },
+    ]);
+  });
+
+  it("lists reflections newest first for the Journal screen", async () => {
+    const { db, habitId } = await withHabit("comm-thank-you");
+    await saveReflection(db, { habitId, answers: ["Thanked Sam", "", ""] }, NOON);
+    expect(await loadReflections(db)).toMatchObject([
+      {
+        day: "2026-12-10",
+        title: "30-second reflection",
+        areaId: "people",
+        answers: ["Thanked Sam"],
       },
     ]);
   });

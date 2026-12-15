@@ -33,8 +33,17 @@ export type MoodResult<T = object> = ({ ok: true } & T) | { ok: false; error: st
 
 const validScore = (n: number) => Number.isInteger(n) && n >= 1 && n <= 5;
 
+interface CheckinRow {
+  id: string;
+  day: string;
+  at_millis: number;
+  mood: number;
+  energy: number;
+  note: string | null;
+}
+
 export async function loadCheckins(db: SqlDb): Promise<Checkin[]> {
-  const rows = (await db.all("SELECT * FROM mood_checkin ORDER BY at_millis, id")) as any[];
+  const rows = (await db.all("SELECT * FROM mood_checkin ORDER BY at_millis, id")) as CheckinRow[];
   return rows.map((r) => ({
     id: r.id,
     day: r.day,
@@ -46,15 +55,14 @@ export async function loadCheckins(db: SqlDb): Promise<Checkin[]> {
 }
 
 async function moodHabitId(db: SqlDb): Promise<string | null> {
-  const r = (await db.all("SELECT value FROM setting WHERE key = ?", HABIT_KEY)) as any[];
+  const r = (await db.all("SELECT value FROM setting WHERE key = ?", HABIT_KEY)) as {
+    value: string;
+  }[];
   return r[0]?.value ?? null;
 }
 
 /** Creates the "Mood check-in" Habit in Mind (once). Starts with the Starter: one tap. */
-export async function addMoodHabit(
-  db: SqlDb,
-  now: number,
-): Promise<MoodResult<{ id: string }>> {
+export async function addMoodHabit(db: SqlDb, now: number): Promise<MoodResult<{ id: string }>> {
   const existing = await moodHabitId(db);
   if (existing) return { ok: true, id: existing };
   const r = await createHabit(
@@ -93,7 +101,10 @@ export async function saveCheckin(
     n: number;
   }[];
   if (today[0].n >= MAX_CHECKINS_PER_DAY) {
-    return { ok: false, error: `That is ${MAX_CHECKINS_PER_DAY} check-ins today. Try again tomorrow.` };
+    return {
+      ok: false,
+      error: `That is ${MAX_CHECKINS_PER_DAY} check-ins today. Try again tomorrow.`,
+    };
   }
   const id = newId();
   await db.run(

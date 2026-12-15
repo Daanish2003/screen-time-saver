@@ -6,6 +6,7 @@
  */
 import type { SqlDb } from "./db/sql-writer";
 import {
+  BACKFILL_MESSAGE,
   canBackfill,
   levelForValue,
   validateMeasurement,
@@ -18,8 +19,22 @@ import { dayOf } from "./usage";
 export type MeasurementInput = Omit<Measurement, "habitId">;
 export type MeasurementResult = { ok: true } | { ok: false; error: string };
 
+interface MeasurementRow {
+  habit_id: string;
+  unit: string;
+  cadence: Measurement["cadence"];
+  direction: Measurement["direction"];
+  target: number | null;
+}
+interface EntryRow {
+  habit_id: string;
+  day: string;
+  value: number;
+  logged_at: number;
+}
+
 export async function loadMeasurements(db: SqlDb): Promise<Measurement[]> {
-  const rows = (await db.all("SELECT * FROM measurement ORDER BY habit_id")) as any[];
+  const rows = (await db.all("SELECT * FROM measurement ORDER BY habit_id")) as MeasurementRow[];
   return rows.map((r) => ({
     habitId: r.habit_id,
     unit: r.unit,
@@ -32,7 +47,7 @@ export async function loadMeasurements(db: SqlDb): Promise<Measurement[]> {
 export async function loadMeasurementEntries(db: SqlDb): Promise<MeasurementEntry[]> {
   const rows = (await db.all(
     "SELECT habit_id, day, value, logged_at FROM measurement_entry ORDER BY day, habit_id",
-  )) as any[];
+  )) as EntryRow[];
   return rows.map((r) => ({
     habitId: r.habit_id,
     day: r.day,
@@ -89,7 +104,7 @@ export async function logMeasurement(
 ): Promise<void> {
   if (!Number.isFinite(value)) throw new Error("Enter a number.");
   const today = dayOf(now);
-  if (!canBackfill(day, today)) throw new Error("You can log today or the last 7 days.");
+  if (!canBackfill(day, today)) throw new Error(BACKFILL_MESSAGE);
   const m = (await loadMeasurements(db)).find((x) => x.habitId === habitId);
   if (!m) throw new Error("This Habit has no Measurement.");
   const level = levelForValue(m, value);

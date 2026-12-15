@@ -42,8 +42,18 @@ export interface ProjectInsight {
   wordsPerWeek: { weekStart: string; words: number }[];
 }
 
+interface ProjectRow {
+  id: string;
+  title: string;
+  words_per_day: number;
+  chapters: number;
+  status: Project["status"];
+  habit_id: string;
+  posting_habit_id: string | null;
+}
+
 export async function loadProjects(db: SqlDb): Promise<Project[]> {
-  const rows = (await db.all("SELECT * FROM project ORDER BY created_at, id")) as any[];
+  const rows = (await db.all("SELECT * FROM project ORDER BY created_at, id")) as ProjectRow[];
   return rows.map((r) => ({
     id: r.id,
     title: r.title,

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { QButton, QChip, QInput, QText } from "@/components/ui";
+import { DEFAULT_AREA_ID, type Area } from "@/lib/areas";
 import type { Habit, HabitCue } from "@/lib/habits";
 import { WEEKDAY_NAMES } from "@/lib/schedules";
 import { spacing } from "@/theme";
@@ -20,12 +21,15 @@ export interface HabitFormValues {
   full: string;
   activeDays: string;
   reward: string;
+  /** Only set when the form offers an Area picker (new Habits). */
+  areaId?: string;
 }
 
 /** Name, Cue, Starter version, optional reward and days; shared by New Habit and edit. */
 export function HabitForm({
   initial,
   others,
+  areas,
   submitLabel,
   error,
   onSubmit,
@@ -33,6 +37,8 @@ export function HabitForm({
   initial?: Habit;
   /** Active Habits a new Habit can go "after". */
   others: Habit[];
+  /** Visible Areas to pick from; leave out to hide the picker (editing moves Areas elsewhere). */
+  areas?: Area[];
   submitLabel: string;
   error: string | null;
   onSubmit: (v: HabitFormValues) => void;
@@ -43,6 +49,7 @@ export function HabitForm({
   const [full, setFull] = useState(initial?.full ?? "");
   const [days, setDays] = useState(initial?.activeDays ?? "1234567");
   const [reward, setReward] = useState(initial?.reward ?? "");
+  const [areaId, setAreaId] = useState<string>(DEFAULT_AREA_ID);
 
   const toggleDay = (n: number) => {
     const d = String(n);
@@ -61,6 +68,22 @@ export function HabitForm({
 
   return (
     <View style={{ gap: spacing.md }}>
+      {areas && areas.length > 0 ? (
+        <>
+          <QText variant="label">Area</QText>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            {areas.map((a) => (
+              <QChip
+                key={a.id}
+                testID={`habit-area-${a.id}`}
+                label={a.name}
+                selected={areaId === a.id}
+                onPress={() => setAreaId(a.id)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
       <QText variant="label">Habit name</QText>
       <QInput
         testID="habit-name"
@@ -141,7 +164,17 @@ export function HabitForm({
       <QButton
         testID="habit-save"
         label={submitLabel}
-        onPress={() => onSubmit({ name, cue, starter, full, activeDays: days, reward })}
+        onPress={() =>
+          onSubmit({
+            name,
+            cue,
+            starter,
+            full,
+            activeDays: days,
+            reward,
+            ...(areas ? { areaId } : {}),
+          })
+        }
       />
     </View>
   );
