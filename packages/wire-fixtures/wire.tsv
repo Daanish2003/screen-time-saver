@@ -64,3 +64,10 @@ widget	{"v":1,"streak":1,"level":0,"today":0,"at":5}	-
 widget	{"v":1,"streak":1,"level":1,"today":0}	-
 widget	{"v":2,"streak":1,"level":1,"today":0,"at":5}	-
 widget	7 4 3900000 5	-
+habitGate	{"v":1,"habit":"h1","pkgs":["com.a"]}	{"v":1,"habit":"h1","pkgs":["com.a"]}
+habitGate	{"v":1,"habit":"h1","until":1700000000000,"pkgs":["com.b","com.a"]}	{"v":1,"habit":"h1","until":1700000000000,"pkgs":["com.a","com.b"]}
+habitGate	{"v":1,"habit":"","pkgs":["com.a"]}	-
+habitGate	{"v":1,"habit":"h1","pkgs":[]}	-
+habitGate	{"v":1,"habit":"h1","until":"x","pkgs":["com.a"]}	-
+habitGate	{"v":2,"habit":"h1","pkgs":["com.a"]}	-
+habitGate	h1 com.a	-

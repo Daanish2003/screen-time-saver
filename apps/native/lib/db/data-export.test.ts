@@ -53,6 +53,7 @@ async function seed(db: ExportDb) {
     "INSERT INTO habit VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5)",
   );
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
+  await q("INSERT INTO block_gate VALUES ('com.x','h1')");
 }
 
 const dump = (raw: any) =>

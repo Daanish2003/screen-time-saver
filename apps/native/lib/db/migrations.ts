@@ -217,6 +217,11 @@ export const MIGRATIONS: string[] = [
     logged_at INTEGER NOT NULL,
     PRIMARY KEY (habit_id, day)
   )`,
+  // Habit gate (SPEC-v3 section 6, ticket #75): a Block locked until a Habit is done today.
+  `CREATE TABLE block_gate (
+    pkg TEXT PRIMARY KEY NOT NULL,
+    habit_id TEXT NOT NULL REFERENCES habit (id)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

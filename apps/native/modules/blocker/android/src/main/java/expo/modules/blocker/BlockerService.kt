@@ -240,6 +240,7 @@ class BlockerService : Service(), BlockScreenActions {
       BlockerPrefs.nudges(this).blockedUntil(pkg),
       exempt = exempt,
       paymentMode = BlockerPrefs.payment(this).isActive(),
+      gates = BlockerPrefs.loadHabitGates(this),
     )) {
       is Decision.Block -> blockScreen.show(d)
       Decision.Allow -> if (start != null) {
