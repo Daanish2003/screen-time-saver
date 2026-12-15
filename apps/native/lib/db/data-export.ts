@@ -127,6 +127,23 @@ async function parse(db: ExportDb, text: string) {
   return plan;
 }
 
+/**
+ * Import with the owner's say and a safety net: validates first (a newer or bad file is refused
+ * before anything else), asks `confirm`, saves a backup export of the current data via
+ * `saveBackup` (a failure aborts), then merges.
+ */
+export async function importWithBackup(
+  db: ExportDb,
+  text: string,
+  io: { confirm: () => Promise<boolean>; saveBackup: (backupText: string) => Promise<void> },
+): Promise<"imported" | "cancelled"> {
+  await parse(db, text);
+  if (!(await io.confirm())) return "cancelled";
+  await io.saveBackup(await exportData(db));
+  await importData(db, text);
+  return "imported";
+}
+
 /** Merges the file into the database in one transaction; any failure leaves it untouched. */
 export async function importData(db: ExportDb, text: string): Promise<void> {
   const plan = await parse(db, text);

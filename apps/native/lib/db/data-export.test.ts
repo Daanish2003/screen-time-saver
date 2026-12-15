@@ -8,6 +8,7 @@ import {
   EXPORT_TABLES,
   exportData,
   importData,
+  importWithBackup,
   type ExportDb,
 } from "./data-export";
 import { MIGRATIONS } from "./migrations";
@@ -174,5 +175,92 @@ describe("rejection", () => {
       }),
       /./,
     );
+  });
+});
+
+describe("safe import", () => {
+  const file = JSON.stringify({
+    app: "stillquest",
+    formatVersion: EXPORT_FORMAT_VERSION,
+    tables: { setting: [{ key: "new", value: "1" }] },
+  });
+
+  it("export carries a version", async () => {
+    const a = fresh();
+    expect(JSON.parse(await exportData(a.db)).formatVersion).toBe(EXPORT_FORMAT_VERSION);
+  });
+
+  it("confirms, saves a restorable backup of current data, then imports", async () => {
+    const b = fresh();
+    await b.db.run("INSERT INTO setting VALUES ('old','1')");
+    const order: string[] = [];
+    let backup = "";
+    const res = await importWithBackup(b.db, file, {
+      confirm: async () => (order.push("confirm"), true),
+      saveBackup: async (t) => (order.push("backup"), void (backup = t)),
+    });
+    expect(res).toBe("imported");
+    expect(order).toEqual(["confirm", "backup"]);
+    expect(
+      dump(b.raw)
+        .setting.map((r: any) => r.key)
+        .sort(),
+    ).toEqual(["new", "old"]);
+    const c = fresh();
+    await importData(c.db, backup);
+    expect(dump(c.raw).setting).toEqual([{ key: "old", value: "1" }]);
+  });
+
+  it("does nothing when the owner declines", async () => {
+    const b = fresh();
+    let saved = false;
+    const res = await importWithBackup(b.db, file, {
+      confirm: async () => false,
+      saveBackup: async () => void (saved = true),
+    });
+    expect(res).toBe("cancelled");
+    expect(saved).toBe(false);
+    expect(dump(b.raw).setting).toEqual([]);
+  });
+
+  it("refuses a newer version before asking or backing up", async () => {
+    const b = fresh();
+    const calls: string[] = [];
+    const newer = JSON.stringify({
+      app: "stillquest",
+      formatVersion: EXPORT_FORMAT_VERSION + 1,
+      tables: {},
+    });
+    await expect(
+      importWithBackup(b.db, newer, {
+        confirm: async () => (calls.push("c"), true),
+        saveBackup: async () => void calls.push("b"),
+      }),
+    ).rejects.toThrow(/newer version of Stillquest/);
+    expect(calls).toEqual([]);
+  });
+
+  it("does not import when the backup cannot be saved", async () => {
+    const b = fresh();
+    await expect(
+      importWithBackup(b.db, file, {
+        confirm: async () => true,
+        saveBackup: async () => {
+          throw new Error("disk full");
+        },
+      }),
+    ).rejects.toThrow(/disk full/);
+    expect(dump(b.raw).setting).toEqual([]);
+  });
+
+  it("still imports an older-format file", async () => {
+    const b = fresh();
+    const old = JSON.stringify({
+      app: "stillquest",
+      formatVersion: 1,
+      tables: { setting: [{ key: "k", value: "v" }] },
+    });
+    await importWithBackup(b.db, old, { confirm: async () => true, saveBackup: async () => {} });
+    expect(dump(b.raw).setting).toEqual([{ key: "k", value: "v" }]);
   });
 });
