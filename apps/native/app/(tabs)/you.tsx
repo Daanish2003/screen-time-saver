@@ -51,6 +51,15 @@ export default function You() {
 
       <QCard>
         <QLinkRow
+          testID="link-journal"
+          label="Journal"
+          hint="One private entry a day"
+          onPress={() => router.push("/journal")}
+        />
+      </QCard>
+
+      <QCard>
+        <QLinkRow
           testID="link-settings"
           label="Settings"
           hint="Screen-time goal, Passes, Nudges, backup"
