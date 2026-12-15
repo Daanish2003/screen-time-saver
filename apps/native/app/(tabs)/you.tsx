@@ -114,6 +114,15 @@ export default function You() {
 
       <QCard>
         <QLinkRow
+          testID="link-reading"
+          label="Reading"
+          hint="Books, pages or minutes a day"
+          onPress={() => router.push("/reading")}
+        />
+      </QCard>
+
+      <QCard>
+        <QLinkRow
           testID="link-settings"
           label="Settings"
           hint="Screen-time goal, Passes, Nudges, backup"

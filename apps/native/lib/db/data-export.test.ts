@@ -64,6 +64,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO measurement VALUES ('h1','words','daily','up',500,5,5)");
   await q("INSERT INTO measurement_entry VALUES ('h1','2026-12-01',420.5,5)");
   await q("INSERT INTO project VALUES ('p1','Moon Gate',500,3,'active','h1',NULL,5,5)");
+  await q("INSERT INTO book VALUES ('b1','Dune',400,'finished','h1',9,5,9)");
   await q("INSERT INTO goal VALUES ('gl1','Run 5k','body','2027-01-01','active',NULL,5,5)");
   await q("INSERT INTO goal_milestone VALUES ('gm1','gl1','First 1k',0,6,5)");
   await q("INSERT INTO goal_habit VALUES ('gl1','h1')");
