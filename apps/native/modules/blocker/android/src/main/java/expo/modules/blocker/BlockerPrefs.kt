@@ -270,6 +270,17 @@ object BlockerPrefs {
     StillquestWidget.refresh(c)
   }
 
+  /** The "Next up" widget text mirrored by the app: label, streak and the local day it is for. */
+  fun saveNextUp(c: Context, label: String, streak: Int, day: String) {
+    prefs(c).edit().putString("next_up_label", label).putInt("next_up_streak", streak.coerceAtLeast(0))
+      .putString("next_up_day", day).apply()
+    StillquestWidget.refresh(c)
+  }
+
+  fun nextUpLabel(c: Context): String? = prefs(c).getString("next_up_label", null)
+  fun nextUpStreak(c: Context): Int = prefs(c).getInt("next_up_streak", 0)
+  fun nextUpDay(c: Context): String? = prefs(c).getString("next_up_day", null)
+
   /** A Stay ended in the service: move today's time on without the app, then redraw. */
   @Synchronized
   fun addStayToWidget(c: Context, startMillis: Long, endMillis: Long) {
