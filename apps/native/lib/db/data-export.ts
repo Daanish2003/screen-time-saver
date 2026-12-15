@@ -57,6 +57,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "habit_log", key: ["habit_id", "day"], merge: "replace" },
   { name: "measurement", key: ["habit_id"], merge: "updated" },
   { name: "measurement_entry", key: ["habit_id", "day"], merge: "replace" },
+  { name: "project", key: ["id"], merge: "updated" },
   { name: "block_gate", key: ["pkg"], merge: "replace" },
   { name: "weekly_review", key: ["week_start"], merge: "updated" },
   {

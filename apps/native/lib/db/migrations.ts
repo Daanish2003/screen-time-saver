@@ -311,6 +311,21 @@ export const MIGRATIONS: string[] = [
     habit_id TEXT NOT NULL REFERENCES habit (id),
     PRIMARY KEY (goal_id, habit_id)
   )`,
+  // v4 Projects (SPEC-v4 Craft, ticket #130): a Project per novel. Its words Habit carries a words
+  // Measurement; chapters is a plain counter. Additive: nothing existing is touched.
+  `CREATE TABLE project (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    words_per_day INTEGER NOT NULL,
+    chapters INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    posting_habit_id TEXT REFERENCES habit (id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Area Identity line (#124): an optional "I am someone who" sentence per Area.
+  `ALTER TABLE area ADD COLUMN identity_line TEXT`,
   // v4 Life wheel (SPEC-v4 section 8, ticket #137): monthly Area ratings, the Monthly review and the
   // yearly focus word. Additive; month is YYYY-MM and year is YYYY in local time.
   `CREATE TABLE life_wheel_rating (
