@@ -3,6 +3,7 @@ import Blocker from "../../modules/blocker";
 import { evaluateProgress, type Award, type LimitTarget, type ProgressResult } from "../progress";
 import { dayOf, type DailyUsage } from "../usage";
 import { newId } from "../uuid";
+import { buildWidgetSummary, encodeWidgetSummary } from "../widget";
 import { UPSERT_BOSS_SQL } from "./boss-sql";
 import { drainSessionOutcomes, recentSessions } from "./focus";
 import { drainNativeNudges, getDb } from "./index";
@@ -107,6 +108,22 @@ export async function refreshProgress(now = Date.now()): Promise<ProgressResult>
     now,
   );
   Blocker.setStreak(result.streak);
+  try {
+    // Mirror the summary to the home screen widget (which redraws at once).
+    const today = dayOf(now);
+    Blocker.setWidgetSummary(
+      encodeWidgetSummary(
+        buildWidgetSummary({
+          streak: result.streak,
+          xp: result.xp,
+          today: usage.filter((r) => r.day === today),
+          now,
+        }),
+      ),
+    );
+  } catch (e) {
+    reporter("progress")(e);
+  }
   return result;
 }
 

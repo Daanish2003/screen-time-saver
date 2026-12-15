@@ -5,9 +5,11 @@ import { View } from "react-native";
 import { QuestList } from "@/components/progress-cards";
 import { BossCard } from "@/components/boss-card";
 import { BuyFreeze } from "@/components/buy-freeze";
+import { ShareProgress } from "@/components/share-card";
 import { RewardsCard } from "@/components/rewards-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { QCard, QLinkRow, QProgressBar, QScreen, QText } from "@/components/ui";
+import { loadInsights } from "@/lib/db/insights";
 import { refreshProgress, unlockedBadgeIds } from "@/lib/db/progress";
 import { reporter } from "@/lib/log";
 import { BADGES, type ProgressResult } from "@/lib/progress";
@@ -17,10 +19,16 @@ export default function You() {
   const router = useRouter();
   const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [badges, setBadges] = useState<string[]>([]);
+  const [week, setWeek] = useState<{ weekMs: number; previousWeekMs: number; wentBack: number }>();
   const refresh = useCallback(() => {
     refreshProgress()
       .then(async (p) => {
         setProgress(p);
+        const [now, before] = await Promise.all([
+          loadInsights(),
+          loadInsights(Date.now() - 7 * 86_400_000),
+        ]);
+        setWeek({ weekMs: now.totalMs, previousWeekMs: before.totalMs, wentBack: now.wentBack });
         setBadges(await unlockedBadgeIds());
       })
       .catch(reporter("you"));
@@ -57,6 +65,12 @@ export default function You() {
               {progress.points} Points · {progress.streak}-day Streak
             </QText>
           </QCard>
+          {week ? (
+            <ShareProgress
+              scope="week"
+              stats={{ level: progress.level.level, streak: progress.streak, ...week }}
+            />
+          ) : null}
           <BossCard boss={progress.boss} />
           <BuyFreeze points={progress.points} held={progress.freezes} onBought={refresh} />
           <QuestList
