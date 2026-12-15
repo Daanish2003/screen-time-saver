@@ -2,7 +2,7 @@ import { isValidPackageName } from "../exempt";
 import { loadOwnerExempt, saveOwnerExempt } from "./exempt-store";
 import { mirrorBlocklist } from "./rules";
 
-export { loadExemptMap, loadOwnerExempt } from "./exempt-store";
+/** Owner edits to the exempt list; they re-mirror the Blocklist. (Reads live in ./exempt-store, which ./rules imports.) */
 
 /** Owner marks an app as never blocked. Returns false for something that is not a package name. */
 export async function addOwnerExempt(pkg: string): Promise<boolean> {

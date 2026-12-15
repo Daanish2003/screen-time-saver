@@ -27,12 +27,18 @@ export const BUNDLED_EXEMPT: string[] = [
   "com.google.android.apps.messaging", // Google Messages
 ];
 
-export interface ExemptSources {
+/** What the native service finds at runtime. */
+export interface DiscoveredExempt {
+  /** Apps that handle upi://pay. */
+  upi: string[];
+  dialer: string | null;
+  sms: string | null;
+}
+
+export const NOTHING_DISCOVERED: DiscoveredExempt = { upi: [], dialer: null, sms: null };
+
+export interface ExemptSources extends Partial<DiscoveredExempt> {
   bundled?: string[];
-  /** Apps that handle upi://pay, found by the service. */
-  upi?: string[];
-  dialer?: string | null;
-  sms?: string | null;
   /** Apps the owner added. */
   owner?: string[];
 }
@@ -55,12 +61,8 @@ export function mergeExempt(s: ExemptSources): Map<string, ExemptReason> {
 }
 
 /** Reads the service's runtime report: lines "UPI\t<pkg>", "DIALER\t<pkg>", "SMS\t<pkg>". */
-export function parseDiscovered(lines: string[]): {
-  upi: string[];
-  dialer: string | null;
-  sms: string | null;
-} {
-  const out = { upi: [] as string[], dialer: null as string | null, sms: null as string | null };
+export function parseDiscovered(lines: string[]): DiscoveredExempt {
+  const out: DiscoveredExempt = { upi: [], dialer: null, sms: null };
   for (const line of lines) {
     const [kind, pkg] = line.split("\t");
     if (!pkg) continue;

@@ -1,30 +1,52 @@
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { AppState, Linking, PermissionsAndroid, Pressable, Text, View } from "react-native";
+import { AppState, Linking, PermissionsAndroid, View } from "react-native";
 
-import { nextStep, ONBOARDING_STEPS, type Permissions, type StepId } from "@/lib/onboarding";
+import { QButton, QText } from "@/components/ui";
+
+import { nextStep, NO_PERMISSIONS, ONBOARDING_STEPS, type Permissions, type StepId } from "@/lib/onboarding";
+
+import { spacing } from "@/theme";
+import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../modules/blocker";
 
 export const ONBOARDED_KEY = "onboarded";
 const NOTIF = "android.permission.POST_NOTIFICATIONS" as const;
 
-async function readPermissions(): Promise<Permissions> {
-  return {
-    usage: Blocker.isUsageAccessGranted(),
-    overlay: Blocker.isOverlayGranted(),
+/** Everything a permission step needs; adding a StepId is one entry here plus its text in ONBOARDING_STEPS. */
+const STEP_ACTIONS: Record<
+  StepId,
+  { isGranted: () => boolean | Promise<boolean>; open: () => void | Promise<void> }
+> = {
+  usage: {
+    isGranted: () => Blocker.isUsageAccessGranted(),
+    open: () => Blocker.openUsageAccessSettings(),
+  },
+  overlay: {
+    isGranted: () => Blocker.isOverlayGranted(),
+    open: () => Blocker.openOverlaySettings(),
+  },
+  notifications: {
     // Before Android 13 notifications need no runtime permission.
-    notifications: await PermissionsAndroid.check(NOTIF),
-  };
+    isGranted: () => PermissionsAndroid.check(NOTIF),
+    open: async () => {
+      if ((await PermissionsAndroid.request(NOTIF)) === "never_ask_again") Linking.openSettings();
+    },
+  },
+};
+
+async function readPermissions(): Promise<Permissions> {
+  const entries = await Promise.all(
+    ONBOARDING_STEPS.map(async (s) => [s.id, await STEP_ACTIONS[s.id].isGranted()] as const),
+  );
+  return Object.fromEntries(entries) as Permissions;
 }
 
 export default function Onboarding() {
   const router = useRouter();
-  const [perms, setPerms] = useState<Permissions>({
-    usage: false,
-    overlay: false,
-    notifications: false,
-  });
+  const { colors } = useQuestTheme();
+  const [perms, setPerms] = useState<Permissions>(NO_PERMISSIONS);
   const refresh = useCallback(() => void readPermissions().then(setPerms), []);
 
   useEffect(() => {
@@ -34,10 +56,7 @@ export default function Onboarding() {
   }, [refresh]);
 
   const grant = async (id: StepId) => {
-    if (id === "overlay") Blocker.openOverlaySettings();
-    else if (id === "usage") Blocker.openUsageAccessSettings();
-    else if ((await PermissionsAndroid.request(NOTIF)) === "never_ask_again")
-      Linking.openSettings();
+    await STEP_ACTIONS[id].open();
     refresh();
   };
 
@@ -49,34 +68,38 @@ export default function Onboarding() {
   };
 
   return (
-    <View style={{ flex: 1, padding: 20, paddingTop: 56, gap: 16 }}>
+    <View
+      style={{
+        flex: 1,
+        padding: spacing.xl,
+        paddingTop: 56,
+        gap: spacing.lg,
+        backgroundColor: colors.background,
+      }}
+    >
       <Stack.Screen options={{ headerShown: false }} />
-      <Text style={{ fontSize: 24, fontWeight: "700" }}>Set up blocking</Text>
-      <Text>Three permissions, nothing else.</Text>
+      <QText variant="title">Set up blocking</QText>
+      <QText>Three permissions, nothing else.</QText>
       {ONBOARDING_STEPS.map((s, i) => (
-        <View key={s.id} style={{ gap: 6, opacity: perms[s.id] || s.id === current ? 1 : 0.5 }}>
-          <Text style={{ fontWeight: "600" }}>
+        <View
+          key={s.id}
+          style={{ gap: spacing.xs, opacity: perms[s.id] || s.id === current ? 1 : 0.5 }}
+        >
+          <QText variant="label">
             {i + 1}. {s.title} {perms[s.id] ? "(done)" : ""}
-          </Text>
-          <Text>{s.disclosure}</Text>
+          </QText>
+          <QText>{s.disclosure}</QText>
           {s.id === current && (
-            <Pressable
-              testID={`grant-${s.id}`}
-              onPress={() => grant(s.id)}
-              style={{ backgroundColor: "#2563eb", padding: 12, borderRadius: 8 }}
-            >
-              <Text style={{ color: "white", textAlign: "center" }}>Grant {s.title}</Text>
-            </Pressable>
+            <QButton testID={`grant-${s.id}`} label={`Grant ${s.title}`} onPress={() => grant(s.id)} />
           )}
         </View>
       ))}
-      <Pressable
+      <QButton
         testID="onboarding-done"
+        variant="ghost"
+        label={current ? "Skip for now" : "Done"}
         onPress={finish}
-        style={{ padding: 12, borderRadius: 8, borderWidth: 1 }}
-      >
-        <Text style={{ textAlign: "center" }}>{current ? "Skip for now" : "Done"}</Text>
-      </Pressable>
+      />
     </View>
   );
 }

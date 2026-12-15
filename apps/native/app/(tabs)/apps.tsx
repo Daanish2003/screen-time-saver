@@ -16,7 +16,8 @@ import {
 import { todayUsage } from "@/lib/db/usage";
 import { GROUP_PRESETS, presetMembers, type Group } from "@/lib/groups";
 import { describeLimit, type LimitRow } from "@/lib/limits";
-import { addOwnerExempt, loadExemptMap, loadOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
+import { addOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
+import { loadExemptMap, loadOwnerExempt } from "@/lib/db/exempt-store";
 import { pickerEntries, type ExemptReason } from "@/lib/exempt";
 import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
