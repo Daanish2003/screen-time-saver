@@ -64,6 +64,10 @@ export function programState(
   };
 }
 
+/** The replacement text for a Habit picked as "when I feel the urge I will...": its Starter version. */
+export const habitReplacement = (h: { name: string; starter: string }): string =>
+  `${h.starter} (${h.name}, Starter version)`;
+
 export const PRESET_TRIGGERS = [
   "Boredom",
   "Stress",

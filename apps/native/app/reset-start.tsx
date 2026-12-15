@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
+import { habitDb } from "@/lib/db/habits";
 import { startResetProgram } from "@/lib/db/reset";
 import { loadRules, type BlockRow } from "@/lib/db/rules";
+import { loadHabits } from "@/lib/habit-store";
+import { isActive, type Habit } from "@/lib/habits";
 import { reporter } from "@/lib/log";
-import { RESET_LENGTHS, type ResetLength } from "@/lib/reset";
+import { RESET_LENGTHS, habitReplacement, type ResetLength } from "@/lib/reset";
 import { spacing } from "@/theme";
 
 /** Start a Reset program: length, what to cut (a Group or Blocks from the Blocker), a replacement. */
@@ -19,8 +22,13 @@ export default function ResetStart() {
   const [pkgs, setPkgs] = useState<string[]>([]);
   const [replacement, setReplacement] = useState("");
   const [overnight, setOvernight] = useState(false);
+  const [habits, setHabits] = useState<Habit[]>([]);
 
   useEffect(() => {
+    habitDb()
+      .then(loadHabits)
+      .then((all) => setHabits(all.filter(isActive)))
+      .catch(reporter("reset-start"));
     loadRules()
       .then((r) => {
         setGroups(r.groups);
@@ -104,8 +112,25 @@ export default function ResetStart() {
         <QText variant="title" accessibilityRole="header">
           When I feel the urge I will...
         </QText>
+        {habits.length > 0 ? (
+          <>
+            <QText tone="muted">Pick a Habit: its Starter version is your replacement.</QText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {habits.map((h) => (
+                <QChip
+                  key={h.id}
+                  label={h.name}
+                  selected={replacement === habitReplacement(h)}
+                  onPress={() =>
+                    setReplacement(replacement === habitReplacement(h) ? "" : habitReplacement(h))
+                  }
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
         <QInput
-          placeholder="e.g. do my Starter version"
+          placeholder="or write your own, e.g. go for a walk"
           value={replacement}
           onChangeText={setReplacement}
         />

@@ -5,6 +5,7 @@ import {
   PRESET_TRIGGERS,
   RESET_LENGTHS,
   dayDate,
+  habitReplacement,
   programState,
   urgeHref,
   type ResetProgram,
@@ -98,5 +99,13 @@ describe("BreathingStep (port of the v2 block-screen breathing step)", () => {
     expect(step.fillAt(2000)).toBe(0.5);
     expect(step.instruction(0)).toBe("Breathe in...");
     expect(step.instruction(5000)).toBe("Breathe out...");
+  });
+});
+
+describe("habitReplacement", () => {
+  it("names the Habit's Starter version as the replacement", () => {
+    expect(habitReplacement({ name: "Walk", starter: "Put on shoes" })).toBe(
+      "Put on shoes (Walk, Starter version)",
+    );
   });
 });

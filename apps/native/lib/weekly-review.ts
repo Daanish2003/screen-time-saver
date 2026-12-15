@@ -5,7 +5,7 @@
  */
 import { loadHabitLogs, loadHabits } from "./habit-store";
 import type { SqlDb } from "./db/sql-writer";
-import { isActive, isScheduledOn } from "./habits";
+import { isActive, isScheduledOn, type HabitLevel } from "./habits";
 import { addDays } from "./progress";
 
 export type ReviewChoice = "keep" | "shrink" | "grow";
@@ -58,6 +58,19 @@ export async function getReview(db: SqlDb, weekStart: string): Promise<Review | 
     note: head[0].note,
     choices: Object.fromEntries(rows.map((r) => [r.habit_id, r.choice])),
   };
+}
+
+/**
+ * The level each Habit is aimed at, from the latest shrink or grow choice (keep changes nothing):
+ * shrink aims at the Starter version, grow at the full one. Habits never shrunk are absent (full).
+ */
+export async function habitTargets(db: SqlDb): Promise<Record<string, HabitLevel>> {
+  const rows = (await db.all(
+    "SELECT habit_id, choice FROM weekly_review_choice WHERE choice != 'keep' ORDER BY week_start, habit_id",
+  )) as { habit_id: string; choice: ReviewChoice }[];
+  const out: Record<string, HabitLevel> = {};
+  for (const r of rows) out[r.habit_id] = r.choice === "shrink" ? "starter" : "full";
+  return out;
 }
 
 /** Active Habits' week: scheduled days (up to the week's end), done days, missed, saved choice. */

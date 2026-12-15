@@ -6,7 +6,14 @@ import { describe, expect, it } from "vitest";
 
 import { MIGRATIONS } from "./db/migrations";
 import { createHabit, logHabit, setIdentity } from "./habit-store";
-import { getReview, isReviewDue, saveReview, summarizeWeek, weekStartOf } from "./weekly-review";
+import {
+  getReview,
+  habitTargets,
+  isReviewDue,
+  saveReview,
+  summarizeWeek,
+  weekStartOf,
+} from "./weekly-review";
 
 function fresh() {
   const raw = new DatabaseSync(":memory:");
@@ -79,5 +86,22 @@ describe("weekly review store", () => {
   it("rejects an unknown choice", async () => {
     const db = fresh();
     await expect(saveReview(db, "2026-12-07", { x: "nope" as never }, "", 1)).rejects.toThrow();
+  });
+});
+
+describe("habit targets from the review", () => {
+  it("shrink aims a Habit at its Starter version; grow switches it back", async () => {
+    const db = fresh();
+    await setIdentity(db, "I am a runner", 1);
+    const a = await createHabit(db, input, 1);
+    const b = await createHabit(db, { ...input, name: "Read" }, 2);
+    if (!a.ok || !b.ok) throw new Error("setup");
+    expect(await habitTargets(db)).toEqual({});
+    await saveReview(db, "2026-12-07", { [a.id]: "shrink", [b.id]: "keep" }, "", 10);
+    expect(await habitTargets(db)).toEqual({ [a.id]: "starter" });
+    await saveReview(db, "2026-12-14", { [a.id]: "keep" }, "", 20);
+    expect((await habitTargets(db))[a.id]).toBe("starter"); // keep changes nothing
+    await saveReview(db, "2026-12-21", { [a.id]: "grow" }, "", 30);
+    expect((await habitTargets(db))[a.id]).toBe("full");
   });
 });

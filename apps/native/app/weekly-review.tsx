@@ -64,6 +64,24 @@ export default function WeeklyReview() {
               />
             ))}
           </View>
+          {choices[r.habitId] === "shrink" ? (
+            <QText testID={`shrink-hint-${r.habitId}`} tone="muted">
+              Today will aim at the Starter version until you grow it again.
+            </QText>
+          ) : null}
+          {choices[r.habitId] === "grow" ? (
+            <View style={{ gap: spacing.xs }}>
+              <QText testID={`grow-hint-${r.habitId}`} tone="muted">
+                The Starter version has stuck: saving aims at the full version again. Make it a bit
+                bigger if you like.
+              </QText>
+              <QButton
+                label="Edit the full version"
+                variant="secondary"
+                onPress={() => router.push(`/habit/${r.habitId}`)}
+              />
+            </View>
+          ) : null}
         </QCard>
       ))}
       <QText variant="label">What will you change next week?</QText>
