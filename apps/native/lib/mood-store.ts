@@ -7,6 +7,7 @@
  */
 import { createHabit } from "./habit-store";
 import type { SqlDb } from "./db/sql-writer";
+import { loadSleepRest } from "./sleep-store";
 import { recordEvent } from "./progress-events";
 import { dayOf } from "./usage";
 import { newId as defaultId } from "./uuid";
@@ -180,6 +181,6 @@ export async function loadMoodTrend(db: SqlDb, days: string[]) {
     checkins,
     habitsDone: count(logs.map((l) => l.day)),
     urges: count(urgeRows.map((u) => dayOf(u.logged_at))),
-    sleepRest: {},
+    sleepRest: await loadSleepRest(db),
   });
 }
