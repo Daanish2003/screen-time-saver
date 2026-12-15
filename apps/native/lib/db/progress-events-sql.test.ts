@@ -4,7 +4,11 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { rowToAward, type AwardRow } from "../awards";
-import { loadProgressEvents, recordEvent, type ProgressEvent } from "../progress-events";
+import {
+  goBackEvent,
+  loadProgressEvents,
+  recordEvent,
+  sessionFinishedEvent, type ProgressEvent } from "../progress-events";
 import { MIGRATIONS } from "./migrations";
 import type { SqlWriter } from "./sql-writer";
 
@@ -55,6 +59,21 @@ describe("recordEvent", () => {
       atMillis: 5,
     });
     expect(raw.prepare("SELECT COUNT(*) AS c FROM progress_event").get().c).toBe(1);
+    expect(raw.prepare("SELECT COUNT(*) AS c FROM award").get().c).toBe(0);
+  });
+
+  it("records go-back and finished-session events once each, with no Award", async () => {
+    const { raw, db } = fresh();
+    const back = goBackEvent({ atMillis: 5, pkg: "com.x" });
+    const done = sessionFinishedEvent({ startMillis: 100, actualMillis: 60_000 });
+    for (let i = 0; i < 2; i++) {
+      await recordEvent(db, back);
+      await recordEvent(db, done);
+    }
+    expect((await loadProgressEvents(db)).map((e) => e.type)).toEqual([
+      "block.goback",
+      "session.finished",
+    ]);
     expect(raw.prepare("SELECT COUNT(*) AS c FROM award").get().c).toBe(0);
   });
 });

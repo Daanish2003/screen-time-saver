@@ -12,11 +12,10 @@ import {
   type UrgeOutcome,
 } from "../reset";
 import { daysToString } from "../schedules";
+import { RESET_BADGE_ID } from "../progress";
 import { dayOf } from "../usage";
 import type { SqlDb } from "./sql-writer";
 
-/** Badge id unlocked when a program completes. */
-export const RESET_BADGE_ID = "reset-complete";
 /** The Weekly boss bonus for finishing a program (an Award, so it counts toward XP and Points). */
 export const RESET_COMPLETE_BONUS = { xp: 100, points: 50 };
 const SOURCE = "reset";

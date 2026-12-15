@@ -9,12 +9,14 @@ import { addDays } from "./progress";
 import { dayOf } from "./usage";
 import { newId } from "./uuid";
 
-export type ProgressEventType =
-  | "habit.done"
-  | "reset.day"
-  | "urge.resisted"
-  | "block.goback"
-  | "session.finished";
+export const PROGRESS_EVENT_TYPES = [
+  "habit.done",
+  "reset.day",
+  "urge.resisted",
+  "block.goback",
+  "session.finished",
+] as const;
+export type ProgressEventType = (typeof PROGRESS_EVENT_TYPES)[number];
 
 export interface ProgressEvent {
   type: ProgressEventType;
@@ -27,18 +29,18 @@ export interface ProgressEvent {
   level?: "starter" | "full";
 }
 
-export const PROGRESS_EVENT_TYPES: ProgressEventType[] = [
-  "habit.done",
-  "reset.day",
-  "urge.resisted",
-  "block.goback",
-  "session.finished",
-];
-
 /** Events that count as a vote for the person you want to become (Identity score). */
 const VOTE_TYPES = new Set<ProgressEventType>(["habit.done", "reset.day", "urge.resisted"]);
 
 export const IDENTITY_WINDOW_DAYS = 30;
+
+/** What each event earns (XP, Points). A Starter version earns less than the full Habit. */
+export const EVENT_AWARDS = {
+  habitFull: { xp: 10, points: 5 },
+  habitStarter: { xp: 4, points: 2 },
+  resetDay: { xp: 20, points: 10 },
+  urgeResisted: { xp: 5, points: 3 },
+} as const;
 
 /**
  * The Award an event earns. block.goback and session.finished return null: the Blocker already
@@ -49,17 +51,36 @@ export function eventAward(e: ProgressEvent): NewAward | null {
   switch (e.type) {
     case "habit.done":
       if (e.level === "starter") {
-        return { reason: "HABIT_DONE", sourceId: e.sourceId, xp: 4, points: 2 };
+        return { reason: "HABIT_DONE", sourceId: e.sourceId, ...EVENT_AWARDS.habitStarter };
       }
-      return { reason: "HABIT_DONE", sourceId: e.sourceId, xp: 10, points: 5 };
+      return { reason: "HABIT_DONE", sourceId: e.sourceId, ...EVENT_AWARDS.habitFull };
     case "reset.day":
-      return { reason: "RESET_DAY", sourceId: e.sourceId, xp: 20, points: 10 };
+      return { reason: "RESET_DAY", sourceId: e.sourceId, ...EVENT_AWARDS.resetDay };
     case "urge.resisted":
-      return { reason: "URGE_RESISTED", sourceId: e.sourceId, xp: 5, points: 3 };
+      return { reason: "URGE_RESISTED", sourceId: e.sourceId, ...EVENT_AWARDS.urgeResisted };
     default:
       return null;
   }
 }
+
+/** The `block.goback` event for a Block the owner went back from; keyed by when and which app. */
+export const goBackEvent = (e: { atMillis: number; pkg: string }): ProgressEvent => ({
+  type: "block.goback",
+  source: "blocker",
+  sourceId: `goback:${e.atMillis}:${e.pkg}`,
+  atMillis: e.atMillis,
+});
+
+/** The `session.finished` event for a Focus Session that ran to its end; keyed by its start. */
+export const sessionFinishedEvent = (s: {
+  startMillis: number;
+  actualMillis: number;
+}): ProgressEvent => ({
+  type: "session.finished",
+  source: "blocker",
+  sourceId: `session:${s.startMillis}`,
+  atMillis: s.startMillis + s.actualMillis,
+});
 
 /** Votes cast in the last 30 days (today included), each (type, sourceId) counted once. */
 export function identityScore(events: ProgressEvent[], now: number): number {
