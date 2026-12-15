@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
-import { QButton, QCard, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
+import { QButton, QCard, QInput, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
 import { groupByArea } from "@/lib/areas";
 import { reporter } from "@/lib/log";
 import { EVENT_AWARDS } from "@/lib/progress-events";
@@ -18,9 +18,10 @@ import { useQuestTheme } from "@/theme/use-theme";
 export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const router = useRouter();
   const { colors } = useQuestTheme();
-  const { loaded, identity, areas, today, log, reviewDue, next } = useHabitsData();
+  const { loaded, identity, areas, today, log, logNumber, reviewDue, next } = useHabitsData();
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [numberText, setNumberText] = useState("");
   if (!loaded) return <QSkeletonCard lines={3} />;
 
   const doLog = (id: string, level: HabitLevel) =>
@@ -30,10 +31,23 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
         onXp(`+${xp} XP`);
       })
       .catch(reporter("habits"));
+  const doLogNumber = (id: string) => {
+    const value = Number(numberText.replace(",", "."));
+    if (numberText.trim() === "" || !Number.isFinite(value)) return;
+    logNumber(id, value)
+      .then(() => {
+        setNumberText("");
+        onXp(`+${EVENT_AWARDS.habitStarter.xp} XP`);
+      })
+      .catch(reporter("habits"));
+  };
   const skip = (id: string) => setSkipped((s) => [...s, id]);
   const menu = (t: TodayHabit) =>
     Alert.alert(t.habit.name, `Starter version: ${t.habit.starter}`, [
-      { text: "Do the Starter version", onPress: () => doLog(t.habit.id, "starter") },
+      {
+        text: "Do the Starter version",
+        onPress: () => doLog(t.habit.id, "starter"),
+      },
       { text: "Edit", onPress: () => router.push(`/habit/${t.habit.id}`) },
       { text: "Skip for now", onPress: () => skip(t.habit.id) },
       { text: "Cancel", style: "cancel" },
@@ -78,13 +92,32 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
           {heroHabit.habit.name}
         </QText>
         <QText>Starter version: {heroHabit.habit.starter}</QText>
-        <QButton
-          testID={`habit-next-${heroHabit.habit.id}`}
-          label={target === "starter" ? "Do the Starter version" : "Done"}
-          variant="primary"
-          size="lg"
-          onPress={() => doLog(heroHabit.habit.id, target)}
-        />
+        {heroHabit.measurement ? (
+          <>
+            <QInput
+              testID="next-number"
+              keyboardType="decimal-pad"
+              placeholder={`Number (${heroHabit.measurement.unit})`}
+              value={numberText}
+              onChangeText={setNumberText}
+            />
+            <QButton
+              testID={`habit-next-${heroHabit.habit.id}`}
+              label="Log"
+              variant="primary"
+              size="lg"
+              onPress={() => doLogNumber(heroHabit.habit.id)}
+            />
+          </>
+        ) : (
+          <QButton
+            testID={`habit-next-${heroHabit.habit.id}`}
+            label={target === "starter" ? "Do the Starter version" : "Done"}
+            variant="primary"
+            size="lg"
+            onPress={() => doLog(heroHabit.habit.id, target)}
+          />
+        )}
       </QCard>
     );
   } else {
@@ -99,7 +132,11 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
 
   const groups = groupByArea(
     areas,
-    today.map((t) => ({ ...t, areaId: t.habit.areaId, done: t.status.doneToday })),
+    today.map((t) => ({
+      ...t,
+      areaId: t.habit.areaId,
+      done: t.status.doneToday,
+    })),
   );
   const doneCount = today.filter((t) => t.status.doneToday).length;
   return (
@@ -157,7 +194,12 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                     return (
                       <View key={habit.id}>
                         {i > 0 ? (
-                          <View style={{ height: 1, backgroundColor: colors.border }} />
+                          <View
+                            style={{
+                              height: 1,
+                              backgroundColor: colors.border,
+                            }}
+                          />
                         ) : null}
                         <Pressable
                           testID={`habit-${habit.id}`}
@@ -166,7 +208,10 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                           accessibilityLabel={`${habit.name}, ${status.streak} day streak${status.doneToday ? ", done" : ""}`}
                           accessibilityHint="Tap to log. Long press for more options."
                           accessibilityActions={[
-                            { name: "starter", label: "Do the Starter version" },
+                            {
+                              name: "starter",
+                              label: "Do the Starter version",
+                            },
                             { name: "edit", label: "Edit" },
                             { name: "skip", label: "Skip for now" },
                           ]}
@@ -177,7 +222,11 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                             else if (a === "skip") skip(habit.id);
                           }}
                           disabled={status.doneToday}
-                          onPress={() => doLog(habit.id, target)}
+                          onPress={() =>
+                            t.measurement
+                              ? router.push(`/habit/${habit.id}`)
+                              : doLog(habit.id, target)
+                          }
                           onLongPress={() => menu(t)}
                           style={({ pressed }) => ({
                             minHeight: minTouchTarget + spacing.sm,

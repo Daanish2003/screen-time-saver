@@ -5,6 +5,8 @@ import { loadAreas } from "./area-store";
 import type { Area } from "./areas";
 import { mirrorHabitGates } from "./db/habit-gates";
 import { habitDb } from "./db/habits";
+import { loadMeasurementEntries, loadMeasurements, logMeasurement } from "./measurement-store";
+import { loggedThisWeek, weeklyStreak, type Measurement } from "./measurements";
 import { allProgressEvents } from "./db/progress-events";
 import { getIdentity, loadHabitLogs, loadHabits, logHabit, type Identity } from "./habit-store";
 import {
@@ -25,6 +27,8 @@ export interface TodayHabit {
   status: HabitStatus;
   /** The level the Habit is aimed at: Starter after a "shrink" in the Weekly review. */
   target: HabitLevel;
+  /** The Habit's number, when it has one: Today shows a number field instead of a plain tap. */
+  measurement: Measurement | null;
 }
 
 /** Identity and today's Habits for the Today screen, reloaded on focus. */
@@ -34,6 +38,8 @@ export function useHabitsData() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [logs, setLogs] = useState<HabitLog[]>([]);
   const [targets, setTargets] = useState<Record<string, HabitLevel>>({});
+  const [measurements, setMeasurements] = useState<Measurement[]>([]);
+  const [entryDays, setEntryDays] = useState<Record<string, string[]>>({});
   const [score, setScore] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState("");
@@ -48,6 +54,10 @@ export function useHabitsData() {
     setAreas(await loadAreas(db));
     setLogs(await loadHabitLogs(db));
     setTargets(await habitTargets(db));
+    setMeasurements(await loadMeasurements(db));
+    const days: Record<string, string[]> = {};
+    for (const e of await loadMeasurementEntries(db)) (days[e.habitId] ??= []).push(e.day);
+    setEntryDays(days);
     const now = Date.now();
     setScore(identityScore(await allProgressEvents(), now));
     const day = dayOf(now);
@@ -72,14 +82,38 @@ export function useHabitsData() {
     [reload],
   );
 
+  const logNumber = useCallback(
+    async (habitId: string, value: number) => {
+      const now = Date.now();
+      await logMeasurement(await habitDb(), habitId, value, dayOf(now), now);
+      await mirrorHabitGates().catch(reporter("habit-gates"));
+      setJustLogged(habitId);
+      await reload();
+    },
+    [reload],
+  );
+
   const list: TodayHabit[] = loaded
     ? todaysHabits(habits, logs, today)
         // A hidden Area leaves Today alone; its Habits are kept.
         .filter((t) => !areas.find((a) => a.id === t.habit.areaId)?.hidden)
-        .map((t) => ({
-          ...t,
-          target: targets[t.habit.id] ?? "full",
-        }))
+        .map((t) => {
+          const measurement = measurements.find((m) => m.habitId === t.habit.id) ?? null;
+          const days = entryDays[t.habit.id] ?? [];
+          // A weekly Habit is done for the whole week and keeps never-miss-two-weeks.
+          const status: HabitStatus =
+            measurement?.cadence === "weekly"
+              ? {
+                  ...t.status,
+                  doneToday: loggedThisWeek(days, today),
+                  streak: weeklyStreak(days, today),
+                  recovery: "none",
+                  recoveryPrompt: null,
+                }
+              : t.status;
+          const target: HabitLevel = targets[t.habit.id] ?? "full";
+          return { ...t, status, measurement, target };
+        })
     : [];
   const nextHabit = loaded && justLogged ? nextInStack(habits, logs, justLogged, today) : null;
   return {
@@ -90,6 +124,7 @@ export function useHabitsData() {
     logs,
     today: list,
     log,
+    logNumber,
     reload,
     reviewDue,
     identityScore: score,

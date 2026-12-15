@@ -268,6 +268,62 @@ export const MIGRATIONS: string[] = [
     ('people', 'People', 1, 0, 3, 0, 0),
     ('money', 'Money', 1, 0, 4, 0, 0);
   ALTER TABLE habit ADD COLUMN area_id TEXT NOT NULL DEFAULT 'mind'`,
+  // v4 Measurements (SPEC-v4 section 6, ticket #126): one optional number per Habit, plus its
+  // entries (one per Habit per local day). Additive: nothing existing is touched.
+  `CREATE TABLE measurement (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    unit TEXT NOT NULL,
+    cadence TEXT NOT NULL CHECK (cadence IN ('daily', 'weekly')),
+    direction TEXT NOT NULL CHECK (direction IN ('up', 'down', 'maintain')),
+    target REAL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE measurement_entry (
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    day TEXT NOT NULL,
+    value REAL NOT NULL,
+    logged_at INTEGER NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  )`,
+  // v4 Goals (SPEC-v4 section 8, ticket #136): a Goal with up to 5 milestones and linked Habits.
+  // Additive. Dropping or pausing only changes goal.status; goal_habit rows stay.
+  `CREATE TABLE goal (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    target_date TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'dropped', 'finished')),
+    finished_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal_milestone (
+    id TEXT PRIMARY KEY NOT NULL,
+    goal_id TEXT NOT NULL REFERENCES goal (id),
+    title TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    done_at INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal_habit (
+    goal_id TEXT NOT NULL REFERENCES goal (id),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    PRIMARY KEY (goal_id, habit_id)
+  )`,
+  // v4 Projects (SPEC-v4 Craft, ticket #130): a Project per novel. Its words Habit carries a words
+  // Measurement; chapters is a plain counter. Additive: nothing existing is touched.
+  `CREATE TABLE project (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    words_per_day INTEGER NOT NULL,
+    chapters INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    posting_habit_id TEXT REFERENCES habit (id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
   // Area Identity line (#124): an optional "I am someone who" sentence per Area.
   `ALTER TABLE area ADD COLUMN identity_line TEXT`,
 ];

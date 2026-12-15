@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { HabitForm } from "@/components/habit-form";
+import { MeasurementCard } from "@/components/measurement-card";
+import { WeightCard } from "@/components/weight-card";
 import { QButton, QCard, QChip, QScreen, QText } from "@/components/ui";
 import { loadAreas, moveHabit } from "@/lib/area-store";
 import type { Area } from "@/lib/areas";
@@ -86,6 +88,8 @@ export default function HabitDetail() {
           ))}
         </View>
       </QCard>
+      <MeasurementCard habitId={habit.id} />
+      <WeightCard habitId={habit.id} />
       {canRemind(habit) ? (
         <QCard style={{ gap: spacing.sm }}>
           <QText variant="label">
