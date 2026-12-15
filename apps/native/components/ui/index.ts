@@ -4,6 +4,7 @@ export { QChip } from "./chip";
 export { Companion } from "./companion";
 export { QInput } from "./input";
 export { QLinkRow } from "./link-row";
+export { QLoading, QSkeleton, QSkeletonCard } from "./loading";
 export { QProgressBar } from "./progress-bar";
 export { QScreen } from "./screen";
 export { QStatTile } from "./stat-tile";

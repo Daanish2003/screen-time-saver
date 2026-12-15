@@ -2,7 +2,17 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { QButton, QCard, QChip, QInput, QLinkRow, QScreen, QText } from "@/components/ui";
+import {
+  QButton,
+  QCard,
+  QChip,
+  QInput,
+  QLinkRow,
+  QLoading,
+  QScreen,
+  QSkeletonCard,
+  QText,
+} from "@/components/ui";
 import {
   addLimit,
   addPresetGroup,
@@ -41,6 +51,7 @@ export default function Apps() {
   );
 
   const {
+    loaded,
     blocklist,
     groups,
     usage,
@@ -169,6 +180,16 @@ export default function Apps() {
     </View>
   );
   const wrap = { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm } as const;
+
+  if (!loaded) {
+    return (
+      <QScreen title="Apps">
+        <QLoading label="Loading your apps" />
+        <QSkeletonCard lines={3} />
+        <QSkeletonCard />
+      </QScreen>
+    );
+  }
 
   return (
     <QScreen

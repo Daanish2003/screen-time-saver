@@ -25,6 +25,7 @@ export function useAppsData() {
   const [limits, setLimits] = useState<LimitRow[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [gates, setGates] = useState<Record<string, string>>({});
+  const [loaded, setLoaded] = useState(false);
 
   const refresh = useCallback(async () => {
     const r = await loadRules();
@@ -37,6 +38,7 @@ export function useAppsData() {
     setExempt(await loadExemptMap());
     setOwnerExempt(await loadOwnerExempt());
     setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
+    setLoaded(true);
   }, []);
 
   useFocusEffect(
@@ -57,6 +59,7 @@ export function useAppsData() {
   const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
 
   return {
+    loaded,
     blocklist,
     groups,
     usage,
