@@ -58,7 +58,7 @@ async function seed(db: ExportDb) {
   await q(
     "INSERT INTO habit (id,name,identity_id,cue_kind,cue_value,starter,full_version,active_days,reward_note,archived_at,created_at,updated_at,area_id) VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5,'body')",
   );
-  await q("INSERT INTO area VALUES ('custom1','Novels',0,0,6,5,5)");
+  await q("INSERT INTO area VALUES ('custom1','Novels',0,0,6,5,5,'I am someone who writes')");
   await q("UPDATE area SET hidden = 1, updated_at = 9 WHERE id = 'money'");
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
   await q("INSERT INTO measurement VALUES ('h1','words','daily','up',500,5,5)");

@@ -324,6 +324,8 @@ export const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  // Area Identity line (#124): an optional "I am someone who" sentence per Area.
+  `ALTER TABLE area ADD COLUMN identity_line TEXT`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

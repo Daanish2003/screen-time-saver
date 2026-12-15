@@ -12,6 +12,7 @@ export async function loadAreas(db: SqlDb): Promise<Area[]> {
     builtin: number;
     hidden: number;
     position: number;
+    identity_line: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -19,6 +20,7 @@ export async function loadAreas(db: SqlDb): Promise<Area[]> {
     builtin: r.builtin === 1,
     hidden: r.hidden === 1,
     position: r.position,
+    identityLine: r.identity_line ?? null,
   }));
 }
 

@@ -15,6 +15,8 @@ export interface Area {
   builtin: boolean;
   hidden: boolean;
   position: number;
+  /** Optional "I am someone who" line for this Area. */
+  identityLine?: string | null;
 }
 
 export interface AreaGroup<T> {
