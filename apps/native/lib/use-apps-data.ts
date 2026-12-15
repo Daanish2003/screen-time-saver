@@ -1,0 +1,62 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+
+import { loadExemptMap, loadOwnerExempt } from "./db/exempt-store";
+import { loadLimits, loadRules, type BlockRow } from "./db/rules";
+import { todayUsage } from "./db/usage";
+import type { ExemptReason } from "./exempt";
+import type { Group } from "./groups";
+import { loadInstalledApps, type InstalledApp } from "./installed-apps";
+import type { LimitRow } from "./limits";
+import { reporter } from "./log";
+
+/** Everything the Apps tab reads (Blocklist, Groups, Limits, exempt apps, today's usage), loaded on focus. */
+export function useAppsData() {
+  const [blocklist, setBlocklist] = useState<BlockRow[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [usage, setUsage] = useState<Record<string, number>>({});
+  const [installed, setInstalled] = useState<InstalledApp[]>([]);
+  const [exempt, setExempt] = useState<Map<string, ExemptReason>>(new Map());
+  const [ownerExempt, setOwnerExempt] = useState<string[]>([]);
+  const [limits, setLimits] = useState<LimitRow[]>([]);
+
+  const refresh = useCallback(async () => {
+    const r = await loadRules();
+    setBlocklist(r.blocklist);
+    setGroups(r.groups);
+    setLimits(await loadLimits());
+    setExempt(await loadExemptMap());
+    setOwnerExempt(await loadOwnerExempt());
+    setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      try {
+        setInstalled(loadInstalledApps());
+      } catch {
+        // picker stays empty
+      }
+      refresh().catch(reporter("apps"));
+    }, [refresh]),
+  );
+
+  const labels = useMemo(
+    () => Object.fromEntries(installed.map((a) => [a.pkg, a.label])),
+    [installed],
+  );
+  const blocked = useMemo(() => new Set(blocklist.map((b) => b.pkg)), [blocklist]);
+
+  return {
+    blocklist,
+    groups,
+    usage,
+    installed,
+    exempt,
+    ownerExempt,
+    limits,
+    labels,
+    blocked,
+    refresh,
+  };
+}

@@ -5,6 +5,7 @@ import { limitLines, type LimitRow } from "../limits";
 import { applyPreset, type Block, type BlocklistState, type Group } from "../groups";
 import { getDb } from "./index";
 import { mirrorSchedules } from "./schedules";
+import { loadExemptMap } from "./exempt-store";
 
 export interface BlockRow extends Block {
   label: string | null;
@@ -62,6 +63,7 @@ export async function mirrorLimits() {
     limitLines(
       await loadLimits(),
       blocks.map((b) => ({ pkg: b.pkg, groupId: b.group_id })),
+      new Set((await loadExemptMap()).keys()), // exempt apps never count toward a Limit
     ),
   );
   await mirrorSchedules(); // Group membership resolves Schedule targets too

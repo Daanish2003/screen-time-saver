@@ -160,12 +160,35 @@ class EmergencyExitGateTest {
 
     @Test
     fun exitNeedsThePhraseTypedExactlyAfterTheHold() {
-        assertFalse(gate.canExit(EmergencyExitGate.PHRASE))
+        assertFalse(gate.canExit(gate.phrase))
         gate.pressDown()
         clock.now = 30_000
         assertFalse(gate.canExit("nope"))
-        assertTrue(gate.canExit("  " + EmergencyExitGate.PHRASE + " "))
-        assertFalse(gate.canExit(EmergencyExitGate.PHRASE.lowercase()))
+        assertTrue(gate.canExit("  " + gate.phrase + " "))
+        assertFalse(gate.canExit(gate.phrase.uppercase()))
+    }
+
+    @Test
+    fun eachAttemptGetsADifferentRandomPhrase() {
+        val phrases = (1..20).map { EmergencyExitGate(clock).phrase }.toSet()
+        assertTrue(phrases.size > 15)
+    }
+
+    @Test
+    fun aPhraseFromAnEarlierAttemptDoesNotUnlockTheExit() {
+        val earlier = EmergencyExitGate(clock, ExitPhrase.generate(kotlin.random.Random(1))).phrase
+        val later = EmergencyExitGate(clock, ExitPhrase.generate(kotlin.random.Random(2)))
+        later.pressDown()
+        clock.now = 30_000
+        assertFalse(later.canExit(earlier))
+        assertTrue(later.canExit(later.phrase))
+    }
+
+    @Test
+    fun aPhraseIsSeveralWordsAndRepeatableFromASeed() {
+        val a = ExitPhrase.generate(kotlin.random.Random(7))
+        assertEquals(a, ExitPhrase.generate(kotlin.random.Random(7)))
+        assertEquals(ExitPhrase.WORDS_PER_PHRASE, a.split(" ").size)
     }
 
     @Test

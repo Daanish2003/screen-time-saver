@@ -2,7 +2,8 @@
 // Release builds are signed with the owner's keystore when one is configured, via either
 //   - apps/native/keystore.properties (gitignored; written by scripts/create-release-keystore.sh), or
 //   - env vars STS_KEYSTORE_FILE, STS_KEYSTORE_PASSWORD, STS_KEY_ALIAS, STS_KEY_PASSWORD.
-// Otherwise it falls back to the debug keystore so CI and local `assembleRelease` still work.
+// Otherwise release builds (assemble/bundle/package ...Release) FAIL with a clear message; the debug
+// keystore is only used by debug builds (local and CI `assembleDebug`).
 const { withAppBuildGradle } = require("expo/config-plugins");
 
 const HELPER = `
@@ -14,6 +15,13 @@ if (keystorePropsFile.exists()) {
 def keystoreValue = { String prop, String env -> System.getenv(env) ?: keystoreProps.getProperty(prop) }
 def releaseStoreFile = keystoreValue('storeFile', 'STS_KEYSTORE_FILE')
 def hasReleaseKeystore = releaseStoreFile != null && file(releaseStoreFile).exists()
+tasks.configureEach { task ->
+    if (!hasReleaseKeystore && task.name ==~ '^(assemble|bundle|package).*Release$') {
+        task.doFirst {
+            throw new GradleException("No upload keystore configured: release builds must be signed with the upload key. Run scripts/create-release-keystore.sh (writes apps/native/keystore.properties) or set STS_KEYSTORE_FILE, STS_KEYSTORE_PASSWORD, STS_KEY_ALIAS and STS_KEY_PASSWORD.")
+        }
+    }
+}
 `;
 
 const RELEASE_CONFIG = `        release {

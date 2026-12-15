@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { useThemeColor } from "heroui-native";
+
+import { useQuestTheme } from "@/theme/use-theme";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -13,16 +14,17 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 ];
 
 export default function TabLayout() {
-  const foreground = useThemeColor("foreground");
-  const background = useThemeColor("background");
-  const accent = useThemeColor("accent");
+  const { colors } = useQuestTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: accent,
-        tabBarInactiveTintColor: foreground,
-        tabBarStyle: { backgroundColor: background },
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        // Labels follow the system font size, capped so the bar does not break.
+        tabBarLabelStyle: { fontSize: 12 },
+        tabBarAllowFontScaling: true,
       }}
     >
       {TABS.map((t) => (

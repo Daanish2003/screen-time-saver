@@ -3,15 +3,18 @@ package expo.modules.blocker
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.screentimesaver.rules.BlockingStatus
 
-/** Health check after boot: warn if the Accessibility Service did not come back. */
+/** After boot: record the outage, restart the blocking service, and keep the status notification honest. */
 class BootReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
     // Record the outage so far even if the app is not opened before the service comes back.
     BlockerPrefs.recordGapIfStale(context)
-    if (BlockerPrefs.isServiceEnabled(context)) BlockingOffNotifier.cancel(context)
-    else BlockingOffNotifier.show(context)
+    BlockerService.start(context)
+    // If a permission was lost meanwhile, the service did not start: show the one-tap "off" state.
+    val s = BlockerPrefs.status(context)
+    if (s is BlockingStatus.Off && s.fix.needsPermission) BlockingOffNotifier.refresh(context)
     SundayReport.schedule(context) // alarms do not survive a reboot
   }
 }

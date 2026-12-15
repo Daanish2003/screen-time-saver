@@ -5,23 +5,32 @@
  * through those codecs.
  */
 
+/**
+ * Setters that take lists or names validate at the Kotlin boundary (rules-engine `BridgeInput`): malformed
+ * input returns false and changes nothing stored.
+ */
+
 /** What the service enforces: Blocklist, Limits, Streak and the Focus mode flag. */
 export interface RulesApi {
   /** Replaces the Blocklist (Android package names). Mirrored to SharedPreferences; the app in front is re-evaluated at once. */
-  setBlocklist(packages: string[]): void;
+  setBlocklist(packages: string[]): boolean;
   getBlocklist(): string[];
+  /** Replaces the owner's exempt additions (never blocked, never counted to Limits). */
+  setExemptApps(packages: string[]): void;
+  /** Runtime-discovered exempt apps as "UPI\t<pkg>", "DIALER\t<pkg>", "SMS\t<pkg>" lines (see lib/exempt parseDiscovered). */
+  getDiscoveredExempt(): string[];
   /** Replaces Limits with one `wire.limit` line each (Group members resolved). */
-  setLimits(lines: string[]): void;
+  setLimits(lines: string[]): boolean;
   /** Streak shown on the block screen. */
   setStreak(n: number): void;
   /** Focus Session / Beast Mode remove Continue from the block screen. */
-  setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): void;
+  setMode(mode: "NORMAL" | "FOCUS" | "BEAST"): boolean;
 }
 
 /** Schedules and Pause mode. */
 export interface SchedulesApi {
   /** Replaces Schedules with one `wire.schedule` line each (Group members resolved); the service enforces them. */
-  setSchedules(lines: string[]): void;
+  setSchedules(lines: string[]): boolean;
   /** Ids of the Schedules whose window is open right now. */
   getActiveScheduleIds(): string[];
   /** Pause mode: suspends blocks, Limits, Schedules and Nudges. False if already paused or Beast Mode is running. */
@@ -64,8 +73,14 @@ export interface QueuesApi {
 
 /** Whether blocking is on, notifications about it, and device facts. */
 export interface HealthApi {
+  /** True when both permissions are granted and the foreground service is running. */
   isServiceEnabled(): boolean;
-  openAccessibilitySettings(): void;
+  /** Starts the foreground service if Usage access and Display over other apps are granted; otherwise a no-op. */
+  startBlocking(): void;
+  /** One tap: starts blocking if it can, else opens the settings screen of the first missing permission. */
+  reenableBlocking(): void;
+  isOverlayGranted(): boolean;
+  openOverlaySettings(): void;
   /** Epoch millis of the service's last Heartbeat, or null if it never ran. */
   getHeartbeat(): number | null;
   isUsageAccessGranted(): boolean;
@@ -91,6 +106,8 @@ export interface SettingsApi {
   /** Settings toggle: enabling arms the alarm, disabling cancels it. On by default. */
   setSundayReportEnabled(enabled: boolean): void;
   isSundayReportEnabled(): boolean;
+  /** Mirrors a `wire.widget` line (Streak, Level, today's time) for the home screen widget, which redraws at once. */
+  setWidgetSummary(line: string): void;
   getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
+  setItem(key: string, value: string): boolean;
 }

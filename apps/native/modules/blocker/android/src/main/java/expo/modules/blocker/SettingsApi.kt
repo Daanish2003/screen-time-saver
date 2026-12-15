@@ -1,6 +1,7 @@
 package expo.modules.blocker
 
 import android.content.Context
+import app.screentimesaver.rules.BridgeInput
 import app.screentimesaver.rules.NudgeSettings
 import app.screentimesaver.rules.PassSettings
 import expo.modules.kotlin.modules.ModuleDefinitionBuilder
@@ -21,7 +22,18 @@ internal fun ModuleDefinitionBuilder.settingsApi(context: () -> Context) {
   Function("setSundayReportEnabled") { enabled: Boolean -> SundayReport.setEnabled(context(), enabled) }
   Function("isSundayReportEnabled") { SundayReport.isEnabled(context()) }
 
+  // Home screen widget: a wire.widget line (Streak, Level, today's time); the widget redraws at once.
+  Function("setWidgetSummary") { line: String -> BlockerPrefs.saveWidgetSummary(context(), line) }
+
   // Small key/value store in the same SharedPreferences (onboarding flag, Unprotected gaps).
-  Function("getItem") { key: String -> BlockerPrefs.getItem(context(), key) }
-  Function("setItem") { key: String, value: String -> BlockerPrefs.setItem(context(), key, value) }
+  Function("getItem") { key: String ->
+    BridgeInput.key(key)?.let { BlockerPrefs.getItem(context(), it) }
+  }
+  Function("setItem") { key: String, value: String ->
+    val k = BridgeInput.key(key)
+    val v = BridgeInput.value(value)
+    if (k == null || v == null) return@Function false
+    BlockerPrefs.setItem(context(), k, v)
+    true
+  }
 }

@@ -36,13 +36,16 @@ object Wire {
     /** The open Pause: when it began and when it lifts itself, if ever. */
     data class PauseState(val startMillis: Long, val untilMillis: Long?)
 
+    /** The open Payment mode window. */
+    data class PaymentState(val startMillis: Long, val untilMillis: Long)
+
     val event: Codec<BlockEvent> = object : JsonCodec<BlockEvent>() {
         override fun encode(value: BlockEvent) =
-            MiniJson.line("at" to value.atMillis, "pkg" to value.pkg, "outcome" to value.outcome.name, "reason" to value.reason)
+            MiniJson.line("at" to value.atMillis, "pkg" to value.pkg, "outcome" to value.outcome.name, "reason" to value.reason, "note" to value.note)
 
         override fun fromJson(o: Map<String, Any?>): BlockEvent? {
             val outcome = Outcome.entries.firstOrNull { it.name == o.str("outcome") } ?: return null
-            return BlockEvent(o.str("pkg") ?: return null, o.long("at") ?: return null, outcome, o.str("reason"))
+            return BlockEvent(o.str("pkg") ?: return null, o.long("at") ?: return null, outcome, o.str("reason"), o.str("note"))
         }
 
         override fun fromLegacy(line: String): BlockEvent? {
@@ -176,6 +179,21 @@ object Wire {
         }
     }
 
+    /** The open Payment mode window: when it began and when it ends itself. */
+    val payment: Codec<PaymentState> = object : JsonCodec<PaymentState>() {
+        override fun encode(value: PaymentState) = MiniJson.line("start" to value.startMillis, "until" to value.untilMillis)
+
+        override fun fromJson(o: Map<String, Any?>): PaymentState? {
+            return PaymentState(o.long("start") ?: return null, o.long("until") ?: return null)
+        }
+
+        override fun fromLegacy(line: String): PaymentState? {
+            val p = line.split(' ')
+            if (p.size != 2) return null
+            return PaymentState(p[0].toLongOrNull() ?: return null, p[1].toLongOrNull() ?: return null)
+        }
+    }
+
     val schedule: Codec<Schedule> = object : JsonCodec<Schedule>() {
         override fun encode(value: Schedule) = MiniJson.line(
             "id" to value.id, "enabled" to value.enabled, "mode" to value.mode.name,
@@ -243,10 +261,27 @@ object Wire {
         }
     }
 
+    /** The home screen widget summary. There is no old text format. */
+    val widget: Codec<WidgetSummary> = object : JsonCodec<WidgetSummary>() {
+        override fun encode(value: WidgetSummary) = MiniJson.line(
+            "streak" to value.streak, "level" to value.level, "today" to value.todayMs, "at" to value.atMillis,
+        )
+
+        override fun fromJson(o: Map<String, Any?>): WidgetSummary? {
+            val streak = o.long("streak") ?: return null
+            val level = o.long("level") ?: return null
+            val today = o.long("today") ?: return null
+            if (streak < 0 || level < 1 || today < 0) return null
+            return WidgetSummary(streak.toInt(), level.toInt(), today, o.long("at") ?: return null)
+        }
+
+        override fun fromLegacy(line: String): WidgetSummary? = null
+    }
+
     /** Every kind by the name used in the golden fixtures. */
     val codecs: Map<String, Codec<*>> = mapOf(
         "event" to event, "stay" to stay, "session" to session, "sessionRecord" to sessionRecord,
-        "nudge" to nudge, "pause" to pause, "pauseRecord" to pauseRecord, "schedule" to schedule, "limit" to limit,
+        "nudge" to nudge, "pause" to pause, "pauseRecord" to pauseRecord, "payment" to payment, "schedule" to schedule, "limit" to limit, "widget" to widget,
     )
 
     /** Parses [line] as [kind] (current or old format) and writes it back in the current format. */

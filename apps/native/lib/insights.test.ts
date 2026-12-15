@@ -86,6 +86,15 @@ describe("buildInsights", () => {
     expect(r.gaps.map((g) => g.start)).toEqual([at("2026-12-12", 8), at("2026-12-09", 8)]);
     expect(r.gapMs).toBe(3 * 60 * MIN);
   });
+
+  it("lists a Payment mode gap but does not count it as time unprotected", () => {
+    const r = buildInsights({
+      ...base,
+      gaps: [{ start: at("2026-12-12", 8), end: at("2026-12-12", 8) + 60_000, kind: "payment" }],
+    });
+    expect(r.gaps).toHaveLength(1);
+    expect(r.gapMs).toBe(0);
+  });
 });
 
 describe("weeklySummary", () => {
@@ -104,7 +113,7 @@ describe("weeklySummary", () => {
     });
     expect(weeklySummary(insights, { "com.a": "Alpha" })).toBe(
       [
-        "My week with Screen Time Saver (7 Dec - 13 Dec)",
+        "My week with Stillquest (7 Dec - 13 Dec)",
         "Screen time: 3h 30m (30m a day)",
         "Top apps: Alpha 2h 20m, com.b 1h 10m",
         "Blocks: went back 1, continued 1 (Work 1)",
@@ -116,7 +125,7 @@ describe("weeklySummary", () => {
   it("omits sections with nothing to say", () => {
     const text = weeklySummary(buildInsights(base), {});
     expect(text).toBe(
-      ["My week with Screen Time Saver (7 Dec - 13 Dec)", "Screen time: 0m (0m a day)"].join("\n"),
+      ["My week with Stillquest (7 Dec - 13 Dec)", "Screen time: 0m (0m a day)"].join("\n"),
     );
   });
 });

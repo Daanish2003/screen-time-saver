@@ -2,7 +2,7 @@
 # Generate the release signing keystore and apps/native/keystore.properties.
 #
 # THE OWNER RUNS THIS, ONCE, on their own machine. Nobody else (and no agent/CI) should create the real
-# keystore. The keystore is written OUTSIDE the repo (default ~/.config/screen-time-saver/) and
+# keystore. The keystore is written OUTSIDE the repo (default ~/.config/stillquest/) and
 # keystore.properties is gitignored. Never commit either.
 #
 # BACK UP THE KEYSTORE AND ITS PASSWORD (password manager + offline copy). If you lose it you cannot
@@ -17,10 +17,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIR="${1:-${STS_KEYSTORE_DIR:-$HOME/.config/screen-time-saver}}"
+DIR="${1:-${STS_KEYSTORE_DIR:-$HOME/.config/stillquest}}"
 KEYSTORE="$DIR/release.jks"
 PROPS="$ROOT/apps/native/keystore.properties"
-ALIAS="screen-time-saver"
+ALIAS="stillquest"
 
 case "$DIR" in "$ROOT"/*) echo "Refusing: keystore dir must be outside the repo ($ROOT)." >&2; exit 1 ;; esac
 command -v keytool >/dev/null || { echo "keytool not found (install a JDK 17)." >&2; exit 1; }
@@ -34,7 +34,7 @@ PASS="$(head -c 32 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
 keytool -genkeypair -v -keystore "$KEYSTORE" -storetype PKCS12 -alias "$ALIAS" \
   -keyalg RSA -keysize 4096 -validity 36500 \
   -storepass "$PASS" -keypass "$PASS" \
-  -dname "CN=screen-time-saver, O=screen-time-saver" >/dev/null 2>&1
+  -dname "CN=stillquest, O=stillquest" >/dev/null 2>&1
 
 cat >"$PROPS" <<EOF
 storeFile=$KEYSTORE

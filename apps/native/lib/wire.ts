@@ -26,6 +26,8 @@ export interface BlockEventRow {
   pkg: string;
   outcome: BlockOutcome;
   reason: string | null;
+  /** Optional "what will you do in this app?" note; local-only, never sent anywhere. */
+  note?: string | null;
 }
 
 /** A Stay: one continuous span in the foreground in one app, recorded by the service. */
@@ -61,6 +63,12 @@ export interface PauseState {
   untilMillis: number | null;
 }
 
+/** The open Payment mode window: when it began and when it ends itself. */
+export interface PaymentState {
+  startMillis: number;
+  untilMillis: number;
+}
+
 export interface PausePeriodRow {
   startMillis: number;
   endMillis: number;
@@ -85,6 +93,16 @@ export interface WireLimit {
   /** Minutes per open; OPENS Limits only. */
   perOpen: number | null;
   pkgs: string[];
+}
+
+/** What the home screen widget shows: Streak, Level and today's total foreground time. */
+export interface WidgetSummary {
+  streak: number;
+  level: number;
+  /** Foreground millis today, all apps. */
+  todayMs: number;
+  /** When the summary was computed. */
+  atMillis: number;
 }
 
 type Json = Record<string, unknown>;
@@ -141,7 +159,7 @@ const sortedNums = (xs: number[]) => [...xs].sort((a, b) => a - b);
 
 /** A Block outcome. */
 export const event: Codec<BlockEventRow> = codec(
-  (e) => line({ at: e.atMillis, pkg: e.pkg, outcome: e.outcome, reason: e.reason }),
+  (e) => line({ at: e.atMillis, pkg: e.pkg, outcome: e.outcome, reason: e.reason, note: e.note }),
   (o) =>
     isInt(o.at) && isStr(o.pkg) && oneOf(OUTCOMES, o.outcome)
       ? {
@@ -149,6 +167,7 @@ export const event: Codec<BlockEventRow> = codec(
           pkg: o.pkg,
           outcome: o.outcome,
           reason: isStr(o.reason) ? o.reason : null,
+          ...(isStr(o.note) ? { note: o.note } : {}),
         }
       : null,
   (s) => {
@@ -286,6 +305,20 @@ export const pauseRecord: Codec<PausePeriodRow> = codec(
   },
 );
 
+/** The open Payment mode window (60 s, ends itself). */
+export const payment: Codec<PaymentState> = codec(
+  (p) => line({ start: p.startMillis, until: p.untilMillis }),
+  (o) => (isInt(o.start) && isInt(o.until) ? { startMillis: o.start, untilMillis: o.until } : null),
+  (s) => {
+    const p = s.split(" ");
+    if (p.length !== 2) return null;
+    const [startMillis, untilMillis] = [Number(p[0]), Number(p[1])];
+    return Number.isInteger(startMillis) && Number.isInteger(untilMillis)
+      ? { startMillis, untilMillis }
+      : null;
+  },
+);
+
 function buildSchedule(
   id: string,
   enabled: boolean,
@@ -366,6 +399,22 @@ export const limit: Codec<WireLimit> = codec(
   },
 );
 
+/** The widget summary mirrored to the home screen widget. No old text format exists. */
+export const widget: Codec<WidgetSummary> = codec<WidgetSummary>(
+  (w) => line({ streak: w.streak, level: w.level, today: w.todayMs, at: w.atMillis }),
+  (o) =>
+    isInt(o.streak) &&
+    o.streak >= 0 &&
+    isInt(o.level) &&
+    o.level >= 1 &&
+    isInt(o.today) &&
+    o.today >= 0 &&
+    isInt(o.at)
+      ? { streak: o.streak, level: o.level, todayMs: o.today, atMillis: o.at }
+      : null,
+  () => null,
+);
+
 /** Every codec by the name used in the golden fixtures. */
 export const codecs: Record<string, Codec<unknown>> = {
   event,
@@ -375,8 +424,10 @@ export const codecs: Record<string, Codec<unknown>> = {
   nudge,
   pause,
   pauseRecord,
+  payment,
   schedule,
   limit,
+  widget,
 } as Record<string, Codec<unknown>>;
 
 /** Parses [line] as [kind] (current or old format) and writes it back in the current format. */

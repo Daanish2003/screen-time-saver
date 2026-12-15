@@ -1,21 +1,38 @@
-import { Pressable, Text } from "react-native";
+import { View } from "react-native";
 
+import { QButton, QCard, QText } from "@/components/ui";
 import { useBlockingHealth } from "@/lib/health-runtime";
+import { spacing } from "@/theme";
+import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../modules/blocker";
 
 /** Loud banner shown on Home while the blocking service is off. */
 export function BlockingOffBanner() {
   const { blockingOff } = useBlockingHealth();
+  const { colors } = useQuestTheme();
   if (!blockingOff) return null;
   return (
-    <Pressable
+    <QCard
       testID="blocking-off-banner"
-      onPress={() => Blocker.openAccessibilitySettings()}
-      style={{ backgroundColor: "#dc2626", padding: 16, borderRadius: 12, marginBottom: 16 }}
+      variant="alert"
+      style={{ marginBottom: spacing.lg, gap: spacing.md }}
     >
-      <Text style={{ color: "white", fontWeight: "800", fontSize: 18 }}>Blocking is off</Text>
-      <Text style={{ color: "white" }}>Apps are NOT being blocked. Tap to re-enable.</Text>
-    </Pressable>
+      <View style={{ gap: spacing.xs }}>
+        <QText variant="title" tone="default" style={{ color: colors.onDanger }}>
+          Blocking is off
+        </QText>
+        <QText style={{ color: colors.onDanger }}>
+          Apps are NOT being blocked. Tap to re-enable.
+        </QText>
+      </View>
+      <QButton
+        label="Re-enable blocking"
+        accessibilityLabel="Blocking is off. Re-enable blocking"
+        variant="ghost"
+        onPress={() => Blocker.reenableBlocking()}
+        style={{ backgroundColor: colors.surface }}
+      />
+    </QCard>
   );
 }

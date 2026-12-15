@@ -5,12 +5,13 @@ import { describe, expect, it } from "vitest";
 
 import type { NudgeRow } from "../nudges";
 import { MIGRATIONS } from "./migrations";
-import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
+import { insertNudgeWithAward } from "./nudge-store";
+import type { SqlWriter } from "./sql-writer";
 
 function setup() {
   const raw = new DatabaseSync(":memory:");
   for (const m of MIGRATIONS) raw.exec(m);
-  const db: NudgeDb = { run: async (sql, ...p) => void raw.prepare(sql).run(...p) };
+  const db: SqlWriter = { run: async (sql, ...p) => void raw.prepare(sql).run(...p) };
   /** The drain transaction the Nudge insert runs inside. */
   const inTransaction = async (fn: () => Promise<void>) => {
     raw.exec("BEGIN");

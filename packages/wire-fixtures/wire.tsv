@@ -52,3 +52,15 @@ limit	{"v":1,"kind":"OPENS","value":5,"pkgs":["com.a"]}	{"v":1,"kind":"OPENS","v
 limit	OPENS 5 0 com.a	{"v":1,"kind":"OPENS","value":5,"pkgs":["com.a"]}
 limit	nonsense	-
 limit	{"v":1,"kind":"MINUTES","value":0,"pkgs":["com.a"]}	-
+payment	{"v":1,"start":5000,"until":65000}	{"v":1,"start":5000,"until":65000}
+payment	5000 65000	{"v":1,"start":5000,"until":65000}
+payment	{"v":1,"start":5000}	-
+payment	x	-
+event	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Bored","note":"check the score"}	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Bored","note":"check the score"}
+widget	{"v":1,"streak":7,"level":4,"today":3900000,"at":1700000000000}	{"v":1,"streak":7,"level":4,"today":3900000,"at":1700000000000}
+widget	{"v":1,"streak":0,"level":1,"today":0,"at":5}	{"v":1,"streak":0,"level":1,"today":0,"at":5}
+widget	{"v":1,"streak":-1,"level":1,"today":0,"at":5}	-
+widget	{"v":1,"streak":1,"level":0,"today":0,"at":5}	-
+widget	{"v":1,"streak":1,"level":1,"today":0}	-
+widget	{"v":2,"streak":1,"level":1,"today":0,"at":5}	-
+widget	7 4 3900000 5	-

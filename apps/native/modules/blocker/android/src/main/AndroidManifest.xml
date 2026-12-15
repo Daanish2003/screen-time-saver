@@ -1,10 +1,23 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
   <queries>
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />
+    </intent>
+    <!-- Exempt apps (#54): UPI apps handle upi://pay; SMS_DELIVER lets Telephony.Sms.getDefaultSmsPackage
+         resolve on Android 11+. Declared as intents so QUERY_ALL_PACKAGES is not needed. -->
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="upi" android:host="pay" />
+    </intent>
+    <intent>
+      <action android:name="android.provider.Telephony.SMS_DELIVER" />
     </intent>
   </queries>
   <application>
@@ -14,6 +27,13 @@
       </intent-filter>
     </receiver>
     <receiver android:name="expo.modules.blocker.NudgeReceiver" android:exported="false" />
+    <receiver android:name="expo.modules.blocker.StillquestWidget" android:exported="false"
+      android:label="Stillquest">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/sq_widget_info" />
+    </receiver>
     <receiver android:name="expo.modules.blocker.ReportReceiver" android:exported="false">
       <intent-filter>
         <action android:name="expo.modules.blocker.SUNDAY_REPORT" />
@@ -32,14 +52,11 @@
     <service
       android:name="expo.modules.blocker.BlockerService"
       android:exported="false"
-      android:label="@string/blocker_service_label"
-      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-      <intent-filter>
-        <action android:name="android.accessibilityservice.AccessibilityService" />
-      </intent-filter>
-      <meta-data
-        android:name="android.accessibilityservice"
-        android:resource="@xml/blocker_service_config" />
+      android:foregroundServiceType="specialUse"
+      android:label="@string/blocker_service_label">
+      <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="app_blocking_foreground_detection" />
     </service>
   </application>
 </manifest>

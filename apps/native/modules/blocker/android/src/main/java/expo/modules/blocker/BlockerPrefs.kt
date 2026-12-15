@@ -5,11 +5,15 @@ import android.content.Context
 import android.os.Process
 import android.provider.Settings
 import app.screentimesaver.rules.BlockEvent
+import app.screentimesaver.rules.BlockingStatus
 import app.screentimesaver.rules.Blocklist
 import app.screentimesaver.rules.CounterStore
 import app.screentimesaver.rules.Counts
 import app.screentimesaver.rules.Limit
+import app.screentimesaver.rules.Gap
 import app.screentimesaver.rules.Gaps
+import app.screentimesaver.rules.PaymentMode
+import app.screentimesaver.rules.PaymentStore
 import app.screentimesaver.rules.FocusSession
 import app.screentimesaver.rules.FocusSessions
 import app.screentimesaver.rules.SessionRecord
@@ -28,14 +32,18 @@ import app.screentimesaver.rules.NudgeTrigger
 import app.screentimesaver.rules.Nudges
 import app.screentimesaver.rules.PendingNudge
 import app.screentimesaver.rules.Wire
+import app.screentimesaver.rules.WidgetSummary
 
-/** SharedPreferences mirror shared by the Expo module (JS side) and the AccessibilityService. */
+/** SharedPreferences mirror shared by the Expo module (JS side) and the blocker foreground service. */
 object BlockerPrefs {
   private const val FILE = "blocker"
   private const val MAX_EVENTS = 500
   private const val MAX_STAYS = 5000
 
-  private fun prefs(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+  private fun prefs(c: Context): android.content.SharedPreferences {
+    SystemClock.install(c) // every rules entry point reads prefs first, so the tamper-guarded clock is ready
+    return c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+  }
 
   fun saveBlocklist(c: Context, packages: List<String>) {
     prefs(c).edit().putStringSet("blocklist", Blocklist.of(packages).packages).apply()
@@ -43,6 +51,14 @@ object BlockerPrefs {
 
   fun loadBlocklist(c: Context): Blocklist =
     Blocklist.of(prefs(c).getStringSet("blocklist", emptySet()) ?: emptySet())
+
+  /** Apps the owner marked as never blocked (ticket #54); the app's SQLite is the source of truth. */
+  fun saveExemptOwner(c: Context, packages: List<String>) {
+    prefs(c).edit().putStringSet("exempt_owner", Blocklist.of(packages).packages).apply()
+  }
+
+  fun loadExemptOwner(c: Context): Set<String> =
+    Blocklist.of(prefs(c).getStringSet("exempt_owner", emptySet()) ?: emptySet()).packages
 
   /** Limits mirrored by the app (group members already resolved), one per line. */
   fun saveLimits(c: Context, lines: List<String>) {
@@ -61,6 +77,34 @@ object BlockerPrefs {
     (prefs(c).getString("schedules", "") ?: "").lines().mapNotNull { Schedule.parse(it) }
 
   private val systemClock = SystemClock
+
+  /** Payment mode (60 s pause of all blocking) over the SharedPreferences-backed store. */
+  fun payment(c: Context): PaymentMode = PaymentMode(systemClock, PrefsPaymentStore(c))
+
+  /**
+   * The open Payment mode window, and finished ones written straight into the Unprotected gaps list
+   * (same key and JSON as the app's GapStore, with kind "payment") so Insights shows them.
+   */
+  class PrefsPaymentStore(private val c: Context) : PaymentStore {
+    override fun current(): Wire.PaymentState? =
+      prefs(c).getString("payment", null)?.let { Wire.payment.parse(it) }
+
+    override fun setCurrent(state: Wire.PaymentState?) {
+      prefs(c).edit().apply {
+        if (state == null) remove("payment") else putString("payment", Wire.payment.encode(state))
+      }.apply()
+    }
+
+    override fun gaps(): List<Gap> = Gaps.parse(getItem(c, GAPS_KEY)).filter { it.kind == Gap.PAYMENT }
+
+    @Synchronized
+    override fun addGap(gap: Gap) {
+      setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
+    }
+
+    // Gaps stay in the shared list for Insights; nothing is drained from it.
+    override fun removeGaps(count: Int) {}
+  }
 
   /** Pause mode rules over the SharedPreferences-backed store. */
   fun pause(c: Context): Pause = Pause(systemClock, PrefsPauseStore(c))
@@ -206,6 +250,26 @@ object BlockerPrefs {
   fun streak(c: Context): Int = prefs(c).getInt("streak", 0)
   fun setStreak(c: Context, n: Int) { prefs(c).edit().putInt("streak", n).apply() }
 
+  /** The home screen widget's summary as a [Wire.widget] line; empty until the app has mirrored one. */
+  fun loadWidgetSummary(c: Context): WidgetSummary =
+    prefs(c).getString("widget_summary", null)?.let { Wire.widget.parse(it) } ?: WidgetSummary.EMPTY
+
+  /** Stores a mirrored summary line (ignored if malformed) and redraws the widget. */
+  fun saveWidgetSummary(c: Context, line: String) {
+    val parsed = Wire.widget.parse(line) ?: return
+    prefs(c).edit().putString("widget_summary", Wire.widget.encode(parsed)).apply()
+    StillquestWidget.refresh(c)
+  }
+
+  /** A Stay ended in the service: move today's time on without the app, then redraw. */
+  @Synchronized
+  fun addStayToWidget(c: Context, startMillis: Long, endMillis: Long) {
+    val offset = java.util.TimeZone.getDefault().getOffset(endMillis).toLong()
+    val next = loadWidgetSummary(c).withStay(startMillis, endMillis, offset)
+    prefs(c).edit().putString("widget_summary", Wire.widget.encode(next)).apply()
+    StillquestWidget.refresh(c)
+  }
+
   /** Usage counters kept by the service: per app "day:ms:opens" entries for the last 8 days. */
   class Counters(private val c: Context) : CounterStore {
     private fun entries(pkg: String): MutableMap<Long, Counts> =
@@ -304,11 +368,13 @@ object BlockerPrefs {
     }
   }
 
-  fun isServiceEnabled(c: Context): Boolean {
-    val enabled = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-    val me = "${c.packageName}/${BlockerService::class.java.name}"
-    return enabled.split(':').any { it.equals(me, ignoreCase = true) }
-  }
+  fun isOverlayGranted(c: Context): Boolean = Settings.canDrawOverlays(c)
+
+  /** Whether blocking works now (both permissions and the foreground service running), or the one fix. */
+  fun status(c: Context): BlockingStatus =
+    BlockingStatus.of(isUsageAccessGranted(c), isOverlayGranted(c), BlockerService.instance != null)
+
+  fun isServiceEnabled(c: Context): Boolean = status(c) == BlockingStatus.On
 
   /** Own small file: a beat every 30 s must not rewrite the large stays/events file each time. */
   private fun beatPrefs(c: Context) = c.getSharedPreferences("blocker_beat", Context.MODE_PRIVATE)
@@ -328,6 +394,12 @@ object BlockerPrefs {
   @Synchronized
   fun recordGapIfStale(c: Context, now: Long = System.currentTimeMillis()) {
     val gap = Gaps.detect(lastHeartbeat(c), now) ?: return
+    setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
+  }
+
+  /** An Unprotected gap from a device clock change (see [SystemClock]); same key and JSON as the heartbeat gaps. */
+  @Synchronized
+  fun recordGap(c: Context, gap: app.screentimesaver.rules.Gap) {
     setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
   }
 

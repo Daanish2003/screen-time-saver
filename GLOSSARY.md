@@ -1,4 +1,4 @@
-# Screen Time Saver
+# Stillquest
 
 A personal Android app that helps one person spend less time on distracting apps by blocking them, limiting them and rewarding restraint.
 

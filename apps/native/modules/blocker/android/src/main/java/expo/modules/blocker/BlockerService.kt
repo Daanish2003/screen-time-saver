@@ -1,27 +1,40 @@
 package expo.modules.blocker
 
-import android.accessibilityservice.AccessibilityService
+import android.app.Service
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.view.accessibility.AccessibilityEvent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import androidx.core.content.ContextCompat
+import app.screentimesaver.rules.BlockingStatus
 import app.screentimesaver.rules.Decision
 import app.screentimesaver.rules.ForegroundChange
+import app.screentimesaver.rules.ForegroundResolver
 import app.screentimesaver.rules.ForegroundTracker
 import app.screentimesaver.rules.Outcome
 import app.screentimesaver.rules.RulesEngine
 import app.screentimesaver.rules.Schedules
 import app.screentimesaver.rules.StreakSource
+import app.screentimesaver.rules.UsageEvent
 
 /**
- * Reads only which app is in front (window-state events; content retrieval is off in the service
- * config) and asks the rules engine whether to block it. The entry point only wires the pieces:
- * [ForegroundTracker] (which app), [BlockScreen] / [EmergencyExitScreen] on the [OverlayHost],
- * [NudgeController], [UsageRecorder] and [RuleTimers].
+ * Foreground service (type specialUse). Polls UsageStats for the app in front while the screen is on,
+ * asks the rules engine whether to block it, and draws the block screen over other apps. The
+ * pure pieces are [ForegroundResolver] (events to current app), [ForegroundTracker] (Stays) and
+ * [RulesEngine]; this class only wires them to Android: [BlockScreen] / [EmergencyExitScreen] on the
+ * [OverlayHost], [NudgeController], [UsageRecorder] and [RuleTimers].
  */
-class BlockerService : AccessibilityService(), BlockScreenActions {
+class BlockerService : Service(), BlockScreenActions {
   private val fg by lazy { ForegroundTracker(packageName) }
+  private val resolver = ForegroundResolver()
   private val engine by lazy {
     RulesEngine(SystemClock, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) }, { BlockerPrefs.passSettings(this) })
   }
@@ -34,16 +47,38 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
     EmergencyExitScreen(this, host) { host.remove(); fg.current?.let { reevaluate(it) } }
   }
   private val rulesWake = Runnable { onSessionChanged() }
+  private val pollHandler = Handler(Looper.getMainLooper())
 
-  /** True between onServiceConnected and onUnbind; every timer callback checks it so none touches a dead service. */
+  /** True between start and teardown; every timer callback checks it so none touches a dead service. */
   @Volatile private var connected = false
   private var receiverRegistered = false
+  /** The app the last poll saw in front (null: none), so each switch is handled once. */
+  private var lastHandled: String? = null
 
-  // A Stay ends when another app comes forward or the screen turns off.
-  private val screenOff = object : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-      closeStay()
+  private val poll = object : Runnable {
+    override fun run() {
+      if (!connected) return
+      pollOnce()
+      if (connected) pollHandler.postDelayed(this, POLL_MS)
     }
+  }
+
+  // A Stay ends when another app comes forward or the screen turns off; polling sleeps with the screen.
+  private val screenState = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == Intent.ACTION_SCREEN_OFF) {
+        pollHandler.removeCallbacks(poll)
+        closeStay()
+        lastHandled = null
+      } else if (connected) {
+        startPolling()
+      }
+    }
+  }
+
+  private fun startPolling() {
+    pollHandler.removeCallbacks(poll)
+    pollHandler.post(poll)
   }
 
   private fun closeStay() {
@@ -59,6 +94,8 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
     timers.post {
       if (!connected) return@post
       timers.wakeAtNextRuleChange(rulesWake)
+      // Payment mode starting or ending changes the status text and its action.
+      if (BlockerPrefs.status(this) == BlockingStatus.On) BlockingOffNotifier.refresh(this)
       host.remove()
       fg.current?.let { reevaluate(it) }
     }
@@ -66,7 +103,7 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
 
   /** The Blocklist, Limits or Schedules were mirrored: the app already in front gets evaluated against them now. */
   fun onRulesChanged() {
-    // Not on the overlay's handler: taking an overlay down must not cancel this.
+    // Not on the block screen's handler: removing the block screen must not cancel this.
     timers.post { if (connected) fg.onRulesChanged()?.let { if (!host.isUp) reevaluate(it) } }
   }
 
@@ -75,63 +112,115 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
     host.post { if (connected && fg.current == pkg) reevaluate(pkg) }
   }
 
+  /** Payment mode: drops the block screen and pauses all blocking for 60 s; it lifts itself (see [RuleTimers]). */
+  override fun startPaymentMode() {
+    timers.post {
+      if (!connected) return@post
+      if (BlockerPrefs.payment(this).start()) BlockerLog.i(this, "payment_mode_started")
+      onSessionChanged()
+    }
+  }
+
   /** Shows the Beast Mode emergency exit; false when no Beast Mode session is running. */
   fun showEmergencyExit(): Boolean = emergencyExit.show()
 
-  override fun onServiceConnected() {
-    super.onServiceConnected()
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    // Must go foreground within seconds of startForegroundService, whatever happens next.
+    val status = BlockerPrefs.status(this)
+    val off = (status as? BlockingStatus.Off)?.takeIf { it.fix.needsPermission }
+    val notification = if (off != null) BlockingOffNotifier.buildOff(this, off.fix) else BlockingOffNotifier.buildOn(this)
+    if (Build.VERSION.SDK_INT >= 34) {
+      startForeground(BlockingOffNotifier.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+    } else {
+      startForeground(BlockingOffNotifier.ID, notification)
+    }
+    if (off != null) {
+      // A permission is missing: keep the one-tap "off" notification and stop.
+      stopForeground(STOP_FOREGROUND_DETACH)
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    if (!connected) begin()
+    if (intent?.action == ACTION_PAYMENT) startPaymentMode()
+    return START_STICKY
+  }
+
+  private fun begin() {
     instance = this
     connected = true
-    BlockingOffNotifier.cancel(this)
     // Back after an outage the app never saw: record the gap before the first beat overwrites the evidence.
     BlockerPrefs.recordGapIfStale(this)
     onSessionChanged()
     if (!receiverRegistered) {
-      registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+      registerReceiver(screenState, IntentFilter().apply {
+        addAction(Intent.ACTION_SCREEN_OFF)
+        addAction(Intent.ACTION_SCREEN_ON)
+      })
       receiverRegistered = true
     }
     timers.startHeartbeat()
+    if ((getSystemService(POWER_SERVICE) as PowerManager).isInteractive) startPolling()
   }
 
-  /** Stops everything this service started: timers, overlay, receiver. Safe to call twice. */
+  /** Stops everything this service started: timers, polling, block screen, receiver. Safe to call twice. */
   private fun teardown() {
     connected = false
+    pollHandler.removeCallbacksAndMessages(null)
     timers.cancelAll()
     nudges.cancelTimers()
     host.remove()
     if (receiverRegistered) {
-      runCatching { unregisterReceiver(screenOff) }
+      runCatching { unregisterReceiver(screenState) }
       receiverRegistered = false
     }
     instance = null
   }
 
-  override fun onUnbind(intent: Intent?): Boolean {
-    closeStay()
-    teardown()
-    BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
-    // Switched off mid-session: Android cannot lock the setting, so alert loudly instead.
-    if (BlockerPrefs.sessions(this).shouldAlertServiceDisabled()) BlockingOffNotifier.showSessionAlert(this)
-    return super.onUnbind(intent)
-  }
-
-  override fun onAccessibilityEvent(e: AccessibilityEvent) {
-    if (!connected) return
-    if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-    val pkg = e.packageName?.toString() ?: return
+  private fun pollOnce() {
+    // A revoked permission turns blocking off for good until the owner restores it.
+    val status = BlockerPrefs.status(this)
+    if (status is BlockingStatus.Off && status.fix.needsPermission) {
+      stopForeground(STOP_FOREGROUND_DETACH)
+      stopSelf()
+      return
+    }
+    val now = System.currentTimeMillis()
+    resolver.feed(readEvents(resolver.queryFrom(now), now))
+    val cur = resolver.current
+    val previous = lastHandled
+    lastHandled = cur
+    if (cur == null || cur == previous) return
     // The keyboard opening over the emergency-exit phrase field is not the user switching apps.
-    when (val change = fg.onWindowChange(pkg, host.isUp, ::isKeyboard)) {
+    when (val change = fg.onWindowChange(cur, host.isUp, ::isKeyboard)) {
       ForegroundChange.Ignore -> {}
       // Our own app is in front: forget the previous app so a session starting here does not block it.
       ForegroundChange.OwnApp -> closeStay()
       is ForegroundChange.Switch -> {
         closeStay()
-        fg.begin(change.pkg, System.currentTimeMillis())
+        fg.begin(change.pkg, now)
         recorder.opened(change.pkg)
         host.remove()
         reevaluate(change.pkg)
       }
     }
+  }
+
+  @Suppress("DEPRECATION")
+  private fun readEvents(from: Long, to: Long): List<UsageEvent> {
+    val usm = getSystemService(USAGE_STATS_SERVICE) as UsageStatsManager
+    val raw = runCatching { usm.queryEvents(from, to) }.getOrNull() ?: return emptyList()
+    val out = ArrayList<UsageEvent>()
+    val e = UsageEvents.Event()
+    while (raw.hasNextEvent()) {
+      raw.getNextEvent(e)
+      val kind = when (e.eventType) {
+        UsageEvents.Event.MOVE_TO_FOREGROUND -> UsageEvent.Kind.FOREGROUND
+        UsageEvents.Event.MOVE_TO_BACKGROUND -> UsageEvent.Kind.BACKGROUND
+        else -> continue
+      }
+      out.add(UsageEvent(e.timeStamp, e.packageName, kind))
+    }
+    return out
   }
 
   private fun isKeyboard(pkg: String): Boolean =
@@ -140,32 +229,41 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
         .enabledInputMethodList.any { it.packageName == pkg }
     }.getOrDefault(false)
 
+  /** Whether [pkg] is blocked now is the rules engine's call alone, exempt apps (#54) and Payment mode (#55) included. */
   private fun reevaluate(pkg: String) {
+    val exempt = ExemptResolver.exempt(this)
     val limits = BlockerPrefs.loadLimits(this)
     val start = if (fg.current == pkg && fg.stayStart > 0) fg.stayStart else null
     when (val d = engine.onForegroundApp(
       pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start,
       BlockerPrefs.loadSchedules(this), BlockerPrefs.pause(this).isPaused(),
       BlockerPrefs.nudges(this).blockedUntil(pkg),
+      exempt = exempt,
+      paymentMode = BlockerPrefs.payment(this).isActive(),
     )) {
       is Decision.Block -> blockScreen.show(d)
       Decision.Allow -> if (start != null) {
-        nudges.arm(pkg)
-        engine.msUntilLimit(pkg, limits, start)?.let { ms ->
+        // An exempt app is never nudged about, and has no Limit timer (msUntilLimit drops it).
+        if (pkg !in exempt) nudges.arm(pkg)
+        engine.msUntilLimit(pkg, limits, start, exempt)?.let { ms ->
           timers.limitIn(ms) { if (connected && fg.current == pkg) reevaluate(pkg) }
         }
       }
     }
   }
 
-  override fun continueWith(pkg: String, reason: String) {
+  override fun continueWith(pkg: String, reason: String, note: String?) {
     val pass = engine.grantPass(pkg, Schedules.stronger(BlockerPrefs.mode(this), Schedules.modeFor(SystemClock, BlockerPrefs.loadSchedules(this), pkg)), reason) ?: return
-    val event = recorder.outcome(pkg, Outcome.CONTINUED, reason)
+    val event = recorder.outcome(pkg, Outcome.CONTINUED, reason, note)
     BlockerLog.i(this, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     host.remove()
     nudges.arm(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
-    timers.passExpires(pkg, pass.expiresAtMillis) { if (connected && fg.current == pkg) reevaluate(pkg) }
+    timers.passExpires(pkg, pass.expiresAtMillis) {
+      // The intent note returns as a notification when the Pass ends (nothing leaves the device).
+      IntentNotifier.show(this, pkg, event.note)
+      if (connected && fg.current == pkg) reevaluate(pkg)
+    }
   }
 
   override fun goBack(pkg: String) {
@@ -173,21 +271,45 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
     BlockerLog.i(this, "outcome_recorded ${event.toLine()}")
     host.remove()
     closeStay()
-    performGlobalAction(GLOBAL_ACTION_HOME)
+    // Allowed from the background because the app holds the overlay permission.
+    startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
   override fun emergencyExit() {
     showEmergencyExit()
   }
 
-  override fun onInterrupt() {}
+  override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onDestroy() {
+    val wasRunning = connected
+    if (wasRunning) {
+      closeStay()
+      BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
+    }
     teardown()
     super.onDestroy()
+    if (wasRunning) {
+      // Stopped mid-session (or killed by the system): keep a one-tap way back, loudly during a session.
+      BlockingOffNotifier.refresh(this)
+      if (BlockerPrefs.sessions(this).shouldAlertServiceDisabled()) BlockingOffNotifier.showSessionAlert(this)
+    }
   }
 
   companion object {
     @Volatile var instance: BlockerService? = null
+    /** Intent action from the status notification that starts Payment mode. */
+    const val ACTION_PAYMENT = "app.stillquest.action.PAYMENT_MODE"
+    private const val POLL_MS = 500L
+
+    fun startIntent(c: Context): Intent = Intent(c, BlockerService::class.java)
+
+    /** Starts the service when both permissions are granted and it is not already running. */
+    fun start(c: Context) {
+      if (instance != null) return
+      val s = BlockerPrefs.status(c)
+      if (s is BlockingStatus.Off && s.fix.needsPermission) return
+      runCatching { ContextCompat.startForegroundService(c, startIntent(c)) }
+    }
   }
 }

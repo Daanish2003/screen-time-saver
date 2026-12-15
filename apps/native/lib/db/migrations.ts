@@ -121,6 +121,27 @@ export const MIGRATIONS: string[] = [
   )`,
   // `trigger` is an SQL keyword; rename it so no query has to remember to quote it (existing DBs keep their rows).
   `ALTER TABLE nudge RENAME COLUMN "trigger" TO trigger_kind`,
+  // Weekly boss (ticket #60): one row per week (Monday date), client-generated UUID id. The boss
+  // reward is an Award (reason BOSS); freeze purchases/uses are Awards too, so no freeze table.
+  `CREATE TABLE boss_progress (
+    id TEXT PRIMARY KEY NOT NULL,
+    week TEXT NOT NULL UNIQUE,
+    boss_id TEXT NOT NULL,
+    progress INTEGER NOT NULL CHECK (progress >= 0),
+    target INTEGER NOT NULL CHECK (target > 0),
+    defeated_at INTEGER,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Intent check-in (ticket #62): the optional "what will you do in this app?" note typed on the
+  // block screen. Local only: never part of any network path.
+  `CREATE TABLE intent_note (
+    id TEXT PRIMARY KEY NOT NULL,
+    at_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    note TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (at_millis, pkg)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

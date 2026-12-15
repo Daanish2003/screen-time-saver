@@ -1,7 +1,7 @@
 package expo.modules.blocker
 
 import android.content.Context
-import app.screentimesaver.rules.Mode
+import app.screentimesaver.rules.BridgeInput
 import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 
 /**
@@ -11,7 +11,9 @@ import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 internal fun ModuleDefinitionBuilder.sessionsApi(context: () -> Context) {
   Function("startSession") { mode: String, minutes: Int ->
     val c = context()
-    val started = BlockerPrefs.sessions(c).start(Mode.valueOf(mode), minutes) != null
+    val m = BridgeInput.sessionMode(mode) ?: return@Function false
+    val mins = BridgeInput.sessionMinutes(minutes) ?: return@Function false
+    val started = BlockerPrefs.sessions(c).start(m, mins) != null
     if (started) FocusCoordinator.sessionChanged(c)
     started
   }
