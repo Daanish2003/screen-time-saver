@@ -371,6 +371,29 @@ export const MIGRATIONS: string[] = [
     energy INTEGER NOT NULL CHECK (energy BETWEEN 1 AND 5),
     note TEXT
   )`,
+  // v4 Sleep log (SPEC-v4 section 9, ticket #132): one row per morning (the wake day). Additive.
+  // The duration also lands as the Sleep Habit's Measurement; this row keeps the times and rating.
+  `CREATE TABLE sleep_log (
+    day TEXT PRIMARY KEY NOT NULL,
+    bedtime TEXT NOT NULL,
+    wake_time TEXT NOT NULL,
+    rest INTEGER NOT NULL CHECK (rest BETWEEN 1 AND 5),
+    minutes INTEGER NOT NULL CHECK (minutes > 0),
+    updated_at INTEGER NOT NULL
+  )`,
+  // v4 Reading log (SPEC-v4 Craft, ticket #131): a Book on a reading Habit. One active Book per
+  // Habit is enforced by the unique partial index. Additive.
+  `CREATE TABLE book (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    page_count INTEGER,
+    status TEXT NOT NULL CHECK (status IN ('active', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    finished_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX book_one_active ON book (habit_id) WHERE status = 'active'`,
 
   // v4 prompt sets (SPEC-v4 section 7, ticket #129). Additive: a Habit may carry a prompt set, and
   // answering one saves a Journal reflection tagged with its Area. Private like journal_entry.

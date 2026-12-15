@@ -70,12 +70,14 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "goal_milestone", key: ["id"], merge: "replace" },
   { name: "goal_habit", key: ["goal_id", "habit_id"], merge: "ignore" },
   { name: "mood_checkin", key: ["id"], merge: "ignore" },
+  { name: "sleep_log", key: ["day"], merge: "updated" },
   { name: "journal_entry", key: ["day"], merge: "updated" },
   { name: "habit_prompt_set", key: ["habit_id"], merge: "replace" },
   { name: "journal_reflection", key: ["id"], merge: "ignore" },
   { name: "life_wheel_rating", key: ["month", "area_id"], merge: "replace" },
   { name: "monthly_review", key: ["month"], merge: "updated" },
   { name: "yearly_focus", key: ["year"], merge: "updated" },
+  { name: "book", key: ["id"], merge: "updated" },
 ];
 
 /** Left out of an export unless the owner switched the journal on (SPEC-v4 section 7). */

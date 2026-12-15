@@ -64,6 +64,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO measurement VALUES ('h1','words','daily','up',500,5,5)");
   await q("INSERT INTO measurement_entry VALUES ('h1','2026-12-01',420.5,5)");
   await q("INSERT INTO project VALUES ('p1','Moon Gate',500,3,'active','h1',NULL,5,5)");
+  await q("INSERT INTO book VALUES ('b1','Dune',400,'finished','h1',9,5,9)");
   await q("INSERT INTO goal VALUES ('gl1','Run 5k','body','2027-01-01','active',NULL,5,5)");
   await q("INSERT INTO goal_milestone VALUES ('gm1','gl1','First 1k',0,6,5)");
   await q("INSERT INTO goal_habit VALUES ('gl1','h1')");
@@ -71,6 +72,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO monthly_review VALUES ('2026-11','Walk more',5,5)");
   await q("INSERT INTO yearly_focus VALUES ('2026','Steady',5)");
   await q("INSERT INTO mood_checkin VALUES ('mc1','2026-12-01',5,4,2,'slow start')");
+  await q("INSERT INTO sleep_log VALUES ('2026-12-01','23:30','07:00',4,450,5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
   await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
