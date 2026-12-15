@@ -249,11 +249,17 @@ export async function recordEvent(db: SqlWriter & SqlDb, e: ProgressEvent): Prom
   if (existing.length > 0) return;
   const prior = await loadProgressEvents(db);
   await db.run(
-    "INSERT OR IGNORE INTO progress_event (type, source, source_id, at_millis) VALUES (?, ?, ?, ?)",
+    `INSERT OR IGNORE INTO progress_event
+       (type, source, source_id, at_millis, area, level, backfill, goal_created_millis)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     e.type,
     e.source,
     e.sourceId,
     e.atMillis,
+    e.area ?? null,
+    e.level ?? null,
+    e.backfill ? 1 : 0,
+    e.goalCreatedMillis ?? null,
   );
   const award = cappedAward(e, prior);
   if (award) await insertAward(db, { id: newId(), atMillis: e.atMillis, ...award });
@@ -262,12 +268,26 @@ export async function recordEvent(db: SqlWriter & SqlDb, e: ProgressEvent): Prom
 /** Every recorded event, oldest first. */
 export async function loadProgressEvents(db: SqlDb): Promise<ProgressEvent[]> {
   const rows = (await db.all(
-    "SELECT type, source, source_id, at_millis FROM progress_event ORDER BY at_millis, source_id",
-  )) as { type: ProgressEventType; source: string; source_id: string; at_millis: number }[];
+    `SELECT type, source, source_id, at_millis, area, level, backfill, goal_created_millis
+     FROM progress_event ORDER BY at_millis, source_id`,
+  )) as {
+    type: ProgressEventType;
+    source: string;
+    source_id: string;
+    at_millis: number;
+    area: string | null;
+    level: "starter" | "full" | null;
+    backfill: number;
+    goal_created_millis: number | null;
+  }[];
   return rows.map((r) => ({
     type: r.type,
     source: r.source,
     sourceId: r.source_id,
     atMillis: r.at_millis,
+    ...(r.area !== null && { area: r.area }),
+    ...(r.level !== null && { level: r.level }),
+    ...(r.backfill === 1 && { backfill: true }),
+    ...(r.goal_created_millis !== null && { goalCreatedMillis: r.goal_created_millis }),
   }));
 }
