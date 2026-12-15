@@ -44,10 +44,10 @@ class EmergencyExitScreen(
       textSize = size
     }
     root.addView(label("Emergency exit", 24f))
-    root.addView(label("Hold the button for 30 seconds, then type the phrase to leave Beast Mode."))
+    root.addView(label("Hold the button for 30 seconds, then type the phrase shown below to leave Beast Mode. It is new each time."))
     val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { max = 1000 }
     val phrase = EditText(context).apply {
-      hint = EmergencyExitGate.PHRASE
+      hint = gate.phrase
       setTextColor(Color.WHITE)
       setHintTextColor(Color.GRAY)
       contentDescription = "emergency_phrase"
