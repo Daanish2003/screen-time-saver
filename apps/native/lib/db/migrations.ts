@@ -311,6 +311,19 @@ export const MIGRATIONS: string[] = [
     habit_id TEXT NOT NULL REFERENCES habit (id),
     PRIMARY KEY (goal_id, habit_id)
   )`,
+  // v4 Projects (SPEC-v4 Craft, ticket #130): a Project per novel. Its words Habit carries a words
+  // Measurement; chapters is a plain counter. Additive: nothing existing is touched.
+  `CREATE TABLE project (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    words_per_day INTEGER NOT NULL,
+    chapters INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    posting_habit_id TEXT REFERENCES habit (id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

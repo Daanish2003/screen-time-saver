@@ -16,7 +16,11 @@ const NOW = new Date("2026-12-16T20:00:00").getTime();
 function open() {
   const raw = new DatabaseSync(":memory:");
   for (const m of MIGRATIONS) raw.exec(m);
-  const db: SqlDb & { all(sql: string, ...p: any[]): Promise<any[]>; exec(sql: string): Promise<void>; raw: any } = {
+  const db: SqlDb & {
+    all(sql: string, ...p: any[]): Promise<any[]>;
+    exec(sql: string): Promise<void>;
+    raw: any;
+  } = {
     run: async (sql, ...p) => void raw.prepare(sql).run(...p),
     all: async (sql: string, ...p: any[]) => raw.prepare(sql).all(...p) as any[],
     exec: async (sql) => raw.exec(sql),
