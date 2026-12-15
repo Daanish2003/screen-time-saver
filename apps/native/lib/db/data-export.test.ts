@@ -29,8 +29,12 @@ async function seed(db: ExportDb) {
   const q = (sql: string) => db.run(sql);
   await q("INSERT INTO app_group VALUES ('g1','Social',10)");
   await q("INSERT INTO block VALUES ('com.x','X','g1',10)");
-  await q("INSERT INTO limit_rule VALUES ('l1','minutes',30,NULL,NULL,'g1',10)");
-  await q("INSERT INTO schedule VALUES ('s1','12345',60,120,'FOCUS','com.x',NULL,1,10)");
+  await q(
+    "INSERT INTO limit_rule VALUES ('l1','minutes',30,NULL,NULL,'g1',10)",
+  );
+  await q(
+    "INSERT INTO schedule VALUES ('s1','12345',60,120,'FOCUS','com.x',NULL,1,10)",
+  );
   await q(
     "INSERT INTO award (id,at_millis,xp,points,reason,source_id) VALUES ('a1',5,10,7,'DAY','d1')",
   );
@@ -38,21 +42,29 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO reward VALUES ('r1','Coffee',5,0,1)");
   await q("INSERT INTO setting VALUES ('pass_minutes','7')");
   await q("INSERT INTO setting VALUES ('exempt_owner','com.bank')");
-  await q("INSERT INTO boss_progress VALUES ('bp1','2026-12-14','boss',3,5,NULL,10)");
+  await q(
+    "INSERT INTO boss_progress VALUES ('bp1','2026-12-14','boss',3,5,NULL,10)",
+  );
   await q("INSERT INTO intent_note VALUES ('n1',5,'com.x','just a minute',10)");
   await q("INSERT INTO block_event VALUES (5,'com.x','CONTINUED','Bored')");
   await q("INSERT INTO pause_period VALUES (1,2)");
   await q("INSERT INTO stay VALUES (1,2,'com.x')");
   await q("INSERT INTO daily_usage VALUES ('2026-12-01','com.x',60000,2)");
-  await q("INSERT INTO focus_session VALUES (1,'FOCUS','manual',60000,60000,'COMPLETED')");
+  await q(
+    "INSERT INTO focus_session VALUES (1,'FOCUS','manual',60000,60000,'COMPLETED')",
+  );
   await q("INSERT INTO nudge VALUES (5,'com.x','OPENS','ACCEPTED',0)");
-  await q("INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)");
+  await q(
+    "INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)",
+  );
   await q(
     "INSERT INTO reset_program VALUES ('rp1',7,'2026-12-01','g1','[\"com.x\"]',NULL,'walk','active',10)",
   );
   await q("INSERT INTO reset_day VALUES ('rp1','2026-12-01','slipped')");
   await q("INSERT INTO reset_created VALUES ('rp1','block','com.x')");
-  await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x')");
+  await q(
+    "INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x')",
+  );
   await q("INSERT INTO urge_trigger VALUES ('Commute',5)");
   await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
   await q(
@@ -61,22 +73,33 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO area VALUES ('custom1','Novels',0,0,6,5,5)");
   await q("UPDATE area SET hidden = 1, updated_at = 9 WHERE id = 'money'");
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
+  await q("INSERT INTO measurement VALUES ('h1','words','daily','up',500,5,5)");
+  await q("INSERT INTO measurement_entry VALUES ('h1','2026-12-01',420.5,5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
-  await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
-  await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
+  await q(
+    "INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)",
+  );
+  await q(
+    "INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')",
+  );
   await q("INSERT INTO habit_reminder VALUES ('h1',1,7)");
 }
 
 const dump = (raw: any) =>
   Object.fromEntries(
-    EXPORT_TABLES.map((t) => [t.name, raw.prepare(`SELECT * FROM ${t.name}`).all()]),
+    EXPORT_TABLES.map((t) => [
+      t.name,
+      raw.prepare(`SELECT * FROM ${t.name}`).all(),
+    ]),
   );
 
 describe("export list", () => {
   it("covers every table the migrations create", () => {
     const { raw } = fresh();
     const tables: string[] = raw
-      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+      )
       .all()
       .map((r: any) => r.name);
     expect(EXPORT_TABLES.map((t) => t.name).sort()).toEqual(tables.sort());
@@ -99,13 +122,16 @@ describe("export and import", () => {
     const a = fresh();
     await seed(a.db);
     const before = dump(a.raw);
-    for (const t of EXPORT_TABLES) expect(before[t.name].length, t.name).toBeGreaterThan(0);
+    for (const t of EXPORT_TABLES)
+      expect(before[t.name].length, t.name).toBeGreaterThan(0);
     const text = await exportData(a.db, 99);
     const b = fresh();
     await importData(b.db, text);
     expect(dump(b.raw)).toEqual(before);
     // Re-exporting the imported database gives the same tables.
-    expect(JSON.parse(await exportData(b.db, 99)).tables).toEqual(JSON.parse(text).tables);
+    expect(JSON.parse(await exportData(b.db, 99)).tables).toEqual(
+      JSON.parse(text).tables,
+    );
   });
 
   it("round-trips the Areas slice: hidden Area, custom Area and a Habit's Area", async () => {
@@ -117,9 +143,29 @@ describe("export and import", () => {
       "SELECT id, name, hidden FROM area ORDER BY position, id",
     )) as any[];
     expect(areas.find((r) => r.id === "money").hidden).toBe(1);
-    expect(areas.find((r) => r.id === "custom1")).toMatchObject({ name: "Novels", hidden: 0 });
-    expect(await b.db.all("SELECT area_id FROM habit WHERE id = 'h1'")).toEqual([
-      { area_id: "body" },
+    expect(areas.find((r) => r.id === "custom1")).toMatchObject({
+      name: "Novels",
+      hidden: 0,
+    });
+    expect(await b.db.all("SELECT area_id FROM habit WHERE id = 'h1'")).toEqual(
+      [{ area_id: "body" }],
+    );
+  });
+
+  it("round-trips the Measurements slice: a Habit's Measurement and its entries", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const b = fresh();
+    await importData(b.db, await exportData(a.db, 1));
+    expect(
+      await b.db.all(
+        "SELECT unit, cadence, direction, target FROM measurement",
+      ),
+    ).toEqual([
+      { unit: "words", cadence: "daily", direction: "up", target: 500 },
+    ]);
+    expect(await b.db.all("SELECT day, value FROM measurement_entry")).toEqual([
+      { day: "2026-12-01", value: 420.5 },
     ]);
   });
 
@@ -140,10 +186,14 @@ describe("export and import", () => {
     const b = fresh();
     await b.db.run("INSERT INTO app_group VALUES ('g1','Newer',20)");
     await importData(b.db, text);
-    expect(b.raw.prepare("SELECT name FROM app_group").get().name).toBe("Newer");
+    expect(b.raw.prepare("SELECT name FROM app_group").get().name).toBe(
+      "Newer",
+    );
     await a.db.run("UPDATE app_group SET name='Newest', updated_at=30");
     await importData(b.db, await exportData(a.db, 2));
-    expect(b.raw.prepare("SELECT name FROM app_group").get().name).toBe("Newest");
+    expect(b.raw.prepare("SELECT name FROM app_group").get().name).toBe(
+      "Newest",
+    );
     expect(b.raw.prepare("SELECT COUNT(*) AS c FROM block").get().c).toBe(1);
   });
 
@@ -180,15 +230,23 @@ describe("rejection", () => {
   });
 
   it("rejects unknown tables and columns", async () => {
-    await rejects(mk({ setting: [{ key: "a", value: "b" }], mystery: [] }), /unknown table/i);
-    await rejects(mk({ setting: [{ key: "a", value: "b", extra: 1 }] }), /unknown column/i);
+    await rejects(
+      mk({ setting: [{ key: "a", value: "b" }], mystery: [] }),
+      /unknown table/i,
+    );
+    await rejects(
+      mk({ setting: [{ key: "a", value: "b", extra: 1 }] }),
+      /unknown column/i,
+    );
   });
 
   it("rolls back everything when a later row fails the database constraints", async () => {
     await rejects(
       mk({
         setting: [{ key: "a", value: "b" }],
-        reward: [{ id: "r", name: "bad", cost: -1, archived: 0, created_at: 1 }],
+        reward: [
+          { id: "r", name: "bad", cost: -1, archived: 0, created_at: 1 },
+        ],
       }),
       /./,
     );
@@ -204,7 +262,9 @@ describe("safe import", () => {
 
   it("export carries a version", async () => {
     const a = fresh();
-    expect(JSON.parse(await exportData(a.db)).formatVersion).toBe(EXPORT_FORMAT_VERSION);
+    expect(JSON.parse(await exportData(a.db)).formatVersion).toBe(
+      EXPORT_FORMAT_VERSION,
+    );
   });
 
   it("confirms, saves a restorable backup of current data, then imports", async () => {
@@ -277,7 +337,10 @@ describe("safe import", () => {
       formatVersion: 1,
       tables: { setting: [{ key: "k", value: "v" }] },
     });
-    await importWithBackup(b.db, old, { confirm: async () => true, saveBackup: async () => {} });
+    await importWithBackup(b.db, old, {
+      confirm: async () => true,
+      saveBackup: async () => {},
+    });
     expect(dump(b.raw).setting).toEqual([{ key: "k", value: "v" }]);
   });
 });
