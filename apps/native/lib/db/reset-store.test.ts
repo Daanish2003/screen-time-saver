@@ -1,0 +1,171 @@
+// @vitest-environment node
+// @ts-ignore node:sqlite types are not installed (test-only, runs under Node)
+import { DatabaseSync } from "node:sqlite";
+import { describe, expect, it } from "vitest";
+
+import { MIGRATIONS } from "./migrations";
+import {
+  abandonProgram,
+  activeProgram,
+  addTrigger,
+  listTriggers,
+  logUrge,
+  markDay,
+  recentUrges,
+  startProgram,
+  type ResetDb,
+} from "./reset-store";
+
+function setup() {
+  const raw = new DatabaseSync(":memory:");
+  raw.exec("PRAGMA foreign_keys = ON");
+  for (const m of MIGRATIONS) raw.exec(m);
+  const db: ResetDb = {
+    run: async (sql, ...p) => void raw.prepare(sql).run(...p),
+    all: async (sql, ...p) => raw.prepare(sql).all(...p),
+  };
+  let n = 0;
+  const newId = () => `id${++n}`;
+  const q = (sql: string) => raw.prepare(sql).all() as any[];
+  return { raw, db, newId, q };
+}
+
+const D1 = Date.parse("2026-12-01T10:00:00");
+const start = (s: ReturnType<typeof setup>, length: 3 | 7 | 14 = 3) =>
+  startProgram(s.db, { length, pkgs: ["com.x"], replacement: "walk" }, D1, s.newId);
+
+describe("starting a program", () => {
+  it("stores it active, starting today", async () => {
+    const s = setup();
+    const p = await start(s);
+    expect(p).toMatchObject({ length: 3, start: "2026-12-01", status: "active", pkgs: ["com.x"] });
+    expect(await activeProgram(s.db)).toEqual(p);
+  });
+
+  it("allows only one active program at a time", async () => {
+    const s = setup();
+    await start(s);
+    await expect(start(s)).rejects.toThrow(/already/i);
+  });
+
+  it("rejects an unsupported length", async () => {
+    const s = setup();
+    await expect(start(s, 5 as any)).rejects.toThrow();
+  });
+});
+
+describe("marking days", () => {
+  it("a held day records a reset.day progress event and an Award", async () => {
+    const s = setup();
+    const p = await start(s);
+    expect(await markDay(s.db, p, "2026-12-01", "held", D1)).toBe(true);
+    expect(s.q("SELECT * FROM progress_event")).toMatchObject([
+      { type: "reset.day", source: "reset", source_id: `reset:${p.id}:2026-12-01` },
+    ]);
+    expect(s.q("SELECT reason FROM award")).toEqual([{ reason: "RESET_DAY" }]);
+  });
+
+  it("a slipped day is stored but earns nothing, and does not end the program", async () => {
+    const s = setup();
+    const p = await start(s);
+    await markDay(s.db, p, "2026-12-01", "slipped", D1);
+    expect(s.q("SELECT result FROM reset_day")).toEqual([{ result: "slipped" }]);
+    expect(s.q("SELECT * FROM progress_event")).toHaveLength(0);
+    expect((await activeProgram(s.db))?.status).toBe("active");
+  });
+
+  it("a day is marked once; the first result stands", async () => {
+    const s = setup();
+    const p = await start(s);
+    await markDay(s.db, p, "2026-12-01", "slipped", D1);
+    expect(await markDay(s.db, p, "2026-12-01", "held", D1)).toBe(false);
+    expect(s.q("SELECT result FROM reset_day")).toEqual([{ result: "slipped" }]);
+  });
+
+  it("ignores dates outside the program", async () => {
+    const s = setup();
+    const p = await start(s);
+    expect(await markDay(s.db, p, "2026-12-09", "held", D1)).toBe(false);
+    expect(s.q("SELECT * FROM reset_day")).toHaveLength(0);
+  });
+
+  it("completes a program with slips once the last day is marked, with a Badge and bonus", async () => {
+    const s = setup();
+    const p = await start(s);
+    await markDay(s.db, p, "2026-12-01", "slipped", D1);
+    await markDay(s.db, p, "2026-12-02", "held", D1);
+    expect((await activeProgram(s.db))?.status).toBe("active");
+    await markDay(s.db, p, "2026-12-03", "slipped", D1);
+    expect(await activeProgram(s.db)).toBeNull();
+    expect(s.q("SELECT status FROM reset_program")).toEqual([{ status: "completed" }]);
+    expect(s.q("SELECT badge_id FROM badge_unlocked")).toEqual([{ badge_id: "reset-complete" }]);
+    expect(s.q("SELECT reason FROM award WHERE reason = 'RESET_COMPLETE'")).toHaveLength(1);
+  });
+});
+
+describe("ending a program", () => {
+  it("abandoning keeps the history and earns nothing", async () => {
+    const s = setup();
+    const p = await start(s);
+    await abandonProgram(s.db, p.id, D1);
+    expect(await activeProgram(s.db)).toBeNull();
+    expect(s.q("SELECT status FROM reset_program")).toEqual([{ status: "abandoned" }]);
+    expect(s.q("SELECT * FROM badge_unlocked")).toHaveLength(0);
+  });
+
+  it("a new program can start after one ends", async () => {
+    const s = setup();
+    const p = await start(s);
+    await abandonProgram(s.db, p.id, D1);
+    await expect(start(s, 7)).resolves.toMatchObject({ length: 7 });
+  });
+});
+
+describe("Urge log", () => {
+  const base = { trigger: "Boredom", intensity: 3, note: null, pkg: "com.x" };
+
+  it("saves Trigger, intensity and outcome", async () => {
+    const s = setup();
+    await logUrge(s.db, { ...base, outcome: "gave_in" }, D1, s.newId);
+    expect(await recentUrges(s.db)).toEqual([
+      {
+        id: "id1",
+        loggedAt: D1,
+        trigger: "Boredom",
+        intensity: 3,
+        outcome: "gave_in",
+        note: null,
+        pkg: "com.x",
+      },
+    ]);
+    expect(s.q("SELECT * FROM award")).toHaveLength(0); // giving in earns nothing and loses nothing
+  });
+
+  it("resisting records an urge.resisted event with small XP", async () => {
+    const s = setup();
+    await logUrge(s.db, { ...base, outcome: "resisted" }, D1, s.newId);
+    expect(s.q("SELECT type, source FROM progress_event")).toEqual([
+      { type: "urge.resisted", source: "reset" },
+    ]);
+    expect(s.q("SELECT reason FROM award")).toEqual([{ reason: "URGE_RESISTED" }]);
+  });
+
+  it("rejects an intensity outside 1 to 5", async () => {
+    const s = setup();
+    await expect(
+      logUrge(s.db, { ...base, intensity: 6, outcome: "resisted" }, D1, s.newId),
+    ).rejects.toThrow();
+  });
+
+  it("a free text Trigger is remembered and listed after the presets", async () => {
+    const s = setup();
+    await logUrge(s.db, { ...base, trigger: "Commute", outcome: "resisted" }, D1, s.newId);
+    await addTrigger(s.db, "Commute", D1); // already known: no duplicate
+    await addTrigger(s.db, "Boredom", D1); // a preset: not stored
+    const t = await listTriggers(s.db);
+    expect(t.slice(0, 2)).toEqual(["Boredom", "Stress"]);
+    expect(t.filter((x) => x === "Commute")).toHaveLength(1);
+    expect(t[t.length - 1]).toBe("Commute");
+    expect(s.q("SELECT name FROM urge_trigger")).toEqual([{ name: "Commute" }]);
+  });
+});

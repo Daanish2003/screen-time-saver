@@ -17,7 +17,8 @@ export type AwardReason =
   | "FREEZE_USE"
   | "HABIT_DONE"
   | "RESET_DAY"
-  | "URGE_RESISTED";
+  | "URGE_RESISTED"
+  | "RESET_COMPLETE";
 
 export interface Award {
   id: string;
