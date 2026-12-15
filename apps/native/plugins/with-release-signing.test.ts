@@ -38,6 +38,16 @@ describe("applyReleaseSigning", () => {
     expect(out).toMatch(/debug \{\s+signingConfig signingConfigs\.debug\s+\}/);
   });
 
+  it("fails release builds with a clear message when no upload keystore is configured", () => {
+    const out = applyReleaseSigning(TEMPLATE);
+    expect(out).toContain("GradleException");
+    expect(out).toContain("No upload keystore configured");
+    expect(out).toContain("scripts/create-release-keystore.sh");
+    // only release-variant packaging tasks are guarded, never debug ones
+    expect(out).toContain("^(assemble|bundle|package).*Release$");
+    expect(out).not.toMatch(/Debug/);
+  });
+
   it("is idempotent", () => {
     const once = applyReleaseSigning(TEMPLATE);
     expect(applyReleaseSigning(once)).toBe(once);
