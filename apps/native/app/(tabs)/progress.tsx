@@ -1,8 +1,10 @@
+import { useRouter } from "expo-router";
 import { Share, View } from "react-native";
 
 import {
   QButton,
   QCard,
+  QLinkRow,
   QLoading,
   QProgressBar,
   QScreen,
@@ -25,7 +27,11 @@ const CHART_H = 120;
 
 const weekdayOf = (day: string) => WEEKDAY_NAMES[isoWeekday(day) - 1];
 const clock = (ms: number) =>
-  new Date(ms).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  new Date(ms).toLocaleString([], {
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 const pct = (rate: number) => `${Math.round(rate * 100)}%`;
 
@@ -118,10 +124,15 @@ function HabitsAndReset({ data }: { data: HabitResetInsights }) {
   );
 }
 
-const row = { flexDirection: "row", justifyContent: "space-between", gap: spacing.md } as const;
+const row = {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  gap: spacing.md,
+} as const;
 
 export default function ProgressScreen() {
   const { colors } = useQuestTheme();
+  const router = useRouter();
   const { data, habitReset, labels } = useInsightsData();
   const today = useScreenTimeToday();
 
@@ -140,9 +151,10 @@ export default function ProgressScreen() {
   const topMs = Math.max(...topApps.map((a) => a.ms), 1);
   const label = (pkg: string) => labels[pkg] ?? pkg;
   const share = () => {
-    Share.share({ message: weeklySummary(data, labels), title: "My week" }).catch(
-      reporter("insights"),
-    );
+    Share.share({
+      message: weeklySummary(data, labels),
+      title: "My week",
+    }).catch(reporter("insights"));
   };
 
   return (
@@ -286,6 +298,15 @@ export default function ProgressScreen() {
             </QText>
           ))
         )}
+      </QCard>
+
+      <QCard>
+        <QLinkRow
+          testID="link-monthly-review"
+          label="Monthly review"
+          hint="Life wheel, Goals done and next month's focus"
+          onPress={() => router.push("/monthly-review")}
+        />
       </QCard>
 
       {habitReset && <HabitsAndReset data={habitReset} />}

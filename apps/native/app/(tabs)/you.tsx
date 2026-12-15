@@ -1,7 +1,17 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 
-import { Companion, QCard, QLinkRow, QPlayerStrip, QScreen, QText } from "@/components/ui";
+import {
+  Companion,
+  QButton,
+  QCard,
+  QInput,
+  QLinkRow,
+  QPlayerStrip,
+  QScreen,
+  QText,
+} from "@/components/ui";
+import { getYearlyFocusWord, setYearlyFocusWord } from "@/lib/life-wheel-store";
 import { habitDb } from "@/lib/db/habits";
 import { refreshProgress } from "@/lib/db/progress";
 import { getIdentity, type Identity } from "@/lib/habit-store";
@@ -14,11 +24,25 @@ export default function You() {
   const router = useRouter();
   const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
+  const year = new Date().getFullYear().toString();
+  const [focusWord, setFocusWord] = useState<string | null>(null);
+  const [editingWord, setEditingWord] = useState(false);
+  const [wordDraft, setWordDraft] = useState("");
+  const saveWord = async () => {
+    setEditingWord(false);
+    const db = await habitDb();
+    if (wordDraft.trim()) await setYearlyFocusWord(db, year, wordDraft, Date.now());
+    setFocusWord(await getYearlyFocusWord(db, year));
+  };
   useFocusEffect(
     useCallback(() => {
+      habitDb()
+        .then((db) => getYearlyFocusWord(db, year))
+        .then(setFocusWord)
+        .catch(reporter("you"));
       refreshProgress().then(setProgress).catch(reporter("you"));
       habitDb().then(getIdentity).then(setIdentity).catch(reporter("you"));
-    }, []),
+    }, [year]),
   );
   const level = progress?.level;
   return (
@@ -28,6 +52,27 @@ export default function You() {
         <QText variant="title" style={{ textAlign: "center" }} accessibilityRole="header">
           {identity?.text ?? "Who do you want to become?"}
         </QText>
+        {editingWord ? (
+          <QInput
+            testID="focus-word-input"
+            autoFocus
+            placeholder="One word for this year"
+            value={wordDraft}
+            onChangeText={setWordDraft}
+            onSubmitEditing={saveWord}
+            onBlur={saveWord}
+          />
+        ) : (
+          <QButton
+            testID="focus-word"
+            variant="secondary"
+            label={focusWord ? `Word for ${year}: ${focusWord}` : "Set your word for the year"}
+            onPress={() => {
+              setWordDraft(focusWord ?? "");
+              setEditingWord(true);
+            }}
+          />
+        )}
       </QCard>
 
       {level ? (
