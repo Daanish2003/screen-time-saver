@@ -413,6 +413,24 @@ export const MIGRATIONS: string[] = [
     type TEXT NOT NULL CHECK (type IN ('walk', 'run', 'strength', 'other')),
     PRIMARY KEY (habit_id, day)
   )`,
+
+  // v4 prompt sets (SPEC-v4 section 7, ticket #129). Additive: a Habit may carry a prompt set, and
+  // answering one saves a Journal reflection tagged with its Area. Private like journal_entry.
+  `CREATE TABLE habit_prompt_set (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    set_id TEXT NOT NULL
+  );
+  CREATE TABLE journal_reflection (
+    id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    set_id TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    habit_id TEXT,
+    a1 TEXT NOT NULL DEFAULT '',
+    a2 TEXT NOT NULL DEFAULT '',
+    a3 TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

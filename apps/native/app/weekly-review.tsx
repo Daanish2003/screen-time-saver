@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
+import { weekJournalSummary, type WeekJournalSummary } from "@/lib/prompt-set-store";
 import { dayOf } from "@/lib/usage";
 import {
   getReview,
@@ -29,6 +30,7 @@ export default function WeeklyReview() {
   const [rows, setRows] = useState<WeekHabitSummary[]>([]);
   const [choices, setChoices] = useState<Record<string, ReviewChoice>>({});
   const [note, setNote] = useState("");
+  const [journal, setJournal] = useState<WeekJournalSummary | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -41,6 +43,7 @@ export default function WeeklyReview() {
           Object.fromEntries(summary.map((r) => [r.habitId, "keep" as ReviewChoice])),
       );
       setNote(saved?.note ?? "");
+      setJournal(await weekJournalSummary(db, weekStart));
     })().catch(reporter("weekly-review"));
   }, [weekStart]);
 
@@ -84,6 +87,17 @@ export default function WeeklyReview() {
           ) : null}
         </QCard>
       ))}
+      {journal && journal.count > 0 ? (
+        <QCard testID="review-journal" style={{ gap: spacing.sm }}>
+          <QText variant="label">Journal</QText>
+          <QText tone="muted">
+            {journal.count} {journal.count === 1 ? "entry" : "entries"} this week.
+          </QText>
+          {journal.changeLines.map((l, i) => (
+            <QText key={i}>What I'll change: {l}</QText>
+          ))}
+        </QCard>
+      ) : null}
       <QText variant="label">What will you change next week?</QText>
       <QInput testID="review-note" multiline value={note} onChangeText={setNote} />
       <QButton

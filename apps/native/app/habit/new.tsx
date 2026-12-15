@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { BodyTemplates } from "@/components/body-templates";
 import { CpmTemplates } from "@/components/cpm-templates";
+import { PromptTemplates } from "@/components/prompt-templates";
 import { HabitForm } from "@/components/habit-form";
 import { QButton, QInput, QScreen, QText } from "@/components/ui";
 import { habitDb } from "@/lib/db/habits";
@@ -61,6 +62,7 @@ export default function NewHabit() {
             variant="secondary"
             onPress={() => router.push("/meditate")}
           />
+          <PromptTemplates onAdded={() => router.back()} />
           <HabitForm
             others={others}
             submitLabel="Create Habit"

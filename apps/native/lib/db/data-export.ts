@@ -73,6 +73,8 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "sleep_log", key: ["day"], merge: "updated" },
   { name: "reach_out_name", key: ["id"], merge: "replace" },
   { name: "journal_entry", key: ["day"], merge: "updated" },
+  { name: "habit_prompt_set", key: ["habit_id"], merge: "replace" },
+  { name: "journal_reflection", key: ["id"], merge: "ignore" },
   { name: "life_wheel_rating", key: ["month", "area_id"], merge: "replace" },
   { name: "monthly_review", key: ["month"], merge: "updated" },
   { name: "yearly_focus", key: ["year"], merge: "updated" },
@@ -81,7 +83,7 @@ export const EXPORT_TABLES: ExportTable[] = [
 ];
 
 /** Left out of an export unless the owner switched the journal on (SPEC-v4 section 7). */
-const JOURNAL_TABLES = new Set(["journal_entry"]);
+const JOURNAL_TABLES = new Set(["journal_entry", "journal_reflection"]);
 /** Settings that never leave the device: the journal lock and the include-journal switch itself. */
 const LOCAL_ONLY_SETTINGS = new Set(["journal_lock", "export_include_journal"]);
 const isLocalOnly = (table: string, row: Record<string, unknown>) =>

@@ -18,6 +18,7 @@ import {
   type HabitStatus,
 } from "./habits";
 import { reporter } from "./log";
+import { loadPromptSetMap } from "./prompt-set-store";
 import { identityScore } from "./progress-events";
 import { habitTargets, isReviewDue, reviewedWeeks } from "./weekly-review";
 import { dayOf } from "./usage";
@@ -40,6 +41,7 @@ export function useHabitsData() {
   const [targets, setTargets] = useState<Record<string, HabitLevel>>({});
   const [measurements, setMeasurements] = useState<Measurement[]>([]);
   const [entryDays, setEntryDays] = useState<Record<string, string[]>>({});
+  const [promptSets, setPromptSets] = useState<Record<string, string>>({});
   const [score, setScore] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState("");
@@ -58,6 +60,7 @@ export function useHabitsData() {
     const days: Record<string, string[]> = {};
     for (const e of await loadMeasurementEntries(db)) (days[e.habitId] ??= []).push(e.day);
     setEntryDays(days);
+    setPromptSets(await loadPromptSetMap(db));
     const now = Date.now();
     setScore(identityScore(await allProgressEvents(), now));
     const day = dayOf(now);
@@ -126,6 +129,8 @@ export function useHabitsData() {
     log,
     logNumber,
     reload,
+    /** Habit id to prompt set id, for Habits that carry a reflection. */
+    promptSets,
     reviewDue,
     identityScore: score,
     /** The Habit stacked after the one just logged, still due: shown as the next card. */
