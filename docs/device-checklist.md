@@ -210,4 +210,3 @@ Mode and Pause.
 
 Google Pay failed while Developer options was on and worked once it was off (see [xiaomi-findings.md](xiaomi-findings.md)).
 Turn Developer options on only for the install and `adb` steps above, then switch it off again before using payment apps.
-

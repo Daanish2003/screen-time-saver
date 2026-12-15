@@ -119,4 +119,3 @@ service (and the sideloaded APK) was not the cause; an earlier guess that it was
   then switch it off again.
 - File transfer (MTP) over USB, for copying photos and files, does not need Developer options.
 - Not checked for other banking apps; some of them may also object to Developer options or to the service.
-
