@@ -96,6 +96,7 @@ const insights = (over: Partial<Insights> = {}): Insights => ({
   wentBack: 1,
   gaps: [],
   gapMs: 0,
+  exemptMs: 0,
   ...over,
 });
 const byId = (tiles: ReturnType<typeof buildStatTiles>) =>
