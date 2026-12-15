@@ -1,5 +1,10 @@
 /** An Unprotected gap: from the last Heartbeat to the moment the app noticed the service was off. */
-export type Gap = { start: number; end: number };
+export type Gap = {
+  start: number;
+  end: number;
+  /** "payment" for a Payment mode pause (on purpose); absent for a real outage. */
+  kind?: "payment";
+};
 
 /** Small seam so gaps can move to SQLite later (ticket #21 sets that up) without touching callers. */
 export interface GapStore {

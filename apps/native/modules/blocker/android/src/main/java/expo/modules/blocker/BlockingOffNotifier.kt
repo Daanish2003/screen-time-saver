@@ -37,11 +37,27 @@ object BlockingOffNotifier {
   private fun activity(c: Context, intent: Intent) =
     PendingIntent.getActivity(c, 0, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-  /** "Blocking is on": tapping opens the app. Used as the foreground service notification. */
+  /**
+   * "Blocking is on": tapping opens the app; the action starts Payment mode. Used as the foreground
+   * service notification. While Payment mode is open it says so and offers no second start.
+   */
   fun buildOn(c: Context): Notification {
     channel(c)
     val open = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent()
-    return builder(c, "Blocking is on", "Stillquest is guarding your blocked apps", activity(c, open)).build()
+    val paying = BlockerPrefs.payment(c).isActive()
+    val b = if (paying) {
+      builder(c, "Payment mode: blocking paused", "Blocking resumes by itself within 60 s", activity(c, open))
+    } else {
+      builder(c, "Blocking is on", "Stillquest is guarding your blocked apps", activity(c, open))
+    }
+    if (!paying) {
+      val pay = PendingIntent.getForegroundService(
+        c, 2, BlockerService.startIntent(c).setAction(BlockerService.ACTION_PAYMENT),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+      )
+      b.addAction(Notification.Action.Builder(null, "I'm paying: pause 60 s", pay).build())
+    }
+    return b.build()
   }
 
   /** "Blocking is off": tapping applies [fix] in one tap. */
