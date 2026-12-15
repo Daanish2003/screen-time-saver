@@ -93,6 +93,16 @@ export interface WireLimit {
   pkgs: string[];
 }
 
+/** What the home screen widget shows: Streak, Level and today's total foreground time. */
+export interface WidgetSummary {
+  streak: number;
+  level: number;
+  /** Foreground millis today, all apps. */
+  todayMs: number;
+  /** When the summary was computed. */
+  atMillis: number;
+}
+
 type Json = Record<string, unknown>;
 
 const isInt = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x);
@@ -386,6 +396,22 @@ export const limit: Codec<WireLimit> = codec(
   },
 );
 
+/** The widget summary mirrored to the home screen widget. No old text format exists. */
+export const widget: Codec<WidgetSummary> = codec<WidgetSummary>(
+  (w) => line({ streak: w.streak, level: w.level, today: w.todayMs, at: w.atMillis }),
+  (o) =>
+    isInt(o.streak) &&
+    o.streak >= 0 &&
+    isInt(o.level) &&
+    o.level >= 1 &&
+    isInt(o.today) &&
+    o.today >= 0 &&
+    isInt(o.at)
+      ? { streak: o.streak, level: o.level, todayMs: o.today, atMillis: o.at }
+      : null,
+  () => null,
+);
+
 /** Every codec by the name used in the golden fixtures. */
 export const codecs: Record<string, Codec<unknown>> = {
   event,
@@ -398,6 +424,7 @@ export const codecs: Record<string, Codec<unknown>> = {
   payment,
   schedule,
   limit,
+  widget,
 } as Record<string, Codec<unknown>>;
 
 /** Parses [line] as [kind] (current or old format) and writes it back in the current format. */
