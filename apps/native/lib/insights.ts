@@ -83,7 +83,8 @@ export function buildInsights(input: InsightsInput): Insights {
       .sort((a, b) => b.count - a.count),
     wentBack,
     gaps,
-    gapMs: gaps.reduce((s, g) => s + (g.end - g.start), 0),
+    // Payment mode pauses are on purpose: listed, but not counted as time unprotected.
+    gapMs: gaps.filter((g) => g.kind !== "payment").reduce((s, g) => s + (g.end - g.start), 0),
   };
 }
 
@@ -110,7 +111,7 @@ export function weeklySummary(i: Insights, labels: Record<string, string>): stri
     const why = i.reasons.map((r) => `${r.reason} ${r.count}`).join(", ");
     lines.push(`Blocks: went back ${i.wentBack}, continued ${continued}${why ? ` (${why})` : ""}`);
   }
-  if (i.gaps.length > 0) {
+  if (i.gapMs > 0) {
     lines.push(`Blocking was off for ${formatMinutes(minutes(i.gapMs))}.`);
   }
   return lines.join("\n");

@@ -86,6 +86,15 @@ describe("buildInsights", () => {
     expect(r.gaps.map((g) => g.start)).toEqual([at("2026-12-12", 8), at("2026-12-09", 8)]);
     expect(r.gapMs).toBe(3 * 60 * MIN);
   });
+
+  it("lists a Payment mode gap but does not count it as time unprotected", () => {
+    const r = buildInsights({
+      ...base,
+      gaps: [{ start: at("2026-12-12", 8), end: at("2026-12-12", 8) + 60_000, kind: "payment" }],
+    });
+    expect(r.gaps).toHaveLength(1);
+    expect(r.gapMs).toBe(0);
+  });
 });
 
 describe("weeklySummary", () => {

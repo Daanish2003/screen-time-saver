@@ -1,7 +1,12 @@
 package app.screentimesaver.rules
 
 /** An Unprotected gap: from the last Heartbeat to the moment blocking was seen to be back (or still off). */
-data class Gap(val start: Long, val end: Long)
+data class Gap(val start: Long, val end: Long, val kind: String? = null) {
+    companion object {
+        /** A gap from Payment mode: blocking was paused on purpose, not lost. */
+        const val PAYMENT = "payment"
+    }
+}
 
 /**
  * Gap bookkeeping for the service side, mirroring the app's GapStore (same JSON in the key/value store:
@@ -22,11 +27,14 @@ object Gaps {
         (existing.filter { it.start != gap.start } + gap).sortedBy { it.start }
 
     fun toJson(gaps: List<Gap>): String =
-        gaps.joinToString(",", "[", "]") { """{"start":${it.start},"end":${it.end}}""" }
+        gaps.joinToString(",", "[", "]") {
+            val kind = it.kind?.let { k -> ""","kind":"$k"""" } ?: ""
+            """{"start":${it.start},"end":${it.end}$kind}"""
+        }
 
     fun parse(json: String?): List<Gap> {
         if (json == null) return emptyList()
-        val re = Regex(""""start"\s*:\s*(-?\d+)\s*,\s*"end"\s*:\s*(-?\d+)""")
-        return re.findAll(json).map { Gap(it.groupValues[1].toLong(), it.groupValues[2].toLong()) }.toList()
+        val re = Regex(""""start"\s*:\s*(-?\d+)\s*,\s*"end"\s*:\s*(-?\d+)(?:\s*,\s*"kind"\s*:\s*"(\w+)")?""")
+        return re.findAll(json).map { Gap(it.groupValues[1].toLong(), it.groupValues[2].toLong(), it.groupValues[3].ifEmpty { null }) }.toList()
     }
 }

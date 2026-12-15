@@ -61,6 +61,12 @@ export interface PauseState {
   untilMillis: number | null;
 }
 
+/** The open Payment mode window: when it began and when it ends itself. */
+export interface PaymentState {
+  startMillis: number;
+  untilMillis: number;
+}
+
 export interface PausePeriodRow {
   startMillis: number;
   endMillis: number;
@@ -286,6 +292,20 @@ export const pauseRecord: Codec<PausePeriodRow> = codec(
   },
 );
 
+/** The open Payment mode window (60 s, ends itself). */
+export const payment: Codec<PaymentState> = codec(
+  (p) => line({ start: p.startMillis, until: p.untilMillis }),
+  (o) => (isInt(o.start) && isInt(o.until) ? { startMillis: o.start, untilMillis: o.until } : null),
+  (s) => {
+    const p = s.split(" ");
+    if (p.length !== 2) return null;
+    const [startMillis, untilMillis] = [Number(p[0]), Number(p[1])];
+    return Number.isInteger(startMillis) && Number.isInteger(untilMillis)
+      ? { startMillis, untilMillis }
+      : null;
+  },
+);
+
 function buildSchedule(
   id: string,
   enabled: boolean,
@@ -375,6 +395,7 @@ export const codecs: Record<string, Codec<unknown>> = {
   nudge,
   pause,
   pauseRecord,
+  payment,
   schedule,
   limit,
 } as Record<string, Codec<unknown>>;

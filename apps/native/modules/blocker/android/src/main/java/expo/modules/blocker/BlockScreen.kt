@@ -19,6 +19,8 @@ interface BlockScreenActions {
   fun continueWith(pkg: String, reason: String)
   fun goBack(pkg: String)
   fun emergencyExit()
+  /** "I'm paying: pause 60 s": suspends all blocking for 60 seconds. */
+  fun startPaymentMode()
 }
 
 /** Presents the block screen: why it is up, the cost of continuing, the countdown, the reason chips. */
@@ -95,6 +97,11 @@ class BlockScreen(
         setOnClickListener { actions.emergencyExit() }
       })
     }
+    root.addView(Button(context).apply {
+      text = "I'm paying: pause 60 s"
+      contentDescription = "payment_mode"
+      setOnClickListener { actions.startPaymentMode() }
+    })
     root.addView(Button(context).apply {
       text = "Go back"
       contentDescription = "go_back"

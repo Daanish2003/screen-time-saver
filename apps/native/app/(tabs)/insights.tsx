@@ -1,12 +1,15 @@
 import { useFocusEffect } from "expo-router";
-import { Card, useThemeColor } from "heroui-native";
-import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Share, Text, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { Share, View } from "react-native";
 
+import { QButton, QCard, QScreen, QStatTile, QText } from "@/components/ui";
 import { loadInstalledApps } from "@/lib/installed-apps";
 import { loadInsights } from "@/lib/db/insights";
 import { weeklySummary, type Insights } from "@/lib/insights";
+import { buildStatTiles } from "@/lib/quest-map";
 import { formatMinutes, minutes } from "@/lib/usage";
+import { radius, spacing } from "@/theme";
+import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../../modules/blocker";
 import { reporter } from "@/lib/log";
@@ -21,8 +24,10 @@ const weekdayOf = (day: string) => {
 const clock = (ms: number) =>
   new Date(ms).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
+const row = { flexDirection: "row", justifyContent: "space-between", gap: spacing.md } as const;
+
 export default function InsightsScreen() {
-  const accent = useThemeColor("accent");
+  const { colors } = useQuestTheme();
   const [data, setData] = useState<Insights | null>(null);
   const [labels, setLabels] = useState<Record<string, string>>({});
 
@@ -42,11 +47,13 @@ export default function InsightsScreen() {
     }, []),
   );
 
+  const tiles = useMemo(() => (data ? buildStatTiles(data, labels) : []), [data, labels]);
+
   if (!data) {
     return (
-      <View className="flex-1 p-6 pt-16">
-        <Text className="text-muted">Loading...</Text>
-      </View>
+      <QScreen title="Insights">
+        <QText tone="muted">Loading...</QText>
+      </QScreen>
     );
   }
 
@@ -61,116 +68,148 @@ export default function InsightsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1" contentContainerClassName="p-6 pt-12 gap-4">
-      <Text className="text-3xl font-bold text-foreground">Insights</Text>
+    <QScreen title="Insights">
+      <View
+        testID="insights-tiles"
+        style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}
+      >
+        {tiles.map((t) => (
+          <QStatTile
+            key={t.id}
+            testID={`tile-${t.id}`}
+            label={t.label}
+            value={t.value}
+            hint={t.hint}
+            a11y={t.a11y}
+          />
+        ))}
+      </View>
 
-      <Card variant="secondary" className="p-4 gap-3">
-        <Card.Title>Last 7 days</Card.Title>
-        <Text testID="insights-total" className="text-muted">
+      <QCard style={{ gap: spacing.md }}>
+        <QText variant="title" accessibilityRole="header">
+          Last 7 days
+        </QText>
+        <QText testID="insights-total" tone="muted">
           {formatMinutes(minutes(data.totalMs))} total
-        </Text>
-        <View className="flex-row items-end justify-between" style={{ height: CHART_H + 36 }}>
+        </QText>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            height: CHART_H + 36,
+          }}
+        >
           {data.days.map((d) => (
-            <View key={d.day} className="items-center flex-1" testID={`bar-${d.day}`}>
-              <Text className="text-muted text-xs">
+            <View
+              key={d.day}
+              testID={`bar-${d.day}`}
+              accessible
+              accessibilityLabel={`${weekdayOf(d.day)}, ${formatMinutes(minutes(d.ms))}`}
+              style={{ alignItems: "center", flex: 1 }}
+            >
+              <QText variant="caption" tone="muted">
                 {d.ms > 0 ? formatMinutes(minutes(d.ms)) : ""}
-              </Text>
+              </QText>
               <View
                 style={{
                   height: Math.max(d.ms > 0 ? 3 : 0, (d.ms / max) * CHART_H),
                   width: 20,
                   borderRadius: 4,
-                  backgroundColor: accent,
-                  marginVertical: 4,
+                  backgroundColor: colors.primary,
+                  marginVertical: spacing.xs,
                 }}
               />
-              <Text className="text-muted text-xs">{weekdayOf(d.day)}</Text>
+              <QText variant="caption" tone="muted">
+                {weekdayOf(d.day)}
+              </QText>
             </View>
           ))}
         </View>
-      </Card>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-3">
-        <Card.Title>By app</Card.Title>
+      <QCard style={{ gap: spacing.md }}>
+        <QText variant="title" accessibilityRole="header">
+          By app
+        </QText>
         {data.exemptMs > 0 && (
-          <Text testID="insights-exempt" className="text-muted">
+          <QText testID="insights-exempt" tone="muted">
             {formatMinutes(minutes(data.exemptMs))} in payment, banking and phone apps. These are
             never blocked and never count toward Limits.
-          </Text>
+          </QText>
         )}
         {topApps.length === 0 ? (
-          <Text className="text-muted">No usage recorded yet.</Text>
+          <QText tone="muted">No usage recorded yet.</QText>
         ) : (
           topApps.map((a) => (
-            <View key={a.pkg} className="gap-1">
-              <View className="flex-row justify-between">
-                <Text className="text-foreground flex-1" numberOfLines={1}>
+            <View
+              key={a.pkg}
+              accessible
+              accessibilityLabel={`${label(a.pkg)}, ${formatMinutes(minutes(a.ms))}, ${a.opens} ${a.opens === 1 ? "open" : "opens"}`}
+              style={{ gap: spacing.xs }}
+            >
+              <View style={row}>
+                <QText style={{ flex: 1 }} numberOfLines={1}>
                   {label(a.pkg)}
                   {a.exempt ? " (never blocked)" : ""}
-                </Text>
-                <Text className="text-muted">
+                </QText>
+                <QText tone="muted">
                   {formatMinutes(minutes(a.ms))} · {a.opens} {a.opens === 1 ? "open" : "opens"}
-                </Text>
+                </QText>
               </View>
               <View
                 style={{
                   height: 6,
                   width: `${(a.ms / topMs) * 100}%`,
-                  borderRadius: 3,
-                  backgroundColor: accent,
+                  borderRadius: radius.sm,
+                  backgroundColor: colors.primary,
                 }}
               />
             </View>
           ))
         )}
-      </Card>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-2">
-        <Card.Title>Why you opened blocked apps</Card.Title>
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Why you opened blocked apps
+        </QText>
         {data.reasons.length === 0 && data.wentBack === 0 ? (
-          <Text className="text-muted">No blocks this week.</Text>
+          <QText tone="muted">No blocks this week.</QText>
         ) : (
           <>
             {data.reasons.map((r) => (
-              <View
-                key={r.reason}
-                className="flex-row justify-between"
-                testID={`reason-${r.reason}`}
-              >
-                <Text className="text-foreground">{r.reason}</Text>
-                <Text className="text-muted">{r.count}</Text>
+              <View key={r.reason} testID={`reason-${r.reason}`} style={row}>
+                <QText>{r.reason}</QText>
+                <QText tone="muted">{r.count}</QText>
               </View>
             ))}
-            <View className="flex-row justify-between" testID="reason-went-back">
-              <Text className="text-foreground">Went back instead</Text>
-              <Text className="text-muted">{data.wentBack}</Text>
+            <View testID="reason-went-back" style={row}>
+              <QText>Went back instead</QText>
+              <QText tone="muted">{data.wentBack}</QText>
             </View>
           </>
         )}
-      </Card>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-2">
-        <Card.Title>Unprotected gaps</Card.Title>
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Unprotected gaps
+        </QText>
         {data.gaps.length === 0 ? (
-          <Text className="text-muted">Blocking was on all week.</Text>
+          <QText tone="muted">Blocking was on all week.</QText>
         ) : (
           data.gaps.map((g) => (
-            <Text key={g.start} className="text-foreground" testID="gap-row">
+            <QText key={g.start} testID="gap-row">
+              {g.kind === "payment" ? "Payment mode: " : ""}
               {clock(g.start)} to {clock(g.end)} (
               {formatMinutes(Math.max(1, minutes(g.end - g.start)))})
-            </Text>
+            </QText>
           ))
         )}
-      </Card>
+      </QCard>
 
-      <Pressable
-        testID="share-weekly"
-        onPress={share}
-        className="rounded-xl py-3 items-center"
-        style={{ backgroundColor: accent }}
-      >
-        <Text className="text-white font-semibold">Share weekly summary</Text>
-      </Pressable>
-    </ScrollView>
+      <QButton testID="share-weekly" label="Share weekly summary" onPress={share} />
+    </QScreen>
   );
 }

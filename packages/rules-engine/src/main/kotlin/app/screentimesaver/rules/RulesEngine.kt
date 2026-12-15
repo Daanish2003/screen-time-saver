@@ -119,10 +119,12 @@ class RulesEngine(
         blockedUntilMillis: Long? = null,
         /** Exempt apps (see [ExemptApps]): never blocked, and their time never counts toward a Limit. */
         exempt: Set<String> = emptySet(),
+        /** True while Payment mode is on: all blocking is suspended, like Pause but self-ending. */
+        paymentMode: Boolean = false,
     ): Decision {
         if (pkg in exempt) return Decision.Allow
         // Pause suspends everything: blocks, Limits and Schedules.
-        if (paused) return Decision.Allow
+        if (paused || paymentMode) return Decision.Allow
         // A 30-minute block from an accepted Nudge: no Continue, whatever else applies.
         if (blockedUntilMillis != null && clock.nowMillis() < blockedUntilMillis) {
             return Decision.Block(
