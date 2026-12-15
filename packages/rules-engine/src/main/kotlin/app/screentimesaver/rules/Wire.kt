@@ -261,6 +261,22 @@ object Wire {
         }
     }
 
+    /** A Habit gate mirrored to the service (Block packages resolved). There is no old text format. */
+    val habitGate: Codec<HabitGate> = object : JsonCodec<HabitGate>() {
+        override fun encode(value: HabitGate) = MiniJson.line(
+            "habit" to value.habitId, "until" to value.clearedUntilMillis, "pkgs" to value.packages.sorted(),
+        )
+
+        override fun fromJson(o: Map<String, Any?>): HabitGate? {
+            val habit = o.str("habit")?.takeIf { it.isNotBlank() } ?: return null
+            val until = if (o["until"] == null) null else o.long("until") ?: return null
+            val pkgs = o.strList("pkgs")?.toSet()?.takeIf { it.isNotEmpty() } ?: return null
+            return HabitGate(habit, pkgs, until)
+        }
+
+        override fun fromLegacy(line: String): HabitGate? = null
+    }
+
     /** The home screen widget summary. There is no old text format. */
     val widget: Codec<WidgetSummary> = object : JsonCodec<WidgetSummary>() {
         override fun encode(value: WidgetSummary) = MiniJson.line(
@@ -281,7 +297,7 @@ object Wire {
     /** Every kind by the name used in the golden fixtures. */
     val codecs: Map<String, Codec<*>> = mapOf(
         "event" to event, "stay" to stay, "session" to session, "sessionRecord" to sessionRecord,
-        "nudge" to nudge, "pause" to pause, "pauseRecord" to pauseRecord, "payment" to payment, "schedule" to schedule, "limit" to limit, "widget" to widget,
+        "nudge" to nudge, "pause" to pause, "pauseRecord" to pauseRecord, "payment" to payment, "schedule" to schedule, "limit" to limit, "widget" to widget, "habitGate" to habitGate,
     )
 
     /** Parses [line] as [kind] (current or old format) and writes it back in the current format. */

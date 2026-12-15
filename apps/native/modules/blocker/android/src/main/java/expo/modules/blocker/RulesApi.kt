@@ -2,6 +2,7 @@ package expo.modules.blocker
 
 import android.content.Context
 import app.screentimesaver.rules.BridgeInput
+import app.screentimesaver.rules.HabitGate
 import app.screentimesaver.rules.Limit
 import expo.modules.kotlin.modules.ModuleDefinitionBuilder
 
@@ -22,6 +23,13 @@ internal fun ModuleDefinitionBuilder.rulesApi(context: () -> Context) {
   Function("setLimits") { lines: List<String> ->
     val clean = BridgeInput.lines(lines, Limit::parse) ?: return@Function false
     BlockerPrefs.saveLimits(context(), clean)
+    BlockerService.instance?.onRulesChanged()
+    true
+  }
+  // One Wire.habitGate line per gated Block; re-mirrored whenever a Habit is logged so the app in front is re-evaluated at once.
+  Function("setHabitGates") { lines: List<String> ->
+    val clean = BridgeInput.lines(lines, HabitGate::parse) ?: return@Function false
+    BlockerPrefs.saveHabitGates(context(), clean)
     BlockerService.instance?.onRulesChanged()
     true
   }

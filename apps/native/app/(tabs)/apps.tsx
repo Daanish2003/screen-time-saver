@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/rules";
 import { GROUP_PRESETS, presetMembers } from "@/lib/groups";
 import { describeLimit } from "@/lib/limits";
+import { setBlockGate } from "@/lib/db/habit-gates";
 import { addOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
 import { pickerEntries } from "@/lib/exempt";
 import type { InstalledApp } from "@/lib/installed-apps";
@@ -28,6 +29,7 @@ export default function Apps() {
   const [query, setQuery] = useState("");
   const [exemptInput, setExemptInput] = useState("");
   const [exemptError, setExemptError] = useState<string | null>(null);
+  const [gateFor, setGateFor] = useState<string | null>(null);
   const [limitForm, setLimitForm] = useState(false);
   const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
   const [lValue, setLValue] = useState("");
@@ -46,6 +48,8 @@ export default function Apps() {
     exempt,
     ownerExempt,
     limits,
+    habits,
+    gates,
     labels,
     blocked,
     refresh,
@@ -94,28 +98,74 @@ export default function Apps() {
     .filter((a) => lQuery.length > 0 && a.label.toLowerCase().includes(lQuery.toLowerCase()))
     .slice(0, 5);
 
+  const gateName = (pkg: string) => habits.find((h) => h.id === gates[pkg])?.name ?? null;
+  const setGate = async (pkg: string, habitId: string | null) => {
+    await setBlockGate(pkg, habitId);
+    setGateFor(null);
+    await refresh();
+  };
   const row = (b: BlockRow) => (
-    <View
-      key={b.pkg}
-      style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
-    >
-      <QText style={{ flex: 1 }} numberOfLines={1}>
-        {nameOf(b)}
-      </QText>
-      <QText tone="muted">{formatMinutes(minutes(usage[b.pkg] ?? 0))} today</QText>
-      <Pressable
-        testID={`unblock-${b.pkg}`}
-        accessibilityRole="button"
-        accessibilityLabel={`Remove ${nameOf(b)} from Blocklist`}
-        hitSlop={8}
-        style={{ minHeight: 48, justifyContent: "center" }}
-        onPress={async () => {
-          await setBlocked(b.pkg, null, false);
-          await refresh();
-        }}
-      >
-        <QText tone="danger">Remove</QText>
-      </Pressable>
+    <View key={b.pkg}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}>
+        <View style={{ flex: 1 }}>
+          <QText numberOfLines={1}>{nameOf(b)}</QText>
+          {gateName(b.pkg) && (
+            <QText testID={`gate-label-${b.pkg}`} tone="muted" numberOfLines={1}>
+              Locked until: {gateName(b.pkg)}
+            </QText>
+          )}
+        </View>
+        <QText tone="muted">{formatMinutes(minutes(usage[b.pkg] ?? 0))} today</QText>
+        <Pressable
+          testID={`gate-${b.pkg}`}
+          accessibilityRole="button"
+          accessibilityLabel={`Habit gate for ${nameOf(b)}`}
+          hitSlop={8}
+          style={{ minHeight: 48, justifyContent: "center" }}
+          onPress={() => setGateFor(gateFor === b.pkg ? null : b.pkg)}
+        >
+          <QText tone="primary">{gateName(b.pkg) ? "Gate" : "Lock"}</QText>
+        </Pressable>
+        <Pressable
+          testID={`unblock-${b.pkg}`}
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${nameOf(b)} from Blocklist`}
+          hitSlop={8}
+          style={{ minHeight: 48, justifyContent: "center" }}
+          onPress={async () => {
+            await setBlocked(b.pkg, null, false);
+            await refresh();
+          }}
+        >
+          <QText tone="danger">Remove</QText>
+        </Pressable>
+      </View>
+      {gateFor === b.pkg && (
+        <View style={{ gap: spacing.sm, paddingBottom: spacing.sm }}>
+          <QText tone="muted">
+            {habits.length === 0
+              ? "Add a Habit on Today first. Then you can lock this app until it is done."
+              : "Locked until this Habit is done today. Payment mode and never-blocked apps still open it."}
+          </QText>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            <QChip
+              testID={`gate-none-${b.pkg}`}
+              label="No gate"
+              selected={!gates[b.pkg]}
+              onPress={() => setGate(b.pkg, null)}
+            />
+            {habits.map((h) => (
+              <QChip
+                key={h.id}
+                testID={`gate-habit-${b.pkg}-${h.id}`}
+                label={h.name}
+                selected={gates[b.pkg] === h.id}
+                onPress={() => setGate(b.pkg, h.id)}
+              />
+            ))}
+          </View>
+        </View>
+      )}
     </View>
   );
   const wrap = { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm } as const;

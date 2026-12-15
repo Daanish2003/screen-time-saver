@@ -1,10 +1,14 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 
+import { habitDb } from "./db/habits";
 import { loadExemptMap, loadOwnerExempt } from "./db/exempt-store";
 import { loadLimits, loadRules, type BlockRow } from "./db/rules";
 import { todayUsage } from "./db/usage";
 import type { ExemptReason } from "./exempt";
+import { loadHabitGates } from "./habit-gate";
+import { loadHabits } from "./habit-store";
+import type { Habit } from "./habits";
 import type { Group } from "./groups";
 import { loadInstalledApps, type InstalledApp } from "./installed-apps";
 import type { LimitRow } from "./limits";
@@ -19,12 +23,17 @@ export function useAppsData() {
   const [exempt, setExempt] = useState<Map<string, ExemptReason>>(new Map());
   const [ownerExempt, setOwnerExempt] = useState<string[]>([]);
   const [limits, setLimits] = useState<LimitRow[]>([]);
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [gates, setGates] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async () => {
     const r = await loadRules();
     setBlocklist(r.blocklist);
     setGroups(r.groups);
     setLimits(await loadLimits());
+    const hdb = await habitDb();
+    setHabits((await loadHabits(hdb)).filter((h) => h.archivedAt === null));
+    setGates(Object.fromEntries((await loadHabitGates(hdb)).map((g) => [g.pkg, g.habitId])));
     setExempt(await loadExemptMap());
     setOwnerExempt(await loadOwnerExempt());
     setUsage(Object.fromEntries((await todayUsage()).map((u) => [u.pkg, u.ms])));
@@ -55,6 +64,8 @@ export function useAppsData() {
     exempt,
     ownerExempt,
     limits,
+    habits,
+    gates,
     labels,
     blocked,
     refresh,
