@@ -24,7 +24,7 @@ export function QChip({ label, selected = false, disabled, style, ...props }: Pr
           minHeight: minTouchTarget,
           justifyContent: "center",
           paddingHorizontal: spacing.lg,
-          borderRadius: radius.pill,
+          borderRadius: radius.md,
           borderWidth: 1,
           borderColor: selected ? colors.primary : colors.border,
           backgroundColor: selected ? colors.primary : colors.surface,

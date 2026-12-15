@@ -1,20 +1,19 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 
-import Blocker from "../modules/blocker";
 import { recentBlockEvents } from "./db";
 import { recentSessions } from "./db/focus";
 import { refreshProgress } from "./db/progress";
+import { loadSettings } from "./db/settings";
 import { todayUsage } from "./db/usage";
 import { reporter } from "./log";
 import type { ProgressResult } from "./progress";
 import { buildTrail, companionStateFor, weeklyGoals } from "./quest-map";
+import { DEFAULT_SETTINGS } from "./settings";
 import { minutes, type DailyUsage } from "./usage";
 import { useCompanionState } from "./use-companion-state";
 import { useInstalledLabels } from "./use-installed-labels";
 import type { BlockEventRow, SessionRecordRow } from "./wire";
-
-const DEFAULT_GOAL_MIN = 180;
 
 /** Everything the Home tab shows, loaded on focus and derived; the screen only lays it out. */
 export function useHomeData() {
@@ -24,7 +23,7 @@ export function useHomeData() {
   const [blocks, setBlocks] = useState<BlockEventRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const { labels, reload } = useInstalledLabels();
-  const goal = Number(Blocker.getItem("daily_goal_min")) || DEFAULT_GOAL_MIN;
+  const [goal, setGoal] = useState(DEFAULT_SETTINGS.dailyGoalMinutes);
 
   // On open (and whenever the tab regains focus): roll Stays and reconcile with UsageStats.
   useFocusEffect(
@@ -42,6 +41,9 @@ export function useHomeData() {
           setBlocks(await recentBlockEvents(50));
           setProgress(p);
         })
+        .catch(reporter("index"));
+      loadSettings()
+        .then((st) => setGoal(st.dailyGoalMinutes))
         .catch(reporter("index"));
       reload();
     }, [reload]),

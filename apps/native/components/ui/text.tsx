@@ -5,7 +5,7 @@ import { useQuestTheme } from "@/theme/use-theme";
 
 type Props = TextProps & {
   variant?: TypeVariant;
-  tone?: "default" | "muted" | "danger" | "primary";
+  tone?: "default" | "muted" | "danger" | "primary" | "onPrimary" | "onDanger" | "onSecondary";
 };
 
 /** Themed text. Scales with the system font size (capped). */
@@ -18,7 +18,13 @@ export function QText({ variant = "body", tone = "default", style, ...props }: P
         ? colors.danger
         : tone === "primary"
           ? colors.primary
-          : colors.text;
+          : tone === "onPrimary"
+            ? colors.onPrimary
+            : tone === "onDanger"
+              ? colors.onDanger
+              : tone === "onSecondary"
+                ? colors.onSecondary
+                : colors.text;
   return (
     <RNText
       allowFontScaling

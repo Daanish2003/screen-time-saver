@@ -4,7 +4,7 @@ import { useUniwind } from "uniwind";
 import { paletteFor, resolveTheme, type Palette, type ThemeName } from "./colors";
 
 /**
- * Active Quest Map palette. Follows the app theme (system by default, or the You tab toggle),
+ * Active palette. Follows the phone's light or dark setting,
  * which Uniwind tracks, so the palette and the rest of the app always agree.
  */
 export function useQuestTheme(): { name: ThemeName; colors: Palette; reduceMotion: boolean } {

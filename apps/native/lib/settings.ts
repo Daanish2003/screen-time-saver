@@ -12,6 +12,8 @@ export interface Settings {
   /** Nudge after this many opens of a Block in an hour. */
   nudgeOpensPerHour: number;
   sundayReportEnabled: boolean;
+  /** Daily screen-time goal, in minutes. Read by the app only; not mirrored to the service. */
+  dailyGoalMinutes: number;
 }
 
 export type NumericKey =
@@ -19,7 +21,8 @@ export type NumericKey =
   | "dailyCap"
   | "countdownSeconds"
   | "nudgeContinuousMinutes"
-  | "nudgeOpensPerHour";
+  | "nudgeOpensPerHour"
+  | "dailyGoalMinutes";
 
 export const DEFAULT_SETTINGS: Settings = {
   passMinutes: 5,
@@ -29,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nudgeContinuousMinutes: 10,
   nudgeOpensPerHour: 6,
   sundayReportEnabled: true,
+  dailyGoalMinutes: 180,
 };
 
 /** Sane ranges; passMinutes, dailyCap and countdownSeconds match PassSettings in the Kotlin engine. */
@@ -38,6 +42,7 @@ export const RANGES: Record<NumericKey, { min: number; max: number }> = {
   countdownSeconds: { min: 0, max: 60 },
   nudgeContinuousMinutes: { min: 1, max: 120 },
   nudgeOpensPerHour: { min: 1, max: 60 },
+  dailyGoalMinutes: { min: 15, max: 720 },
 };
 
 const NUMERIC_KEYS = Object.keys(RANGES) as NumericKey[];

@@ -11,15 +11,33 @@ type Props = ViewProps & {
   title?: string;
   /** Right-aligned header content (e.g. an action). */
   headerRight?: React.ReactNode;
+  /**
+   * Set on screens pushed onto the stack: the navigation header already owns the safe area, the
+   * title and the back button, so none of them are drawn here.
+   */
+  pushed?: boolean;
+  /** Drawn over the scrolling content, pinned to the screen (e.g. a toast). */
+  overlay?: React.ReactNode;
 };
 
 /** Quest Map screen: themed background, safe area, scroll and an optional heading. */
-export function QScreen({ title, headerRight, children, style, ...props }: Props) {
+export function QScreen({
+  title,
+  headerRight,
+  pushed = false,
+  overlay,
+  children,
+  style,
+  ...props
+}: Props) {
   const insets = useSafeAreaInsets();
   const { colors } = useQuestTheme();
   return (
     <View
-      style={[{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }, style]}
+      style={[
+        { flex: 1, backgroundColor: colors.background, paddingTop: pushed ? 0 : insets.top },
+        style,
+      ]}
       {...props}
     >
       <ScrollView
@@ -30,7 +48,10 @@ export function QScreen({ title, headerRight, children, style, ...props }: Props
         }}
         keyboardShouldPersistTaps="handled"
       >
-        {title ? (
+        {pushed && headerRight ? (
+          <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>{headerRight}</View>
+        ) : null}
+        {title && !pushed ? (
           <View
             style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
           >
@@ -42,6 +63,7 @@ export function QScreen({ title, headerRight, children, style, ...props }: Props
         ) : null}
         {children}
       </ScrollView>
+      {overlay}
     </View>
   );
 }

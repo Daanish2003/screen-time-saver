@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -7,7 +6,6 @@ import {
   QCard,
   QChip,
   QInput,
-  QLinkRow,
   QLoading,
   QScreen,
   QSkeletonCard,
@@ -32,7 +30,6 @@ import { useAppsData } from "@/lib/use-apps-data";
 import { spacing } from "@/theme";
 
 export default function Apps() {
-  const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false); // collapsed by default
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -183,7 +180,7 @@ export default function Apps() {
 
   if (!loaded) {
     return (
-      <QScreen title="Apps">
+      <QScreen pushed>
         <QLoading label="Loading your apps" />
         <QSkeletonCard lines={3} />
         <QSkeletonCard />
@@ -193,7 +190,7 @@ export default function Apps() {
 
   return (
     <QScreen
-      title="Apps"
+      pushed
       headerRight={
         <QButton
           testID="add-apps"
@@ -310,14 +307,6 @@ export default function Apps() {
             if (ok) setExemptInput("");
             await refresh();
           }}
-        />
-      </QCard>
-
-      <QCard>
-        <QLinkRow
-          testID="link-schedules"
-          label="Schedules and Pause"
-          onPress={() => router.push("/schedules")}
         />
       </QCard>
 

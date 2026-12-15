@@ -44,7 +44,7 @@ export function QButton({
           minHeight: size === "lg" ? 56 : minTouchTarget,
           paddingHorizontal: spacing.xl,
           paddingVertical: spacing.md,
-          borderRadius: radius.pill,
+          borderRadius: radius.md,
           borderWidth: 1,
           borderColor: scheme.border,
           backgroundColor: scheme.bg,
