@@ -18,7 +18,10 @@ export type AwardReason =
   | "HABIT_DONE"
   | "RESET_DAY"
   | "URGE_RESISTED"
-  | "RESET_COMPLETE";
+  | "RESET_COMPLETE"
+  | "GOAL_MILESTONE"
+  | "GOAL_DONE"
+  | "REVIEW_DONE";
 
 export interface Award {
   id: string;
