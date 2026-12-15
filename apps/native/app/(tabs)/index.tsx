@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { BossCard } from "@/components/boss-card";
 import { IntentCheckin } from "@/components/intent-checkin";
+import { ResetCard } from "@/components/reset-card";
 import { Ring } from "@/components/ring";
 import { Companion, QCard, QProgressBar, QScreen, QText, QTrail } from "@/components/ui";
 import { formatMinutes, minutes } from "@/lib/usage";
@@ -52,7 +53,9 @@ export default function Home() {
         </QText>
       </View>
 
-      <QCard testID="home-trail" style={{ gap: spacing.md }}>
+      <ResetCard />
+
+      <QCard testID="home-trail"style={{ gap: spacing.md }}>
         <QText variant="title" accessibilityRole="header">
           Today's trail
         </QText>
