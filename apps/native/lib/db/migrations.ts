@@ -268,6 +268,8 @@ export const MIGRATIONS: string[] = [
     ('people', 'People', 1, 0, 3, 0, 0),
     ('money', 'Money', 1, 0, 4, 0, 0);
   ALTER TABLE habit ADD COLUMN area_id TEXT NOT NULL DEFAULT 'mind'`,
+  // Area Identity line (#124): an optional "I am someone who" sentence per Area.
+  `ALTER TABLE area ADD COLUMN identity_line TEXT`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

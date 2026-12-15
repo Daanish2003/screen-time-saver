@@ -145,6 +145,11 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
                   {g.done}/{g.total}
                 </QText>
               </View>
+              {g.collapsed || !g.area.identityLine ? null : (
+                <QText variant="caption" tone="muted" style={{ paddingBottom: spacing.sm }}>
+                  {g.area.identityLine}
+                </QText>
+              )}
               {g.collapsed
                 ? null
                 : g.items.map((t, i) => {
