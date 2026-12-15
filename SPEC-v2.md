@@ -23,7 +23,7 @@ Amends [SPEC.md](SPEC.md) (the app was called Screen Time Saver). Each decision 
 - Onboarding permissions become: usage access, display over other apps, notifications (Android 13+). Each needs a prominent in-app explanation.
 - **Payment mode:** a one-tap 60-second pause from the block screen and the notification, for cases the exempt list misses.
 - **Risks, unverified:** Play review of `SYSTEM_ALERT_WINDOW`, `PACKAGE_USAGE_STATS` and the foreground-service type; overlays also count in Play Integrity's app-access-risk signal, so payment apps may still be affected; polling latency and battery cost on MIUI.
-- **Slice 0 test:** the owner believes the Google Pay refusal comes from USB debugging or the debug build, not accessibility. Before building, test the *current* build as a release APK without USB debugging. If accessibility proves harmless, revisit this section with that evidence.
+- **Slice 0 test:** the owner believes the Google Pay refusal comes from USB debugging or the debug build, not accessibility. Before building, test the _current_ build as a release APK without USB debugging. If accessibility proves harmless, revisit this section with that evidence.
 
 ## 4. Exempt apps ([ticket](https://github.com/Daanish2003/screen-time-saver/issues/40), [research](https://github.com/Daanish2003/screen-time-saver/issues/46))
 
@@ -66,7 +66,7 @@ Choices that went beyond the text above. They are intentional and listed so they
 
 - **Streak freeze (#58):** a freeze token costs **50 Points**, at most **2** are held at once, and a held token only covers a missed day on or after the day it was bought and at most **30 days** back (the same horizon as back-filling day-under-Limits Awards, `AWARD_BACKFILL_DAYS`). Today is never frozen. Tokens live in the Award ledger as `FREEZE_BUY` / `FREEZE_USE` rows, so nothing is stored twice.
 - **Haptics switch (#61):** `FeedbackSettings.hapticsEnabled` (default on) turns reward haptics off without touching sound; reduced motion softens haptics to one light tap. There is no UI for it yet. Reward sounds are three short synthesized WAVs (`scripts/generate-sounds.py`), played with `expo-audio` unless the owner's silent setting is on, never in the device's silent mode, and mixed with other audio.
-- **Payment mode and gaps (#55):** Payment mode pauses all blocking for 60 s and is recorded as an Unprotected gap of kind `payment` so Insights shows it, but it is excluded from "blocking was lost" alerts and counts: the pause was on purpose.
+- **Payment mode and gaps (#55):** Payment mode pauses all blocking for 60 s and is recorded as an Unprotected gap of kind `payment` so Insights shows it, but it is left out of the Unprotected-gap total in Insights: the pause was on purpose.
 - **Pass-end prompt (#62):** the prompt appears only when the owner typed an intent note, as a notification and again as a card on Home on the next open. A Pass without a note ends silently (the block screen simply returns); a notification per Pass would be noise.
 - **Clock guard (#56):** a wall-clock jump holds the trusted time until the wall clock agrees again, the phone reboots, or the same offset has lasted 24 h (`TamperGuardClock.RESYNC_AFTER_MILLIS`). See `docs/security-audit-followup.md`.
 - **Exempt apps (#54):** the bundled list is only package names confirmed on Google Play (sources in the header of `packages/wire-fixtures/exempt-bundled.tsv`); the rules engine is the only place that decides an app is exempt.

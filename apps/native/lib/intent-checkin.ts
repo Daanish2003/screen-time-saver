@@ -22,6 +22,8 @@ export function checkinsDue(a: {
   seenUpTo: number;
 }): IntentNoteRow[] {
   return a.notes
-    .filter((n) => n.note.trim().length > 0 && n.atMillis > a.seenUpTo && n.atMillis + a.passMs <= a.now)
+    .filter(
+      (n) => n.note.trim().length > 0 && n.atMillis > a.seenUpTo && n.atMillis + a.passMs <= a.now,
+    )
     .sort((x, y) => x.atMillis - y.atMillis);
 }

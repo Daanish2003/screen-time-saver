@@ -27,7 +27,7 @@ import app.screentimesaver.rules.UsageEvent
 
 /**
  * Foreground service (type specialUse). Polls UsageStats for the app in front while the screen is on,
- * asks the rules engine whether to block it, and shows the block screen as an overlay window. The
+ * asks the rules engine whether to block it, and draws the block screen over other apps. The
  * pure pieces are [ForegroundResolver] (events to current app), [ForegroundTracker] (Stays) and
  * [RulesEngine]; this class only wires them to Android: [BlockScreen] / [EmergencyExitScreen] on the
  * [OverlayHost], [NudgeController], [UsageRecorder] and [RuleTimers].
@@ -103,7 +103,7 @@ class BlockerService : Service(), BlockScreenActions {
 
   /** The Blocklist, Limits or Schedules were mirrored: the app already in front gets evaluated against them now. */
   fun onRulesChanged() {
-    // Not on the overlay's handler: taking an overlay down must not cancel this.
+    // Not on the block screen's handler: removing the block screen must not cancel this.
     timers.post { if (connected) fg.onRulesChanged()?.let { if (!host.isUp) reevaluate(it) } }
   }
 
@@ -127,7 +127,7 @@ class BlockerService : Service(), BlockScreenActions {
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     // Must go foreground within seconds of startForegroundService, whatever happens next.
     val status = BlockerPrefs.status(this)
-    val off = (status as? BlockingStatus.Off)?.takeIf { it.fix != BlockingStatus.Fix.RESTART }
+    val off = (status as? BlockingStatus.Off)?.takeIf { it.fix.needsPermission }
     val notification = if (off != null) BlockingOffNotifier.buildOff(this, off.fix) else BlockingOffNotifier.buildOn(this)
     if (Build.VERSION.SDK_INT >= 34) {
       startForeground(BlockingOffNotifier.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -162,7 +162,7 @@ class BlockerService : Service(), BlockScreenActions {
     if ((getSystemService(POWER_SERVICE) as PowerManager).isInteractive) startPolling()
   }
 
-  /** Stops everything this service started: timers, polling, overlay, receiver. Safe to call twice. */
+  /** Stops everything this service started: timers, polling, block screen, receiver. Safe to call twice. */
   private fun teardown() {
     connected = false
     pollHandler.removeCallbacksAndMessages(null)
@@ -179,7 +179,7 @@ class BlockerService : Service(), BlockScreenActions {
   private fun pollOnce() {
     // A revoked permission turns blocking off for good until the owner restores it.
     val status = BlockerPrefs.status(this)
-    if (status is BlockingStatus.Off && status.fix != BlockingStatus.Fix.RESTART) {
+    if (status is BlockingStatus.Off && status.fix.needsPermission) {
       stopForeground(STOP_FOREGROUND_DETACH)
       stopSelf()
       return
@@ -229,27 +229,23 @@ class BlockerService : Service(), BlockScreenActions {
         .enabledInputMethodList.any { it.packageName == pkg }
     }.getOrDefault(false)
 
-  /**
-   * Apps the owner must never be blocked in: exempt apps (#54, see [ExemptResolver]). Payment mode (#55)
-   * is a flag on the engine call instead.
-   */
-  private fun neverBlocked(pkg: String): Boolean = pkg in ExemptResolver.exempt(this)
-
+  /** Whether [pkg] is blocked now is the rules engine's call alone, exempt apps (#54) and Payment mode (#55) included. */
   private fun reevaluate(pkg: String) {
-    if (neverBlocked(pkg)) return
+    val exempt = ExemptResolver.exempt(this)
     val limits = BlockerPrefs.loadLimits(this)
     val start = if (fg.current == pkg && fg.stayStart > 0) fg.stayStart else null
     when (val d = engine.onForegroundApp(
       pkg, BlockerPrefs.loadBlocklist(this), BlockerPrefs.mode(this), limits, start,
       BlockerPrefs.loadSchedules(this), BlockerPrefs.pause(this).isPaused(),
       BlockerPrefs.nudges(this).blockedUntil(pkg),
-      exempt = ExemptResolver.exempt(this),
+      exempt = exempt,
       paymentMode = BlockerPrefs.payment(this).isActive(),
     )) {
       is Decision.Block -> blockScreen.show(d)
       Decision.Allow -> if (start != null) {
-        nudges.arm(pkg)
-        engine.msUntilLimit(pkg, limits, start, ExemptResolver.exempt(this))?.let { ms ->
+        // An exempt app is never nudged about, and has no Limit timer (msUntilLimit drops it).
+        if (pkg !in exempt) nudges.arm(pkg)
+        engine.msUntilLimit(pkg, limits, start, exempt)?.let { ms ->
           timers.limitIn(ms) { if (connected && fg.current == pkg) reevaluate(pkg) }
         }
       }
@@ -312,7 +308,7 @@ class BlockerService : Service(), BlockScreenActions {
     fun start(c: Context) {
       if (instance != null) return
       val s = BlockerPrefs.status(c)
-      if (s is BlockingStatus.Off && s.fix != BlockingStatus.Fix.RESTART) return
+      if (s is BlockingStatus.Off && s.fix.needsPermission) return
       runCatching { ContextCompat.startForegroundService(c, startIntent(c)) }
     }
   }

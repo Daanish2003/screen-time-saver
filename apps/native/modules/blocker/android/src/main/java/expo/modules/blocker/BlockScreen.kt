@@ -39,7 +39,7 @@ interface BlockScreenActions {
   fun startPaymentMode()
 }
 
-/** Quest Map palette for the overlay, mirroring apps/native/theme/colors.ts (light and dark). */
+/** Quest Map palette for the block screen, mirroring apps/native/theme/colors.ts (light and dark). */
 private class BlockPalette(
   val background: Int, val text: Int, val textMuted: Int, val primary: Int, val onPrimary: Int,
   val border: Int, val danger: Int, val fox: Int, val foxBelly: Int, val foxInk: Int,
