@@ -32,6 +32,7 @@ import app.screentimesaver.rules.NudgeTrigger
 import app.screentimesaver.rules.Nudges
 import app.screentimesaver.rules.PendingNudge
 import app.screentimesaver.rules.Wire
+import app.screentimesaver.rules.WidgetSummary
 
 /** SharedPreferences mirror shared by the Expo module (JS side) and the blocker foreground service. */
 object BlockerPrefs {
@@ -245,6 +246,26 @@ object BlockerPrefs {
   /** Current Streak, mirrored by the app for the block screen (ticket #27 writes it). */
   fun streak(c: Context): Int = prefs(c).getInt("streak", 0)
   fun setStreak(c: Context, n: Int) { prefs(c).edit().putInt("streak", n).apply() }
+
+  /** The home screen widget's summary as a [Wire.widget] line; empty until the app has mirrored one. */
+  fun loadWidgetSummary(c: Context): WidgetSummary =
+    prefs(c).getString("widget_summary", null)?.let { Wire.widget.parse(it) } ?: WidgetSummary.EMPTY
+
+  /** Stores a mirrored summary line (ignored if malformed) and redraws the widget. */
+  fun saveWidgetSummary(c: Context, line: String) {
+    val parsed = Wire.widget.parse(line) ?: return
+    prefs(c).edit().putString("widget_summary", Wire.widget.encode(parsed)).apply()
+    StillquestWidget.refresh(c)
+  }
+
+  /** A Stay ended in the service: move today's time on without the app, then redraw. */
+  @Synchronized
+  fun addStayToWidget(c: Context, startMillis: Long, endMillis: Long) {
+    val offset = java.util.TimeZone.getDefault().getOffset(endMillis).toLong()
+    val next = loadWidgetSummary(c).withStay(startMillis, endMillis, offset)
+    prefs(c).edit().putString("widget_summary", Wire.widget.encode(next)).apply()
+    StillquestWidget.refresh(c)
+  }
 
   /** Usage counters kept by the service: per app "day:ms:opens" entries for the last 8 days. */
   class Counters(private val c: Context) : CounterStore {

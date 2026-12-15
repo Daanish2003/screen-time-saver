@@ -101,6 +101,8 @@ export interface SettingsApi {
   /** Settings toggle: enabling arms the alarm, disabling cancels it. On by default. */
   setSundayReportEnabled(enabled: boolean): void;
   isSundayReportEnabled(): boolean;
+  /** Mirrors a `wire.widget` line (Streak, Level, today's time) for the home screen widget, which redraws at once. */
+  setWidgetSummary(line: string): void;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }

@@ -261,10 +261,27 @@ object Wire {
         }
     }
 
+    /** The home screen widget summary. There is no old text format. */
+    val widget: Codec<WidgetSummary> = object : JsonCodec<WidgetSummary>() {
+        override fun encode(value: WidgetSummary) = MiniJson.line(
+            "streak" to value.streak, "level" to value.level, "today" to value.todayMs, "at" to value.atMillis,
+        )
+
+        override fun fromJson(o: Map<String, Any?>): WidgetSummary? {
+            val streak = o.long("streak") ?: return null
+            val level = o.long("level") ?: return null
+            val today = o.long("today") ?: return null
+            if (streak < 0 || level < 1 || today < 0) return null
+            return WidgetSummary(streak.toInt(), level.toInt(), today, o.long("at") ?: return null)
+        }
+
+        override fun fromLegacy(line: String): WidgetSummary? = null
+    }
+
     /** Every kind by the name used in the golden fixtures. */
     val codecs: Map<String, Codec<*>> = mapOf(
         "event" to event, "stay" to stay, "session" to session, "sessionRecord" to sessionRecord,
-        "nudge" to nudge, "pause" to pause, "pauseRecord" to pauseRecord, "payment" to payment, "schedule" to schedule, "limit" to limit,
+        "nudge" to nudge, "pause" to pause, "pauseRecord" to pauseRecord, "payment" to payment, "schedule" to schedule, "limit" to limit, "widget" to widget,
     )
 
     /** Parses [line] as [kind] (current or old format) and writes it back in the current format. */

@@ -1,0 +1,6 @@
+<resources>
+  <color name="sq_widget_bg">#FFF6F3EC</color>
+  <color name="sq_widget_text">#FF1F2A24</color>
+  <color name="sq_widget_muted">#FF5E6B63</color>
+  <color name="sq_widget_accent">#FF2F7D5B</color>
+</resources>

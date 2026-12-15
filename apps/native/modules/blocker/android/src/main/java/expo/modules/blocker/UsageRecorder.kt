@@ -21,6 +21,7 @@ class UsageRecorder(private val context: Context, private val engine: RulesEngin
 
   fun stayEnded(pkg: String, startMillis: Long, endMillis: Long) {
     BlockerPrefs.recordStay(context, pkg, startMillis, endMillis)
+    BlockerPrefs.addStayToWidget(context, startMillis, endMillis)
     if (isTracked(pkg)) engine.recordStay(pkg, startMillis, endMillis)
   }
 
