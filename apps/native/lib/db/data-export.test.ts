@@ -44,7 +44,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO pause_period VALUES (1,2)");
   await q("INSERT INTO stay VALUES (1,2,'com.x')");
   await q("INSERT INTO daily_usage VALUES ('2026-12-01','com.x',60000,2)");
-  await q("INSERT INTO focus_session VALUES (1,'FOCUS','manual',60000,60000,'COMPLETED')");
+  await q("INSERT INTO focus_session VALUES (1,'FOCUS','manual',60000,60000,'COMPLETED','h1')");
   await q("INSERT INTO nudge VALUES (5,'com.x','OPENS','ACCEPTED',0)");
   await q("INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)");
   await q(
@@ -71,6 +71,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO monthly_review VALUES ('2026-11','Walk more',5,5)");
   await q("INSERT INTO yearly_focus VALUES ('2026','Steady',5)");
   await q("INSERT INTO mood_checkin VALUES ('mc1','2026-12-01',5,4,2,'slow start')");
+  await q("INSERT INTO reach_out_name VALUES ('r1','Ann',5)");
   await q("INSERT INTO block_gate VALUES ('com.x','h1')");
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
   await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");

@@ -70,6 +70,7 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "goal_milestone", key: ["id"], merge: "replace" },
   { name: "goal_habit", key: ["goal_id", "habit_id"], merge: "ignore" },
   { name: "mood_checkin", key: ["id"], merge: "ignore" },
+  { name: "reach_out_name", key: ["id"], merge: "replace" },
   { name: "journal_entry", key: ["day"], merge: "updated" },
   { name: "life_wheel_rating", key: ["month", "area_id"], merge: "replace" },
   { name: "monthly_review", key: ["month"], merge: "updated" },

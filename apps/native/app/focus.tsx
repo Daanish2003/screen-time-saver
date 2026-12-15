@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { Alert, Switch, View } from "react-native";
 
-import { QButton, QCard, QScreen, QText } from "@/components/ui";
-import { drainSessionOutcomes, recentSessions } from "@/lib/db/focus";
+import { QButton, QCard, QChip, QScreen, QText } from "@/components/ui";
+import { habitDb } from "@/lib/db/habits";
+import { drainSessionOutcomes, recentSessions, setFocusLabel } from "@/lib/db/focus";
+import { loadHabits } from "@/lib/habit-store";
+import { loadMeasurements } from "@/lib/measurement-store";
 import {
   FOCUS_PRESET_MINUTES,
   formatRemaining,
@@ -36,7 +39,27 @@ export default function Focus() {
       .catch(reporter("focus"));
   }, [finishedTick, session]);
 
+  // Habits that keep minutes can label a session: its minutes log to that Habit once.
+  const [labels, setLabels] = useState<{ id: string; name: string }[]>([]);
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    habitDb()
+      .then(async (d) => {
+        const mins = new Set(
+          (await loadMeasurements(d)).filter((m) => m.unit === "min").map((m) => m.habitId),
+        );
+        const habits = await loadHabits(d);
+        setLabels(
+          habits
+            .filter((h) => !h.archivedAt && mins.has(h.id))
+            .map((h) => ({ id: h.id, name: h.name })),
+        );
+      })
+      .catch(reporter("focus"));
+  }, []);
+
   const start = (minutes: number) => {
+    setFocusLabel(beast ? null : label).catch(reporter("focus"));
     Blocker.startSession(beast ? "BEAST" : "FOCUS", minutes);
     refresh();
   };
@@ -48,7 +71,11 @@ export default function Focus() {
       "You cannot end a Beast Mode session early. The only way out is an emergency exit: hold a button for 30 seconds, then type a phrase.",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Turn on", style: "destructive", onPress: () => setBeast(true) },
+        {
+          text: "Turn on",
+          style: "destructive",
+          onPress: () => setBeast(true),
+        },
       ],
     );
   };
@@ -90,7 +117,13 @@ export default function Focus() {
       ) : (
         <>
           <QCard>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+              }}
+            >
               <View style={{ flex: 1, gap: spacing.xs }}>
                 <QText variant="title">Beast Mode</QText>
                 <QText tone="muted">
@@ -112,7 +145,34 @@ export default function Focus() {
             <QText variant="title" accessibilityRole="header">
               {beast ? "Start Beast Mode" : "Start a Focus Session"}
             </QText>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+            {!beast && labels.length > 0 ? (
+              <View style={{ gap: spacing.xs }}>
+                <QText tone="muted">Label with a Habit to log its minutes (optional)</QText>
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    gap: spacing.sm,
+                  }}
+                >
+                  {labels.map((l) => (
+                    <QChip
+                      key={l.id}
+                      label={l.name}
+                      selected={label === l.id}
+                      onPress={() => setLabel(label === l.id ? null : l.id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: spacing.sm,
+              }}
+            >
               {FOCUS_PRESET_MINUTES.map((m) => (
                 <QButton
                   key={m}
