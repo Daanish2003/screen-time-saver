@@ -4,6 +4,7 @@ import { View } from "react-native";
 
 import { HabitForm } from "@/components/habit-form";
 import { MeasurementCard } from "@/components/measurement-card";
+import { WorkoutCard } from "@/components/workout-card";
 import { WeightCard } from "@/components/weight-card";
 import { QButton, QCard, QChip, QScreen, QText } from "@/components/ui";
 import { loadAreas, moveHabit } from "@/lib/area-store";
@@ -89,6 +90,15 @@ export default function HabitDetail() {
         </View>
       </QCard>
       <MeasurementCard habitId={habit.id} />
+      {habit.name === "Workout" ? <WorkoutCard habitId={habit.id} /> : null}
+      {habit.name === "Meditate" ? (
+        <QButton
+          testID="habit-meditate"
+          label="Start the meditation timer"
+          variant="secondary"
+          onPress={() => router.push("/meditate")}
+        />
+      ) : null}
       <WeightCard habitId={habit.id} />
       {canRemind(habit) ? (
         <QCard style={{ gap: spacing.sm }}>

@@ -371,6 +371,15 @@ export const MIGRATIONS: string[] = [
     energy INTEGER NOT NULL CHECK (energy BETWEEN 1 AND 5),
     note TEXT
   )`,
+
+  // v4 Body and Mind extras (SPEC-v4 section 9, ticket #134). Additive: the workout type chip
+  // (walk, run, strength, other) saved beside a workout's measurement entry for that day.
+  `CREATE TABLE workout_entry (
+    habit_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('walk', 'run', 'strength', 'other')),
+    PRIMARY KEY (habit_id, day)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
