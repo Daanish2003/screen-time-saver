@@ -286,6 +286,44 @@ export const MIGRATIONS: string[] = [
     logged_at INTEGER NOT NULL,
     PRIMARY KEY (habit_id, day)
   )`,
+  // v4 Goals (SPEC-v4 section 8, ticket #136): a Goal with up to 5 milestones and linked Habits.
+  // Additive. Dropping or pausing only changes goal.status; goal_habit rows stay.
+  `CREATE TABLE goal (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    target_date TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'dropped', 'finished')),
+    finished_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal_milestone (
+    id TEXT PRIMARY KEY NOT NULL,
+    goal_id TEXT NOT NULL REFERENCES goal (id),
+    title TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    done_at INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal_habit (
+    goal_id TEXT NOT NULL REFERENCES goal (id),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    PRIMARY KEY (goal_id, habit_id)
+  )`,
+  // v4 Projects (SPEC-v4 Craft, ticket #130): a Project per novel. Its words Habit carries a words
+  // Measurement; chapters is a plain counter. Additive: nothing existing is touched.
+  `CREATE TABLE project (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    words_per_day INTEGER NOT NULL,
+    chapters INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    posting_habit_id TEXT REFERENCES habit (id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
   // v4 Journal (SPEC-v4 section 7, ticket #128): one private entry per local day. Additive.
   // Entry text is read only by the Journal screen and the opt-in export.
   `CREATE TABLE journal_entry (
