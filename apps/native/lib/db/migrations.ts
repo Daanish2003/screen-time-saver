@@ -187,6 +187,36 @@ export const MIGRATIONS: string[] = [
     name TEXT PRIMARY KEY NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  // Habits (SPEC-v3, ticket #73): the single Identity row, Habits and their daily logs. A Habit's
+  // Cue is cue_kind plus cue_value (time "HH:MM", place text, or the id of the Habit it follows).
+  // At most one log per Habit per local day; a full log upgrades a Starter one.
+  `CREATE TABLE identity (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE habit (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    identity_id INTEGER NOT NULL REFERENCES identity (id),
+    cue_kind TEXT NOT NULL CHECK (cue_kind IN ('none', 'time', 'place', 'after')),
+    cue_value TEXT,
+    starter TEXT NOT NULL,
+    full_version TEXT NOT NULL,
+    active_days TEXT NOT NULL,
+    reward_note TEXT,
+    archived_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE habit_log (
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    day TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('starter', 'full')),
+    logged_at INTEGER NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

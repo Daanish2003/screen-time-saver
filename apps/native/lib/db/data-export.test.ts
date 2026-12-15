@@ -48,6 +48,11 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO reset_day VALUES ('rp1','2026-12-01','slipped')");
   await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x')");
   await q("INSERT INTO urge_trigger VALUES ('Commute',5)");
+  await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
+  await q(
+    "INSERT INTO habit VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5)",
+  );
+  await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
 }
 
 const dump = (raw: any) =>
