@@ -93,7 +93,7 @@ class FocusSessions(private val clock: Clock, private val store: SessionStore) {
         return true
     }
 
-    /** True when the Accessibility Service going off should raise an alert: only during a session. */
+    /** True when blocking going off should raise an alert: only during a session. */
     fun shouldAlertServiceDisabled(): Boolean = active() != null
 
     /** Unsent outcomes, including a session that has just run out. */

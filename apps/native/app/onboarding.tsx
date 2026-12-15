@@ -11,19 +11,19 @@ const NOTIF = "android.permission.POST_NOTIFICATIONS" as const;
 
 async function readPermissions(): Promise<Permissions> {
   return {
-    accessibility: Blocker.isServiceEnabled(),
+    usage: Blocker.isUsageAccessGranted(),
+    overlay: Blocker.isOverlayGranted(),
     // Before Android 13 notifications need no runtime permission.
     notifications: await PermissionsAndroid.check(NOTIF),
-    usage: Blocker.isUsageAccessGranted(),
   };
 }
 
 export default function Onboarding() {
   const router = useRouter();
   const [perms, setPerms] = useState<Permissions>({
-    accessibility: false,
-    notifications: false,
     usage: false,
+    overlay: false,
+    notifications: false,
   });
   const refresh = useCallback(() => void readPermissions().then(setPerms), []);
 
@@ -34,7 +34,7 @@ export default function Onboarding() {
   }, [refresh]);
 
   const grant = async (id: StepId) => {
-    if (id === "accessibility") Blocker.openAccessibilitySettings();
+    if (id === "overlay") Blocker.openOverlaySettings();
     else if (id === "usage") Blocker.openUsageAccessSettings();
     else if ((await PermissionsAndroid.request(NOTIF)) === "never_ask_again")
       Linking.openSettings();
@@ -44,6 +44,7 @@ export default function Onboarding() {
   const current = nextStep(perms);
   const finish = () => {
     Blocker.setItem(ONBOARDED_KEY, "1");
+    Blocker.startBlocking();
     router.replace("/");
   };
 

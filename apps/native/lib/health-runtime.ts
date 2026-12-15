@@ -30,6 +30,8 @@ export function nativeGapStore(): GapStore {
 
 /** Run on every app open and foreground: records gaps and keeps the notification in step. */
 export function runHealthCheck(): { blockingOff: boolean } {
+  // No-op while running or while a permission is missing; brings the service back after a crash or force-stop.
+  Blocker.startBlocking();
   const health = checkHealth(
     {
       serviceEnabled: Blocker.isServiceEnabled(),

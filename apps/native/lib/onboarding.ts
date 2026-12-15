@@ -1,21 +1,23 @@
-export type StepId = "accessibility" | "notifications" | "usage";
+export type StepId = "usage" | "overlay" | "notifications";
 
 export const ONBOARDING_STEPS: { id: StepId; title: string; disclosure: string }[] = [
   {
-    id: "accessibility",
-    title: "Accessibility Service",
+    id: "usage",
+    title: "Usage access",
     disclosure:
-      "Stillquest uses Android's Accessibility Service only to know which app is in front, so it can show the block screen. It only reads which app is in front: never screen content, text or taps.",
+      "Lets Stillquest see which app is in front, and for how long, so it knows when to block and can check your Limits. It never reads what is on your screen.",
+  },
+  {
+    id: "overlay",
+    title: "Display over other apps",
+    disclosure:
+      "Lets Stillquest draw the block screen on top of an app you chose to block. It is used for nothing else.",
   },
   {
     id: "notifications",
     title: "Notifications",
-    disclosure: "Lets the app warn you loudly whenever blocking is switched off.",
-  },
-  {
-    id: "usage",
-    title: "Usage access",
-    disclosure: "Lets the app read how long you spend in each app, to check your Limits.",
+    disclosure:
+      "Shows a quiet status notification so you can see whether blocking is on or off, and turn it back on with one tap.",
   },
 ];
 
