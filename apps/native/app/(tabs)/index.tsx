@@ -6,7 +6,16 @@ import { IntentCheckin } from "@/components/intent-checkin";
 import { ResetCard } from "@/components/reset-card";
 import { Ring } from "@/components/ring";
 import { TodayHabits } from "@/components/today-habits";
-import { Companion, QCard, QProgressBar, QScreen, QText, QTrail } from "@/components/ui";
+import {
+  Companion,
+  QCard,
+  QLoading,
+  QProgressBar,
+  QScreen,
+  QSkeletonCard,
+  QText,
+  QTrail,
+} from "@/components/ui";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { useHomeData } from "@/lib/use-home-data";
 import { spacing } from "@/theme";
@@ -14,7 +23,17 @@ import { useQuestTheme } from "@/theme/use-theme";
 
 export default function Home() {
   const { colors } = useQuestTheme();
-  const { total, goal, over, top, labels, progress, trail, weekly, mood } = useHomeData();
+  const { loaded, total, goal, over, top, labels, progress, trail, weekly, mood } = useHomeData();
+
+  if (!loaded) {
+    return (
+      <QScreen>
+        <QLoading />
+        <QSkeletonCard />
+        <QSkeletonCard lines={3} />
+      </QScreen>
+    );
+  }
 
   return (
     <QScreen>

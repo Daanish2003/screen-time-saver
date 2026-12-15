@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 
-import { QButton, QCard, QText } from "@/components/ui";
+import { QButton, QCard, QSkeletonCard, QText } from "@/components/ui";
 import { reporter } from "@/lib/log";
 import { useHabitsData } from "@/lib/use-habits-data";
 import { minTouchTarget, spacing } from "@/theme";
@@ -10,7 +10,7 @@ import { minTouchTarget, spacing } from "@/theme";
 export function TodayHabits() {
   const router = useRouter();
   const { loaded, identity, today, log, reviewDue, identityScore, next } = useHabitsData();
-  if (!loaded) return null;
+  if (!loaded) return <QSkeletonCard lines={3} />;
 
   return (
     <QCard testID="today-habits" style={{ gap: spacing.md }}>

@@ -1,13 +1,15 @@
 import "@/global.css";
 import { Stack, useRouter } from "expo-router";
-import { useEffect } from "react";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { HeroUINativeProvider } from "heroui-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { AppThemeProvider } from "@/contexts/app-theme-context";
-import { drainNativeEvents, drainNativeNudges } from "@/lib/db";
+import { drainNativeEvents, drainNativeNudges, getDb } from "@/lib/db";
+import { LAUNCH_MAX_MS, settleWithin } from "@/lib/launch";
 import { watchDayState } from "@/lib/db/app-open";
 import { mirrorStreakSoon } from "@/lib/db/streak";
 import { mirrorBlocklist } from "@/lib/db/rules";
@@ -16,6 +18,9 @@ import { useBlockingHealth } from "@/lib/health-runtime";
 
 import Blocker from "../modules/blocker";
 import { reporter } from "@/lib/log";
+
+// Keep the launch splash up until the database is open and migrated (never longer than LAUNCH_MAX_MS).
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -38,6 +43,14 @@ function StackLayout() {
 }
 
 export default function Layout() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    settleWithin(getDb(), LAUNCH_MAX_MS).then(() => {
+      setReady(true);
+      SplashScreen.hideAsync().catch(() => {});
+    });
+  }, []);
+
   // On app open: move Block events from the native queue into SQLite.
   useEffect(() => {
     drainNativeEvents().catch(reporter("_layout"));
@@ -55,6 +68,8 @@ export default function Layout() {
       stopDay();
     };
   }, []);
+
+  if (!ready) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

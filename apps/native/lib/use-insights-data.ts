@@ -29,5 +29,5 @@ export function useInsightsData() {
   );
 
   const tiles = useMemo(() => (data ? buildStatTiles(data, labels) : []), [data, labels]);
-  return { data, habitReset, labels, tiles };
+  return { loaded: data !== null && habitReset !== null, data, habitReset, labels, tiles };
 }

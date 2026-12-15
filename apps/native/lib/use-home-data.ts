@@ -22,13 +22,19 @@ export function useHomeData() {
   const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [sessions, setSessions] = useState<SessionRecordRow[]>([]);
   const [blocks, setBlocks] = useState<BlockEventRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const { labels, reload } = useInstalledLabels();
   const goal = Number(Blocker.getItem("daily_goal_min")) || DEFAULT_GOAL_MIN;
 
   // On open (and whenever the tab regains focus): roll Stays and reconcile with UsageStats.
   useFocusEffect(
     useCallback(() => {
-      todayUsage().then(setRows).catch(reporter("index"));
+      todayUsage()
+        .then((r) => {
+          setRows(r);
+          setLoaded(true);
+        })
+        .catch(reporter("index"));
       refreshProgress()
         .then(async (p) => {
           // After refreshProgress, which drains finished sessions into SQLite.
@@ -60,5 +66,5 @@ export function useHomeData() {
   const reward = useCompanionState({ progress, sessions, blocks });
   const mood = reward === "celebrating" ? reward : baseMood;
 
-  return { total, goal, over: total > goal, top, labels, progress, trail, weekly, mood };
+  return { loaded, total, goal, over: total > goal, top, labels, progress, trail, weekly, mood };
 }

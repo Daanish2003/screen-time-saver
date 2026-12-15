@@ -1,6 +1,14 @@
 import { Share, View } from "react-native";
 
-import { QButton, QCard, QScreen, QStatTile, QText } from "@/components/ui";
+import {
+  QButton,
+  QCard,
+  QLoading,
+  QScreen,
+  QSkeletonCard,
+  QStatTile,
+  QText,
+} from "@/components/ui";
 import type { HabitResetInsights } from "@/lib/habit-reset-insights";
 import { isoWeekday } from "@/lib/habits";
 import { weeklySummary } from "@/lib/insights";
@@ -118,7 +126,9 @@ export default function InsightsScreen() {
   if (!data) {
     return (
       <QScreen title="Insights">
-        <QText tone="muted">Loading...</QText>
+        <QLoading label="Loading your week" />
+        <QSkeletonCard lines={3} />
+        <QSkeletonCard />
       </QScreen>
     );
   }
