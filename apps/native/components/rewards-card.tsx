@@ -1,10 +1,11 @@
-import { reporter } from "@/lib/log";
-import { Card } from "heroui-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 
+import { QButton, QCard, QInput, QText } from "@/components/ui";
 import { archiveReward, loadRewards, redeem, saveReward } from "@/lib/db/rewards";
+import { reporter } from "@/lib/log";
 import { activeRewards, type Reward } from "@/lib/rewards";
+import { spacing } from "@/theme";
 
 /** Rewards on the You tab: create, edit, archive and redeem. `points` is the current balance. */
 export function RewardsCard({ points, onSpent }: { points: number; onSpent: () => void }) {
@@ -48,66 +49,79 @@ export function RewardsCard({ points, onSpent }: { points: number; onSpent: () =
     if (res.ok) onSpent();
   };
 
-  const btn = (label: string, onPress: () => void, testID: string, disabled = false) => (
-    <Pressable
+  const btn = (
+    label: string,
+    onPress: () => void,
+    testID: string,
+    disabled = false,
+    a11y?: string,
+  ) => (
+    <QButton
       testID={testID}
+      label={label}
+      accessibilityLabel={a11y}
+      variant="secondary"
       onPress={onPress}
       disabled={disabled}
-      className={`px-3 py-1 rounded-lg bg-surface ${disabled ? "opacity-40" : ""}`}
-    >
-      <Text className="text-foreground">{label}</Text>
-    </Pressable>
+    />
   );
+  const actions = { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm } as const;
 
   return (
-    <Card variant="secondary" className="p-4 gap-3 mb-4">
-      <Card.Title>Rewards</Card.Title>
+    <QCard style={{ gap: spacing.md }}>
+      <QText variant="title" accessibilityRole="header">
+        Rewards
+      </QText>
       {rewards.length === 0 && editing === null ? (
-        <Text className="text-muted">No Rewards yet. Add something to spend Points on.</Text>
+        <QText tone="muted">No Rewards yet. Add something to spend Points on.</QText>
       ) : null}
       {rewards.map((r) => (
-        <View key={r.id} testID={`reward-${r.id}`} className="gap-1">
-          <View className="flex-row justify-between">
-            <Text className="text-foreground flex-1">{r.name}</Text>
-            <Text className="text-muted">{r.cost} Points</Text>
+        <View key={r.id} testID={`reward-${r.id}`} style={{ gap: spacing.xs }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
+            <QText style={{ flex: 1 }}>{r.name}</QText>
+            <QText tone="muted">{r.cost} Points</QText>
           </View>
-          <View className="flex-row gap-2">
-            {btn("Redeem", () => spend(r), "reward-redeem", points < r.cost)}
-            {btn("Edit", () => startEdit(r), "reward-edit")}
-            {btn("Archive", () => archiveReward(r.id).then(reload), "reward-archive")}
+          <View style={actions}>
+            {btn("Redeem", () => spend(r), "reward-redeem", points < r.cost, `Redeem ${r.name}`)}
+            {btn("Edit", () => startEdit(r), "reward-edit", false, `Edit ${r.name}`)}
+            {btn(
+              "Archive",
+              () => archiveReward(r.id).then(reload),
+              "reward-archive",
+              false,
+              `Archive ${r.name}`,
+            )}
           </View>
         </View>
       ))}
       {editing !== null ? (
-        <View className="gap-2">
-          <TextInput
+        <View style={{ gap: spacing.sm }}>
+          <QInput
             testID="reward-name"
             value={name}
             onChangeText={setName}
             placeholder="Reward name"
-            className="text-foreground border border-border rounded-lg px-3 py-2"
           />
-          <TextInput
+          <QInput
             testID="reward-cost"
             value={cost}
             onChangeText={setCost}
             placeholder="Points cost"
             keyboardType="number-pad"
-            className="text-foreground border border-border rounded-lg px-3 py-2"
           />
-          <View className="flex-row gap-2">
+          <View style={actions}>
             {btn("Save", save, "reward-save")}
             {btn("Cancel", () => setEditing(null), "reward-cancel")}
           </View>
         </View>
       ) : (
-        <View className="flex-row">{btn("Add Reward", () => startEdit(null), "reward-add")}</View>
+        <View style={actions}>{btn("Add Reward", () => startEdit(null), "reward-add")}</View>
       )}
       {message ? (
-        <Text testID="reward-message" className="text-muted">
+        <QText testID="reward-message" tone="muted" accessibilityLiveRegion="polite">
           {message}
-        </Text>
+        </QText>
       ) : null}
-    </Card>
+    </QCard>
   );
 }

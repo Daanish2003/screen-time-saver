@@ -1,9 +1,7 @@
-import { minutes } from "@/lib/usage";
-import { Button, Card, Switch } from "heroui-native";
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Switch, View } from "react-native";
 
-import { Container } from "@/components/container";
+import { QButton, QCard, QScreen, QText } from "@/components/ui";
 import { drainSessionOutcomes, recentSessions } from "@/lib/db/focus";
 import {
   FOCUS_PRESET_MINUTES,
@@ -12,6 +10,9 @@ import {
   type SessionRecordRow,
 } from "@/lib/focus";
 import { useFocusSession } from "@/lib/focus-runtime";
+import { minutes } from "@/lib/usage";
+import { spacing } from "@/theme";
+import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../../modules/blocker";
 import { reporter } from "@/lib/log";
@@ -23,6 +24,7 @@ const OUTCOME_LABEL = {
 } as const;
 
 export default function Focus() {
+  const { colors } = useQuestTheme();
   const { session, now, refresh, finishedTick } = useFocusSession();
   const [beast, setBeast] = useState(false);
   const [history, setHistory] = useState<SessionRecordRow[]>([]);
@@ -52,77 +54,91 @@ export default function Focus() {
   };
 
   return (
-    <Container className="p-6">
-      <Text className="text-3xl font-bold text-foreground mb-4">Focus</Text>
+    <QScreen title="Focus">
       {session ? (
-        <Card variant="secondary" className="p-4 mb-4">
-          <Card.Title>{session.mode === "BEAST" ? "Beast Mode" : "Focus Session"}</Card.Title>
-          <Text testID="focus-remaining" className="text-5xl font-bold text-foreground my-3">
+        <QCard style={{ gap: spacing.md }}>
+          <QText variant="title" accessibilityRole="header">
+            {session.mode === "BEAST" ? "Beast Mode" : "Focus Session"}
+          </QText>
+          <QText
+            testID="focus-remaining"
+            variant="display"
+            accessibilityLabel={`${formatRemaining(remainingMillis(session, now))} remaining`}
+          >
             {formatRemaining(remainingMillis(session, now))}
-          </Text>
-          <Text className="text-muted mb-3">Your whole Blocklist is blocked, with no Passes.</Text>
+          </QText>
+          <QText tone="muted">Your whole Blocklist is blocked, with no Passes.</QText>
           {session.mode === "BEAST" ? (
-            <Button
+            <QButton
               testID="focus-emergency"
+              label="Emergency exit"
               variant="danger"
               onPress={() => Blocker.showEmergencyExit()}
-            >
-              <Button.Label>Emergency exit</Button.Label>
-            </Button>
+            />
           ) : (
-            <Button
+            <QButton
               testID="focus-end"
+              label="End early"
               variant="secondary"
               onPress={() => {
                 Blocker.endSessionEarly();
                 refresh();
               }}
-            >
-              <Button.Label>End early</Button.Label>
-            </Button>
+            />
           )}
-        </Card>
+        </QCard>
       ) : (
         <>
-          <Card variant="secondary" className="p-4 mb-4">
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1 pr-3">
-                <Card.Title>Beast Mode</Card.Title>
-                <Text className="text-muted">
+          <QCard>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+              <View style={{ flex: 1, gap: spacing.xs }}>
+                <QText variant="title">Beast Mode</QText>
+                <QText tone="muted">
                   No early end. Leaving needs an emergency exit: hold 30 seconds, then type a
                   phrase.
-                </Text>
+                </QText>
               </View>
-              <Switch testID="beast-toggle" isSelected={beast} onSelectedChange={toggleBeast} />
+              <Switch
+                testID="beast-toggle"
+                accessibilityLabel="Beast Mode"
+                value={beast}
+                onValueChange={toggleBeast}
+                trackColor={{ false: colors.surfaceMuted, true: colors.danger }}
+                thumbColor={colors.surface}
+              />
             </View>
-          </Card>
-          <Card variant="secondary" className="p-4 mb-4">
-            <Card.Title>{beast ? "Start Beast Mode" : "Start a Focus Session"}</Card.Title>
-            <View className="flex-row flex-wrap gap-2 mt-2">
+          </QCard>
+          <QCard style={{ gap: spacing.md }}>
+            <QText variant="title" accessibilityRole="header">
+              {beast ? "Start Beast Mode" : "Start a Focus Session"}
+            </QText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {FOCUS_PRESET_MINUTES.map((m) => (
-                <Button
+                <QButton
                   key={m}
                   testID={`focus-start-${m}`}
+                  label={`${m} min`}
+                  accessibilityLabel={`Start ${beast ? "Beast Mode" : "Focus Session"} for ${m} minutes`}
                   variant={beast ? "danger" : "primary"}
                   onPress={() => start(m)}
-                >
-                  <Button.Label>{m} min</Button.Label>
-                </Button>
+                />
               ))}
             </View>
-          </Card>
+          </QCard>
         </>
       )}
-      <Card variant="secondary" className="p-4">
-        <Card.Title>Recent sessions</Card.Title>
-        {history.length === 0 ? <Text className="text-muted">None yet.</Text> : null}
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Recent sessions
+        </QText>
+        {history.length === 0 ? <QText tone="muted">None yet.</QText> : null}
         {history.map((h) => (
-          <Text key={h.startMillis} className="text-foreground py-1">
+          <QText key={h.startMillis}>
             {new Date(h.startMillis).toLocaleString()} · {h.mode === "BEAST" ? "Beast" : "Focus"}{" "}
             {minutes(h.plannedMillis)} min · {OUTCOME_LABEL[h.outcome]}
-          </Text>
+          </QText>
         ))}
-      </Card>
-    </Container>
+      </QCard>
+    </QScreen>
   );
 }

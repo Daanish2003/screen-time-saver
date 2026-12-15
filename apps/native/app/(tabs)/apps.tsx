@@ -1,9 +1,8 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { Button, Card, Chip } from "heroui-native";
 import { useCallback, useMemo, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { Container } from "@/components/container";
+import { QButton, QCard, QChip, QInput, QLinkRow, QScreen, QText } from "@/components/ui";
 import {
   addLimit,
   addPresetGroup,
@@ -20,6 +19,7 @@ import { describeLimit, type LimitRow } from "@/lib/limits";
 import { loadInstalledApps, type InstalledApp } from "@/lib/installed-apps";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { reporter } from "@/lib/log";
+import { spacing } from "@/theme";
 
 export default function Apps() {
   const router = useRouter();
@@ -107,261 +107,298 @@ export default function Apps() {
     .slice(0, 5);
 
   const row = (b: BlockRow) => (
-    <View key={b.pkg} className="flex-row items-center justify-between py-1">
-      <Text className="text-foreground flex-1" numberOfLines={1}>
+    <View
+      key={b.pkg}
+      style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
+    >
+      <QText style={{ flex: 1 }} numberOfLines={1}>
         {nameOf(b)}
-      </Text>
-      <Text className="text-muted mr-3">{formatMinutes(minutes(usage[b.pkg] ?? 0))} today</Text>
+      </QText>
+      <QText tone="muted">{formatMinutes(minutes(usage[b.pkg] ?? 0))} today</QText>
       <Pressable
         testID={`unblock-${b.pkg}`}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${nameOf(b)} from Blocklist`}
+        hitSlop={8}
+        style={{ minHeight: 48, justifyContent: "center" }}
         onPress={async () => {
           await setBlocked(b.pkg, null, false);
           await refresh();
         }}
       >
-        <Text className="text-danger">Remove</Text>
+        <QText tone="danger">Remove</QText>
       </Pressable>
     </View>
   );
+  const wrap = { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm } as const;
 
   return (
-    <Container className="p-6">
-      <View className="flex-row items-center justify-between mb-4">
-        <Text className="text-3xl font-bold text-foreground">Apps</Text>
-        <Button testID="add-apps" size="sm" onPress={() => setPicking((p) => !p)}>
-          <Button.Label>{picking ? "Done" : "+ Add app"}</Button.Label>
-        </Button>
-      </View>
-
+    <QScreen
+      title="Apps"
+      headerRight={
+        <QButton
+          testID="add-apps"
+          label={picking ? "Done" : "+ Add app"}
+          accessibilityLabel={picking ? "Done adding apps" : "Add app to Blocklist"}
+          onPress={() => setPicking((p) => !p)}
+        />
+      }
+    >
       {picking && (
-        <Card variant="secondary" className="p-4 mb-4 gap-2">
-          <Card.Title>Installed apps</Card.Title>
-          <TextInput
-            testID="app-search"
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search"
-            className="text-foreground border border-border rounded-lg px-3 py-2"
-          />
+        <QCard style={{ gap: spacing.sm }}>
+          <QText variant="title" accessibilityRole="header">
+            Installed apps
+          </QText>
+          <QInput testID="app-search" value={query} onChangeText={setQuery} placeholder="Search" />
           {shown.map((a) => (
             <Pressable
               key={a.pkg}
               testID={`pick-${a.pkg}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${a.label}, ${blocked.has(a.pkg) ? "blocked, tap to unblock" : "tap to block"}`}
               onPress={() => toggle(a)}
-              className="flex-row items-center justify-between py-2"
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: spacing.md,
+                minHeight: 48,
+              }}
             >
-              <Text className="text-foreground flex-1" numberOfLines={1}>
+              <QText style={{ flex: 1 }} numberOfLines={1}>
                 {a.label}
-              </Text>
-              <View pointerEvents="none">
-                <Chip variant={blocked.has(a.pkg) ? "primary" : "secondary"}>
-                  <Chip.Label>{blocked.has(a.pkg) ? "Blocked" : "Block"}</Chip.Label>
-                </Chip>
+              </QText>
+              <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+                <QChip
+                  label={blocked.has(a.pkg) ? "Blocked" : "Block"}
+                  selected={blocked.has(a.pkg)}
+                />
               </View>
             </Pressable>
           ))}
-        </Card>
+        </QCard>
       )}
 
-      <Card variant="secondary" className="p-4 gap-1 mb-4">
-        <Card.Title>Blocklist ({blocklist.length})</Card.Title>
+      <QCard style={{ gap: spacing.xs }}>
+        <QText variant="title" accessibilityRole="header">
+          Blocklist ({blocklist.length})
+        </QText>
         {blocklist.length === 0 ? (
-          <Text className="text-muted">Nothing blocked yet. Tap "+ Add app" or start a Group.</Text>
+          <QText tone="muted">Nothing blocked yet. Tap "+ Add app" or start a Group.</QText>
         ) : (
           blocklist.map(row)
         )}
-      </Card>
+      </QCard>
 
-      <Pressable
-        testID="link-schedules"
-        onPress={() => router.push("/schedules")}
-        className="flex-row justify-between py-2 mb-2"
-      >
-        <Text className="text-foreground font-semibold">Schedules and Pause</Text>
-        <Text className="text-muted">›</Text>
-      </Pressable>
+      <QCard>
+        <QLinkRow
+          testID="link-schedules"
+          label="Schedules and Pause"
+          onPress={() => router.push("/schedules")}
+        />
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-2 mb-4">
-        <View className="flex-row items-center justify-between">
-          <Card.Title>Limits ({limits.length})</Card.Title>
-          <Pressable testID="add-limit" onPress={() => setLimitForm((f) => !f)}>
-            <Text className="text-accent">{limitForm ? "Cancel" : "+ Add limit"}</Text>
+      <QCard style={{ gap: spacing.sm }}>
+        <View
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+        >
+          <QText variant="title" accessibilityRole="header">
+            Limits ({limits.length})
+          </QText>
+          <Pressable
+            testID="add-limit"
+            accessibilityRole="button"
+            style={{ minHeight: 48, justifyContent: "center" }}
+            onPress={() => setLimitForm((f) => !f)}
+          >
+            <QText tone="primary">{limitForm ? "Cancel" : "+ Add limit"}</QText>
           </Pressable>
         </View>
         {limits.length === 0 && !limitForm && (
-          <Text className="text-muted">
+          <QText tone="muted">
             No Limits. Cap an app or Group by minutes a day, or by opens a day.
-          </Text>
+          </QText>
         )}
         {limits.map((l) => (
-          <View key={l.id} className="flex-row items-center justify-between py-1">
-            <Text className="text-foreground flex-1" numberOfLines={1}>
+          <View
+            key={l.id}
+            style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
+          >
+            <QText style={{ flex: 1 }} numberOfLines={1}>
               {targetName(l)}
-            </Text>
-            <Text className="text-muted mr-3">{describeLimit(l)}</Text>
+            </QText>
+            <QText tone="muted">{describeLimit(l)}</QText>
             <Pressable
               testID={`delete-limit-${l.pkg ?? l.groupId}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove Limit for ${targetName(l)}`}
+              hitSlop={8}
+              style={{ minHeight: 48, justifyContent: "center" }}
               onPress={async () => {
                 await deleteLimit(l.id);
                 await refresh();
               }}
             >
-              <Text className="text-danger">Remove</Text>
+              <QText tone="danger">Remove</QText>
             </Pressable>
           </View>
         ))}
         {limitForm && (
-          <View className="gap-2">
-            <View className="flex-row gap-2">
+          <View style={{ gap: spacing.sm }}>
+            <View style={wrap}>
               {(["minutes", "opens"] as const).map((k) => (
-                <Pressable key={k} testID={`limit-kind-${k}`} onPress={() => setLKind(k)}>
-                  <View pointerEvents="none">
-                    <Chip variant={lKind === k ? "primary" : "secondary"}>
-                      <Chip.Label>{k === "minutes" ? "Minutes a day" : "Opens a day"}</Chip.Label>
-                    </Chip>
-                  </View>
-                </Pressable>
+                <QChip
+                  key={k}
+                  testID={`limit-kind-${k}`}
+                  label={k === "minutes" ? "Minutes a day" : "Opens a day"}
+                  selected={lKind === k}
+                  onPress={() => setLKind(k)}
+                />
               ))}
             </View>
-            <TextInput
+            <QInput
               testID="limit-value"
               value={lValue}
               onChangeText={setLValue}
               keyboardType="number-pad"
               placeholder={lKind === "minutes" ? "Minutes per day" : "Opens per day"}
-              className="text-foreground border border-border rounded-lg px-3 py-2"
             />
             {lKind === "opens" && (
-              <TextInput
+              <QInput
                 testID="limit-per-open"
                 value={lPerOpen}
                 onChangeText={setLPerOpen}
                 keyboardType="number-pad"
                 placeholder="Minutes per open (optional)"
-                className="text-foreground border border-border rounded-lg px-3 py-2"
               />
             )}
-            <Text className="text-muted">
+            <QText tone="muted">
               For {lTarget ? targetName(lTarget) : "(pick a Group or search an app)"}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
+            </QText>
+            <View style={wrap}>
               {groups.map((g) => (
-                <Pressable
+                <QChip
                   key={g.id}
                   testID={`limit-target-group-${g.name}`}
+                  label={g.name}
+                  selected={lTarget?.groupId === g.id}
                   onPress={() => setLTarget({ pkg: null, groupId: g.id })}
-                >
-                  <View pointerEvents="none">
-                    <Chip variant={lTarget?.groupId === g.id ? "primary" : "secondary"}>
-                      <Chip.Label>{g.name}</Chip.Label>
-                    </Chip>
-                  </View>
-                </Pressable>
+                />
               ))}
             </View>
-            <TextInput
+            <QInput
               testID="limit-app-search"
               value={lQuery}
               onChangeText={setLQuery}
               placeholder="Search an app"
-              className="text-foreground border border-border rounded-lg px-3 py-2"
             />
             {targetMatches.map((a) => (
               <Pressable
                 key={a.pkg}
                 testID={`limit-target-${a.pkg}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Target ${a.label}`}
                 onPress={() => setLTarget({ pkg: a.pkg, groupId: null })}
-                className="py-1"
+                style={{ minHeight: 48, justifyContent: "center" }}
               >
-                <Text className="text-foreground">{a.label}</Text>
+                <QText>{a.label}</QText>
               </Pressable>
             ))}
-            <Button testID="save-limit" size="sm" isDisabled={!canSave} onPress={saveLimit}>
-              <Button.Label>Save limit</Button.Label>
-            </Button>
-            {lError && <Text className="text-danger">{lError}</Text>}
+            <QButton
+              testID="save-limit"
+              label="Save limit"
+              disabled={!canSave}
+              onPress={saveLimit}
+            />
+            {lError && <QText tone="danger">{lError}</QText>}
           </View>
         )}
-      </Card>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-2">
+      <QCard style={{ gap: spacing.sm }}>
         <Pressable
           testID="groups-header"
+          accessibilityRole="button"
+          accessibilityLabel={`Groups, ${groups.length}, ${groupsOpen ? "tap to hide" : "tap to show"}`}
           onPress={() => setGroupsOpen((o) => !o)}
-          className="flex-row justify-between"
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            minHeight: 48,
+          }}
         >
-          <Card.Title>Groups ({groups.length})</Card.Title>
-          <Text className="text-muted">{groupsOpen ? "Hide" : "Show"}</Text>
+          <QText variant="title">Groups ({groups.length})</QText>
+          <QText tone="muted">{groupsOpen ? "Hide" : "Show"}</QText>
         </Pressable>
         {groupsOpen && (
-          <View className="gap-3">
+          <View style={{ gap: spacing.md }}>
             {groups.map((g) => {
               const members = blocklist.filter((b) => b.groupId === g.id);
               const total = minutes(members.reduce((s, b) => s + (usage[b.pkg] ?? 0), 0));
               return (
-                <View key={g.id} className="gap-1">
+                <View key={g.id} style={{ gap: spacing.xs }}>
                   <Pressable
                     testID={`group-${g.name}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${g.name}, ${members.length} apps, ${formatMinutes(total)} today`}
                     onPress={() => setOpenGroup(openGroup === g.id ? null : g.id)}
-                    className="flex-row justify-between"
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      minHeight: 48,
+                      alignItems: "center",
+                    }}
                   >
-                    <Text className="text-foreground font-semibold">
+                    <QText variant="label">
                       {g.name} · {members.length}
-                    </Text>
-                    <Text className="text-muted">{formatMinutes(total)} today</Text>
+                    </QText>
+                    <QText tone="muted">{formatMinutes(total)} today</QText>
                   </Pressable>
                   {openGroup === g.id && (
-                    <View className="pl-3">
+                    <View style={{ paddingLeft: spacing.md }}>
                       {members.map(row)}
                       <Pressable
                         testID={`delete-group-${g.name}`}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete Group ${g.name}`}
+                        style={{ minHeight: 48, justifyContent: "center" }}
                         onPress={async () => {
                           await deleteGroup(g.id);
                           await refresh();
                         }}
                       >
-                        <Text className="text-danger py-1">Delete Group</Text>
+                        <QText tone="danger">Delete Group</QText>
                       </Pressable>
                     </View>
                   )}
                 </View>
               );
             })}
-            <Text className="text-muted">Start from a preset</Text>
-            <View className="flex-row flex-wrap gap-2">
+            <QText tone="muted">Start from a preset</QText>
+            <View style={wrap}>
               {GROUP_PRESETS.map((p) => {
                 const members = presetMembers(
                   p,
                   installed.map((a) => a.pkg),
                 );
                 return (
-                  <Pressable
+                  <QChip
                     key={p.name}
                     testID={`preset-${p.name}`}
+                    label={`${p.name} (${members.length})`}
                     disabled={members.length === 0 || groups.some((g) => g.name === p.name)}
                     onPress={async () => {
                       await addPresetGroup(p.name, members, labels);
                       await refresh();
                     }}
-                    style={{
-                      opacity:
-                        members.length === 0 || groups.some((g) => g.name === p.name) ? 0.4 : 1,
-                    }}
-                  >
-                    <View pointerEvents="none">
-                      <Chip variant="secondary">
-                        <Chip.Label>
-                          {p.name} ({members.length})
-                        </Chip.Label>
-                      </Chip>
-                    </View>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
           </View>
         )}
-      </Card>
-    </Container>
+      </QCard>
+    </QScreen>
   );
 }
