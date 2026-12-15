@@ -295,8 +295,7 @@ export const pauseRecord: Codec<PausePeriodRow> = codec(
 /** The open Payment mode window (60 s, ends itself). */
 export const payment: Codec<PaymentState> = codec(
   (p) => line({ start: p.startMillis, until: p.untilMillis }),
-  (o) =>
-    isInt(o.start) && isInt(o.until) ? { startMillis: o.start, untilMillis: o.until } : null,
+  (o) => (isInt(o.start) && isInt(o.until) ? { startMillis: o.start, untilMillis: o.until } : null),
   (s) => {
     const p = s.split(" ");
     if (p.length !== 2) return null;
