@@ -8,7 +8,8 @@ carry over and are kept only as history in [xiaomi-findings.md](xiaomi-findings.
 How blocking works now (no Accessibility Service): a foreground service (`BlockerService`) polls Usage access
 (`UsageStatsManager`) for the app in front while the screen is on, asks the rules engine whether to block it,
 and shows the block screen as a window drawn over other apps (the "Display over other apps" permission).
-Three permissions: Usage access, Display over other apps, Notifications.
+Three permissions the owner grants: Usage access, Display over other apps, Notifications. Habits and Reset add no
+new grants (the manifest also gains `VIBRATE` from expo-notifications; see [store/permissions.md](store/permissions.md)).
 
 ## 0. Build, sign and install
 
@@ -161,8 +162,40 @@ Focus, Beast Mode and Pause.
 
 - [ ] Pass [ ] Fail. Result:
 
+### T13. Habit gate
+
+Steps: Today tab, add a Habit (for example "Read", Starter version "Read one page"). In the Blocker, set Chrome to
+"locked until Read is done today". Open Chrome. Then log the Habit (Starter version is enough) and open Chrome again.
+Also turn on Payment mode (or open an Exempt app such as the dialer) while the Habit is not done.
+Expected: Chrome is blocked with a gate message until the Habit is logged today; after logging, Chrome opens
+normally; the gate returns the next day. Payment mode and Exempt apps are never blocked by the gate.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T14. Urge log from the block screen
+
+Steps: with Chrome blocked, open it and tap "Log this urge" (beside Go back; Go back stays the primary button).
+Check the blocked app is pre-filled, name a Trigger, rate intensity, do the breathing step and choose "resisted".
+Repeat once choosing "gave in". Open Insights.
+Expected: the flow takes about a minute with no shame copy; after "resisted" some XP is awarded, after "gave in" none
+and nothing is lost; both Urges appear under Reset in Insights (top Triggers, time of day, resisted versus gave-in).
+Also check "Do my Starter version" opens the next due Habit.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T15. Full 3-day Reset program (release build)
+
+Steps: start a 3-day Reset program choosing a Block or Group and an optional Schedule. Check the matching rules
+appear in the Blocker. Mark day 1 held, day 2 slipped, day 3 held on three consecutive days (leave the phone
+unplugged; reboot once between days). Then start a second program and abandon it.
+Expected: the program survives reboot; the slipped day does not end it; it completes on day 3 with a Badge and
+the Weekly boss bonus; ending or abandoning removes only the rules the program created, never ones that existed
+before. Export from Settings, wipe or use a second install, import, and check Habits, Urges and the program return.
+
+- [ ] Pass [ ] Fail. Result:
+
 ## 3. Sign-off
 
-- [ ] All of T1 to T12 pass on the signed release build, unplugged.
+- [ ] All of T1 to T15 pass on the signed release build, unplugged.
 - [ ] Findings written in [xiaomi-findings.md](xiaomi-findings.md) or a findings file for this phone.
 - Date, phone model, Android version:

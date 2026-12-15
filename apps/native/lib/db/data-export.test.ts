@@ -41,11 +41,16 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO intent_note VALUES ('n1',5,'com.x','just a minute',10)");
   await q("INSERT INTO block_event VALUES (5,'com.x','CONTINUED','Bored')");
   await q("INSERT INTO pause_period VALUES (1,2)");
+  await q("INSERT INTO stay VALUES (1,2,'com.x')");
+  await q("INSERT INTO daily_usage VALUES ('2026-12-01','com.x',60000,2)");
+  await q("INSERT INTO focus_session VALUES (1,'FOCUS','manual',60000,60000,'COMPLETED')");
+  await q("INSERT INTO nudge VALUES (5,'com.x','OPENS','ACCEPTED',0)");
   await q("INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)");
   await q(
     "INSERT INTO reset_program VALUES ('rp1',7,'2026-12-01','g1','[\"com.x\"]',NULL,'walk','active',10)",
   );
   await q("INSERT INTO reset_day VALUES ('rp1','2026-12-01','slipped')");
+  await q("INSERT INTO reset_created VALUES ('rp1','block','com.x')");
   await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x')");
   await q("INSERT INTO urge_trigger VALUES ('Commute',5)");
   await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
@@ -85,6 +90,19 @@ describe("export and import", () => {
     const b = fresh();
     await importData(b.db, JSON.stringify(file));
     expect(dump(b.raw)).toEqual(dump(a.raw));
+  });
+
+  it("end to end: every table has data, survives export, JSON text and import unchanged", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const before = dump(a.raw);
+    for (const t of EXPORT_TABLES) expect(before[t.name].length, t.name).toBeGreaterThan(0);
+    const text = await exportData(a.db, 99);
+    const b = fresh();
+    await importData(b.db, text);
+    expect(dump(b.raw)).toEqual(before);
+    // Re-exporting the imported database gives the same tables.
+    expect(JSON.parse(await exportData(b.db, 99)).tables).toEqual(JSON.parse(text).tables);
   });
 
   it("is idempotent when imported twice", async () => {
