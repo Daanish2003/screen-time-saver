@@ -71,8 +71,12 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
   await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
   await q("INSERT INTO habit_reminder VALUES ('h1',1,7)");
+  await q(
+    "INSERT INTO journal_entry VALUES ('2026-12-01','Ran','Early start','Sleep sooner','Private words','communication',5,6)",
+  );
 }
 
+const WITH_JOURNAL = { includeJournal: true };
 const dump = (raw: any) =>
   Object.fromEntries(
     EXPORT_TABLES.map((t) => [t.name, raw.prepare(`SELECT * FROM ${t.name}`).all()]),
@@ -93,7 +97,7 @@ describe("export and import", () => {
   it("round-trips every table into a fresh database", async () => {
     const a = fresh();
     await seed(a.db);
-    const file = JSON.parse(await exportData(a.db, 123));
+    const file = JSON.parse(await exportData(a.db, 123, WITH_JOURNAL));
     expect(file.formatVersion).toBe(EXPORT_FORMAT_VERSION);
     expect(file.tables.award).toHaveLength(1);
     const b = fresh();
@@ -106,19 +110,21 @@ describe("export and import", () => {
     await seed(a.db);
     const before = dump(a.raw);
     for (const t of EXPORT_TABLES) expect(before[t.name].length, t.name).toBeGreaterThan(0);
-    const text = await exportData(a.db, 99);
+    const text = await exportData(a.db, 99, WITH_JOURNAL);
     const b = fresh();
     await importData(b.db, text);
     expect(dump(b.raw)).toEqual(before);
     // Re-exporting the imported database gives the same tables.
-    expect(JSON.parse(await exportData(b.db, 99)).tables).toEqual(JSON.parse(text).tables);
+    expect(JSON.parse(await exportData(b.db, 99, WITH_JOURNAL)).tables).toEqual(
+      JSON.parse(text).tables,
+    );
   });
 
   it("round-trips the Areas slice: hidden Area, custom Area and a Habit's Area", async () => {
     const a = fresh();
     await seed(a.db);
     const b = fresh();
-    await importData(b.db, await exportData(a.db, 1));
+    await importData(b.db, await exportData(a.db, 1, WITH_JOURNAL));
     const areas = (await b.db.all(
       "SELECT id, name, hidden FROM area ORDER BY position, id",
     )) as any[];
@@ -136,7 +142,7 @@ describe("export and import", () => {
     const a = fresh();
     await seed(a.db);
     const b = fresh();
-    await importData(b.db, await exportData(a.db, 1));
+    await importData(b.db, await exportData(a.db, 1, WITH_JOURNAL));
     expect(await b.db.all("SELECT unit, cadence, direction, target FROM measurement")).toEqual([
       { unit: "words", cadence: "daily", direction: "up", target: 500 },
     ]);
@@ -145,10 +151,59 @@ describe("export and import", () => {
     ]);
   });
 
-  it("is idempotent when imported twice", async () => {
+  it("round-trips the Journal slice when it is included", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const b = fresh();
+    await importData(b.db, await exportData(a.db, 1, WITH_JOURNAL));
+    expect(await b.db.all("SELECT day, went_well, body, tag FROM journal_entry")).toEqual([
+      { day: "2026-12-01", went_well: "Ran", body: "Private words", tag: "communication" },
+    ]);
+  });
+
+  it("leaves the journal out unless switched on", async () => {
     const a = fresh();
     await seed(a.db);
     const text = await exportData(a.db, 1);
+    expect(text).not.toContain("Private words");
+    expect(JSON.parse(text).tables.journal_entry).toBeUndefined();
+    // Switching it on in settings includes it with no explicit option.
+    await a.db.run("INSERT INTO setting VALUES ('export_include_journal','1')");
+    expect(await exportData(a.db, 1)).toContain("Private words");
+  });
+
+  it("never exports the lock or the include-journal setting, and ignores them on import", async () => {
+    const a = fresh();
+    await seed(a.db);
+    await a.db.run("INSERT INTO setting VALUES ('journal_lock','1')");
+    await a.db.run("INSERT INTO setting VALUES ('export_include_journal','1')");
+    const text = await exportData(a.db, 1, WITH_JOURNAL);
+    const keys = JSON.parse(text).tables.setting.map((r: any) => r.key);
+    expect(keys).not.toContain("journal_lock");
+    expect(keys).not.toContain("export_include_journal");
+    // A hand-edited file cannot switch the lock on.
+    const file = JSON.parse(text);
+    file.tables.setting.push({ key: "journal_lock", value: "1" });
+    const b = fresh();
+    await importData(b.db, JSON.stringify(file));
+    expect(await b.db.all("SELECT * FROM setting WHERE key = 'journal_lock'")).toEqual([]);
+  });
+
+  it("keeps the journal in the automatic backup taken before an import", async () => {
+    const a = fresh();
+    await seed(a.db);
+    let backup = "";
+    await importWithBackup(a.db, await exportData(a.db, 1), {
+      confirm: async () => true,
+      saveBackup: async (t) => void (backup = t),
+    });
+    expect(backup).toContain("Private words");
+  });
+
+  it("is idempotent when imported twice", async () => {
+    const a = fresh();
+    await seed(a.db);
+    const text = await exportData(a.db, 1, WITH_JOURNAL);
     const b = fresh();
     await importData(b.db, text);
     await importData(b.db, text);
@@ -158,13 +213,13 @@ describe("export and import", () => {
   it("merges by updated_at: newer wins, older does not overwrite", async () => {
     const a = fresh();
     await seed(a.db);
-    const text = await exportData(a.db, 1);
+    const text = await exportData(a.db, 1, WITH_JOURNAL);
     const b = fresh();
     await b.db.run("INSERT INTO app_group VALUES ('g1','Newer',20)");
     await importData(b.db, text);
     expect(b.raw.prepare("SELECT name FROM app_group").get().name).toBe("Newer");
     await a.db.run("UPDATE app_group SET name='Newest', updated_at=30");
-    await importData(b.db, await exportData(a.db, 2));
+    await importData(b.db, await exportData(a.db, 2, WITH_JOURNAL));
     expect(b.raw.prepare("SELECT name FROM app_group").get().name).toBe("Newest");
     expect(b.raw.prepare("SELECT COUNT(*) AS c FROM block").get().c).toBe(1);
   });
@@ -176,7 +231,7 @@ describe("export and import", () => {
     await b.db.run(
       "INSERT INTO award (id,at_millis,xp,points,reason,source_id) VALUES ('z',1,1,1,'X','y')",
     );
-    await importData(b.db, await exportData(a.db, 1));
+    await importData(b.db, await exportData(a.db, 1, WITH_JOURNAL));
     expect(b.raw.prepare("SELECT COUNT(*) AS c FROM award").get().c).toBe(2);
   });
 });

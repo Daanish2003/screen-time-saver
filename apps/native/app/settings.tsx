@@ -4,6 +4,7 @@ import { Pressable, Switch, View } from "react-native";
 
 import { AreaSettings } from "@/components/area-settings";
 import { DataTransfer } from "@/components/data-transfer";
+import { JournalSettings } from "@/components/journal-settings";
 import { QCard, QLinkRow, QScreen, QText } from "@/components/ui";
 import { loadSettings, saveSettings } from "@/lib/db/settings";
 import { runHealthCheck } from "@/lib/health-runtime";
@@ -195,6 +196,8 @@ export default function SettingsScreen() {
       </QCard>
 
       <AreaSettings />
+
+      <JournalSettings />
 
       <DataTransfer
         onImported={() => loadSettings().then(setSettings).catch(reporter("settings"))}

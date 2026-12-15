@@ -4,7 +4,10 @@ import * as Sharing from "expo-sharing";
 import { useState } from "react";
 import { Alert } from "react-native";
 
+import { JOURNAL_EXPORT_WARNING } from "@/components/journal-settings";
 import { QButton, QCard, QText } from "@/components/ui";
+import { habitDb } from "@/lib/db/habits";
+import { includeJournalInExport } from "@/lib/journal-store";
 import { ImportError, exportData, importWithBackup, type ExportDb } from "@/lib/db/data-export";
 import { getDb } from "@/lib/db/index";
 import { mirrorAfterImport } from "@/lib/db/mirror-all";
@@ -28,6 +31,21 @@ export function DataTransfer({ onImported }: { onImported: () => void }) {
   const doExport = async () => {
     setBusy(true);
     try {
+      const withJournal = await includeJournalInExport(await habitDb());
+      if (withJournal) {
+        const ok = await new Promise<boolean>((resolve) =>
+          Alert.alert(
+            "Your journal is included",
+            JOURNAL_EXPORT_WARNING,
+            [
+              { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+              { text: "Export anyway", onPress: () => resolve(true) },
+            ],
+            { cancelable: true, onDismiss: () => resolve(false) },
+          ),
+        );
+        if (!ok) return;
+      }
       const text = await exportData(await exportDb());
       const file = new File(Paths.cache, `stillquest-export-${Date.now()}.json`);
       file.create({ overwrite: true });

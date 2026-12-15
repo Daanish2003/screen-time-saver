@@ -69,7 +69,15 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "goal", key: ["id"], merge: "updated" },
   { name: "goal_milestone", key: ["id"], merge: "replace" },
   { name: "goal_habit", key: ["goal_id", "habit_id"], merge: "ignore" },
+  { name: "journal_entry", key: ["day"], merge: "updated" },
 ];
+
+/** Left out of an export unless the owner switched the journal on (SPEC-v4 section 7). */
+const JOURNAL_TABLES = new Set(["journal_entry"]);
+/** Settings that never leave the device: the journal lock and the include-journal switch itself. */
+const LOCAL_ONLY_SETTINGS = new Set(["journal_lock", "export_include_journal"]);
+const isLocalOnly = (table: string, row: Record<string, unknown>) =>
+  table === "setting" && LOCAL_ONLY_SETTINGS.has(String(row.key));
 
 export class ImportError extends Error {}
 
@@ -77,9 +85,27 @@ async function columnsOf(db: ExportDb, table: string): Promise<string[]> {
   return (await db.all(`PRAGMA table_info(${table})`)).map((c) => String(c.name));
 }
 
-export async function exportData(db: ExportDb, now = Date.now()): Promise<string> {
+export interface ExportOptions {
+  /** Defaults to the owner's "include journal" setting. */
+  includeJournal?: boolean;
+}
+
+export async function exportData(
+  db: ExportDb,
+  now = Date.now(),
+  opts: ExportOptions = {},
+): Promise<string> {
+  const includeJournal =
+    opts.includeJournal ??
+    (await db.all("SELECT value FROM setting WHERE key = 'export_include_journal'"))[0]?.value ===
+      "1";
   const tables: Record<string, unknown[]> = {};
-  for (const t of EXPORT_TABLES) tables[t.name] = await db.all(`SELECT * FROM ${t.name}`);
+  for (const t of EXPORT_TABLES) {
+    if (JOURNAL_TABLES.has(t.name) && !includeJournal) continue;
+    tables[t.name] = (await db.all(`SELECT * FROM ${t.name}`)).filter(
+      (r) => !isLocalOnly(t.name, r),
+    );
+  }
   return JSON.stringify({
     app: APP_ID,
     formatVersion: EXPORT_FORMAT_VERSION,
@@ -161,7 +187,8 @@ export async function importWithBackup(
 ): Promise<"imported" | "cancelled"> {
   await parse(db, text);
   if (!(await io.confirm())) return "cancelled";
-  await io.saveBackup(await exportData(db));
+  // The backup stays in the app's private storage, so it keeps the journal.
+  await io.saveBackup(await exportData(db, Date.now(), { includeJournal: true }));
   await importData(db, text);
   return "imported";
 }
@@ -173,6 +200,7 @@ export async function importData(db: ExportDb, text: string): Promise<void> {
   try {
     for (const { table, columns, rows } of plan) {
       for (const row of rows) {
+        if (isLocalOnly(table.name, row)) continue;
         const cols = columns.filter((c) => c in row);
         const verb = table.merge === "replace" ? "OR REPLACE" : "OR IGNORE";
         const sql = `INSERT ${verb} INTO ${table.name} (${cols.join(",")}) VALUES (${cols.map(() => "?").join(",")})`;

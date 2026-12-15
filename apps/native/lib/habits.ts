@@ -3,6 +3,7 @@
  * Habit-stack order, and the creation rules (7 active Habits, stacks of at most 3). Pure; the
  * database side lives in ./habit-store and ./db/habits.
  */
+import { JOURNAL_HABIT_ID } from "./journal";
 import { addDays } from "./progress";
 
 export const MAX_ACTIVE_HABITS = 7;
@@ -215,8 +216,9 @@ export function validateHabit(
   }
   if (!input.activeDays || !/^[1-7]+$/.test(input.activeDays)) return "Pick at least one day.";
   const others = existing.filter((h) => isActive(h) && h.id !== editingId);
+  const capped = others.filter((h) => h.id !== JOURNAL_HABIT_ID);
   if (editingId === null || existing.find((h) => h.id === editingId)?.archivedAt != null) {
-    if (others.length >= MAX_ACTIVE_HABITS) {
+    if (capped.length >= MAX_ACTIVE_HABITS) {
       return `You can have at most ${MAX_ACTIVE_HABITS} active Habits. Archive one first.`;
     }
   }
