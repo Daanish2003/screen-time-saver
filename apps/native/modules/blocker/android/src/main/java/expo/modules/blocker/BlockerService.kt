@@ -35,6 +35,10 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
   }
   private val rulesWake = Runnable { onSessionChanged() }
 
+  /** True between onServiceConnected and onUnbind; every timer callback checks it so none touches a dead service. */
+  @Volatile private var connected = false
+  private var receiverRegistered = false
+
   // A Stay ends when another app comes forward or the screen turns off.
   private val screenOff = object : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -53,6 +57,7 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
   /** The Focus Session started, ended or ran out: re-time the end check and re-evaluate the app in front. */
   fun onSessionChanged() {
     timers.post {
+      if (!connected) return@post
       timers.wakeAtNextRuleChange(rulesWake)
       host.remove()
       fg.current?.let { reevaluate(it) }
@@ -62,12 +67,12 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
   /** The Blocklist, Limits or Schedules were mirrored: the app already in front gets evaluated against them now. */
   fun onRulesChanged() {
     // Not on the overlay's handler: taking an overlay down must not cancel this.
-    timers.post { fg.onRulesChanged()?.let { if (!host.isUp) reevaluate(it) } }
+    timers.post { if (connected) fg.onRulesChanged()?.let { if (!host.isUp) reevaluate(it) } }
   }
 
   /** Block for 30 min was accepted on a Nudge: re-evaluate so the block screen goes up now. */
   fun onNudgeBlock(pkg: String) {
-    host.post { if (fg.current == pkg) reevaluate(pkg) }
+    host.post { if (connected && fg.current == pkg) reevaluate(pkg) }
   }
 
   /** Shows the Beast Mode emergency exit; false when no Beast Mode session is running. */
@@ -76,27 +81,42 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
   override fun onServiceConnected() {
     super.onServiceConnected()
     instance = this
+    connected = true
     BlockingOffNotifier.cancel(this)
     // Back after an outage the app never saw: record the gap before the first beat overwrites the evidence.
     BlockerPrefs.recordGapIfStale(this)
     onSessionChanged()
-    registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+    if (!receiverRegistered) {
+      registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+      receiverRegistered = true
+    }
     timers.startHeartbeat()
   }
 
-  override fun onUnbind(intent: Intent?): Boolean {
-    timers.stopHeartbeat()
-    closeStay()
-    runCatching { unregisterReceiver(screenOff) }
-    BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
+  /** Stops everything this service started: timers, overlay, receiver. Safe to call twice. */
+  private fun teardown() {
+    connected = false
+    timers.cancelAll()
+    nudges.cancelTimers()
+    host.remove()
+    if (receiverRegistered) {
+      runCatching { unregisterReceiver(screenOff) }
+      receiverRegistered = false
+    }
     instance = null
-    timers.cancelWake(rulesWake)
+  }
+
+  override fun onUnbind(intent: Intent?): Boolean {
+    closeStay()
+    teardown()
+    BlockerPrefs.writeHeartbeat(this) // last known-good moment on a graceful stop
     // Switched off mid-session: Android cannot lock the setting, so alert loudly instead.
     if (BlockerPrefs.sessions(this).shouldAlertServiceDisabled()) BlockingOffNotifier.showSessionAlert(this)
     return super.onUnbind(intent)
   }
 
   override fun onAccessibilityEvent(e: AccessibilityEvent) {
+    if (!connected) return
     if (e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
     val pkg = e.packageName?.toString() ?: return
     // The keyboard opening over the emergency-exit phrase field is not the user switching apps.
@@ -132,7 +152,7 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
       Decision.Allow -> if (start != null) {
         nudges.arm(pkg)
         engine.msUntilLimit(pkg, limits, start)?.let { ms ->
-          timers.limitIn(ms) { if (fg.current == pkg) reevaluate(pkg) }
+          timers.limitIn(ms) { if (connected && fg.current == pkg) reevaluate(pkg) }
         }
       }
     }
@@ -145,7 +165,7 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
     host.remove()
     nudges.arm(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
-    timers.passExpires(pkg, pass.expiresAtMillis) { if (fg.current == pkg) reevaluate(pkg) }
+    timers.passExpires(pkg, pass.expiresAtMillis) { if (connected && fg.current == pkg) reevaluate(pkg) }
   }
 
   override fun goBack(pkg: String) {
@@ -163,9 +183,7 @@ class BlockerService : AccessibilityService(), BlockScreenActions {
   override fun onInterrupt() {}
 
   override fun onDestroy() {
-    host.remove()
-    nudges.cancelTimers()
-    timers.cancelAll()
+    teardown()
     super.onDestroy()
   }
 

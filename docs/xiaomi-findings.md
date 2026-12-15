@@ -107,3 +107,16 @@ Calculator, not reproduced, see checklist T9). Plugged in only.
   time); Wi-Fi adb was more stable.
 - The block screen's "Wait N s to continue" is not a fixed number (seen 2, 3, 6, 7, 8): it counts down and the number
   seen depends on when the screenshot was taken.
+
+## Google Pay and Developer options
+
+Found on the owner's phone (2026-12-15): Google Pay payments failed while **Developer options** was switched on and
+worked as soon as it was switched off, with the Screen Time Saver Accessibility Service still enabled. So the
+service (and the sideloaded APK) was not the cause; an earlier guess that it was is withdrawn.
+
+- Keep Developer options **off** for daily use and payments. Switching it off also turns USB debugging off.
+- Turn it on only to install a build or use `adb` ("Install via USB" is a Developer option on this phone, see above),
+  then switch it off again.
+- File transfer (MTP) over USB, for copying photos and files, does not need Developer options.
+- Not checked for other banking apps; some of them may also object to Developer options or to the service.
+

@@ -48,13 +48,27 @@ export function useBlockingHealth() {
   const [blockingOff, setBlockingOff] = useState(false);
   const check = useCallback(() => setBlockingOff(runHealthCheck().blockingOff), []);
   useEffect(() => {
+    let id: ReturnType<typeof setInterval> | null = null;
+    const stop = () => {
+      if (id) clearInterval(id);
+      id = null;
+    };
+    const start = () => {
+      stop();
+      id = setInterval(check, 5000);
+    };
     const first = setTimeout(check, 0);
-    const sub = AppState.addEventListener("change", (s) => s === "active" && check());
-    const id = setInterval(check, 5000);
+    if (AppState.currentState === "active") start();
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active") {
+        check();
+        start();
+      } else stop();
+    });
     return () => {
       clearTimeout(first);
+      stop();
       sub.remove();
-      clearInterval(id);
     };
   }, [check]);
   return { blockingOff, recheck: check };
