@@ -41,6 +41,7 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO intent_note VALUES ('n1',5,'com.x','just a minute',10)");
   await q("INSERT INTO block_event VALUES (5,'com.x','CONTINUED','Bored')");
   await q("INSERT INTO pause_period VALUES (1,2)");
+  await q("INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)");
 }
 
 const dump = (raw: any) =>

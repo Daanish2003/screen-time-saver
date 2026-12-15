@@ -142,6 +142,16 @@ export const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL,
     UNIQUE (at_millis, pkg)
   )`,
+  // Progress events (SPEC-v3, ticket #72): every event the shared progress module has taken, from
+  // any source (Habits, Reset, Blocker). (type, source_id) is unique so recording is idempotent.
+  // Per-source Streaks and the Identity score are derived from this table.
+  `CREATE TABLE progress_event (
+    type TEXT NOT NULL,
+    source TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    at_millis INTEGER NOT NULL,
+    PRIMARY KEY (type, source_id)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
