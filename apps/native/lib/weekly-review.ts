@@ -3,6 +3,8 @@
  * one choice each (keep, shrink to the Starter version, grow) and a free-text "what to change"
  * note. All dates are device-local YYYY-MM-DD days. Runs on the minimal SqlDb connection.
  */
+import { loadMeasurementEntries, loadMeasurements } from "./measurement-store";
+import { trendLine } from "./progress-tab";
 import { loadHabitLogs, loadHabits } from "./habit-store";
 import type { SqlDb } from "./db/sql-writer";
 import { isActive, isScheduledOn, type HabitLevel } from "./habits";
@@ -128,4 +130,38 @@ export async function saveReview(
       choice,
     );
   }
+}
+
+export interface WeekExtras {
+  trends: { habitId: string; name: string; line: string }[];
+  milestonesDone: number;
+}
+
+/**
+ * The Weekly review's v4 lines: a one-line trend per active Measurement Habit that has entries
+ * (as of the week's end, or today if the week is still running) and the milestones done that week.
+ */
+export async function weekExtras(
+  db: SqlDb,
+  weekStart: string,
+  today: string = dayOf(Date.now()),
+): Promise<WeekExtras> {
+  const end = addDays(weekStart, 6);
+  const asOf = end < today ? end : today;
+  const habits = (await loadHabits(db)).filter(isActive);
+  const entries = await loadMeasurementEntries(db);
+  const trends: WeekExtras["trends"] = [];
+  for (const m of await loadMeasurements(db)) {
+    const h = habits.find((x) => x.id === m.habitId);
+    const line = h ? trendLine(m, entries, asOf) : null;
+    if (h && line) trends.push({ habitId: h.id, name: h.name, line });
+  }
+  const done = (await db.all("SELECT done_at FROM goal_milestone WHERE done_at IS NOT NULL")) as {
+    done_at: number;
+  }[];
+  return {
+    trends,
+    milestonesDone: done.filter((m) => dayOf(m.done_at) >= weekStart && dayOf(m.done_at) <= end)
+      .length,
+  };
 }

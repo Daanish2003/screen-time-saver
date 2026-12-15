@@ -431,6 +431,13 @@ export const MIGRATIONS: string[] = [
     a3 TEXT NOT NULL DEFAULT '',
     created_at INTEGER NOT NULL
   )`,
+  // Progress events keep what Area Stats, the XP caps and Starter XP are derived from (SPEC-v4
+  // section 9): the Area, the Habit level, a backfill flag and a Goal's creation time. Older rows
+  // keep NULL and count as before (no Area, full level, not backfill).
+  `ALTER TABLE progress_event ADD COLUMN area TEXT`,
+  `ALTER TABLE progress_event ADD COLUMN level TEXT`,
+  `ALTER TABLE progress_event ADD COLUMN backfill INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE progress_event ADD COLUMN goal_created_millis INTEGER`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

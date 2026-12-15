@@ -46,7 +46,9 @@ async function seed(db: ExportDb) {
   await q("INSERT INTO daily_usage VALUES ('2026-12-01','com.x',60000,2)");
   await q("INSERT INTO focus_session VALUES (1,'FOCUS','manual',60000,60000,'COMPLETED','h1')");
   await q("INSERT INTO nudge VALUES (5,'com.x','OPENS','ACCEPTED',0)");
-  await q("INSERT INTO progress_event VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)");
+  await q(
+    "INSERT INTO progress_event (type, source, source_id, at_millis) VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)",
+  );
   await q(
     "INSERT INTO reset_program VALUES ('rp1',7,'2026-12-01','g1','[\"com.x\"]',NULL,'walk','active',10)",
   );

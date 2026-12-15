@@ -17,6 +17,7 @@ import { refreshProgress } from "@/lib/db/progress";
 import { getIdentity, type Identity } from "@/lib/habit-store";
 import { reporter } from "@/lib/log";
 import type { ProgressResult } from "@/lib/progress";
+import { useProgressTab } from "@/lib/use-progress-tab";
 import { spacing } from "@/theme";
 
 /** You, in four sections: Identity and Mo, Rewards, Settings, Help. */
@@ -44,6 +45,7 @@ export default function You() {
       habitDb().then(getIdentity).then(setIdentity).catch(reporter("you"));
     }, [year]),
   );
+  const tab = useProgressTab();
   const level = progress?.level;
   return (
     <QScreen title="You">
@@ -81,8 +83,25 @@ export default function You() {
           level={level.level}
           intoLevel={level.intoLevel}
           forNext={level.forNext}
+          stats={tab?.stats}
         />
       ) : null}
+
+      {tab?.recovery ? (
+        <QCard testID="you-recovery" style={{ gap: spacing.xs }}>
+          <QText variant="title">{tab.recovery.title}</QText>
+          <QText tone="muted">{tab.recovery.description}</QText>
+        </QCard>
+      ) : null}
+
+      <QCard>
+        <QLinkRow
+          testID="link-goals"
+          label="Goals"
+          hint="Milestones and the Habits that go with them"
+          onPress={() => router.push("/goals")}
+        />
+      </QCard>
 
       <QCard>
         <QLinkRow
