@@ -3,8 +3,15 @@ import { useCallback, useState } from "react";
 
 import { habitDb } from "./db/habits";
 import { getIdentity, loadHabitLogs, loadHabits, logHabit, type Identity } from "./habit-store";
-import { todaysHabits, type Habit, type HabitLevel, type HabitLog, type HabitStatus } from "./habits";
+import {
+  todaysHabits,
+  type Habit,
+  type HabitLevel,
+  type HabitLog,
+  type HabitStatus,
+} from "./habits";
 import { reporter } from "./log";
+import { isReviewDue, reviewedWeeks } from "./weekly-review";
 import { dayOf } from "./usage";
 
 export interface TodayHabit {
@@ -19,13 +26,16 @@ export function useHabitsData() {
   const [logs, setLogs] = useState<HabitLog[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [today, setToday] = useState("");
+  const [reviewDue, setReviewDue] = useState(false);
 
   const reload = useCallback(async () => {
     const db = await habitDb();
     setIdentity(await getIdentity(db));
     setHabits(await loadHabits(db));
     setLogs(await loadHabitLogs(db));
-    setToday(dayOf(Date.now()));
+    const day = dayOf(Date.now());
+    setToday(day);
+    setReviewDue(isReviewDue(day, await reviewedWeeks(db)));
     setLoaded(true);
   }, []);
 
@@ -44,5 +54,5 @@ export function useHabitsData() {
   );
 
   const list: TodayHabit[] = loaded ? todaysHabits(habits, logs, today) : [];
-  return { loaded, identity, habits, logs, today: list, log, reload };
+  return { loaded, identity, habits, logs, today: list, log, reload, reviewDue };
 }

@@ -53,6 +53,9 @@ async function seed(db: ExportDb) {
     "INSERT INTO habit VALUES ('h1','Run',1,'time','07:00','Put on shoes','Run 30 min','12345','Coffee',NULL,5,5)",
   );
   await q("INSERT INTO habit_log VALUES ('h1','2026-12-01','starter',5)");
+  await q("INSERT INTO weekly_review VALUES ('2026-11-30','Start smaller',6,6)");
+  await q("INSERT INTO weekly_review_choice VALUES ('2026-11-30','h1','shrink')");
+  await q("INSERT INTO habit_reminder VALUES ('h1',1,7)");
 }
 
 const dump = (raw: any) =>

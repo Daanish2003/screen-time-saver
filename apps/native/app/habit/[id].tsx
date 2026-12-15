@@ -8,6 +8,8 @@ import { habitDb } from "@/lib/db/habits";
 import { archiveHabit, loadHabitLogs, loadHabits, updateHabit } from "@/lib/habit-store";
 import { habitStatus, type Habit, type HabitLog } from "@/lib/habits";
 import { reporter } from "@/lib/log";
+import { canRemind, loadReminderIds } from "@/lib/reminders";
+import { syncReminders, toggleReminder } from "@/lib/reminder-runtime";
 import { addDays } from "@/lib/progress";
 import { dayOf } from "@/lib/usage";
 import { spacing } from "@/theme";
@@ -21,6 +23,8 @@ export default function HabitDetail() {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [logs, setLogs] = useState<HabitLog[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [remind, setRemind] = useState(false);
+  const [remindNote, setRemindNote] = useState<string | null>(null);
   const [today] = useState(() => dayOf(Date.now()));
 
   useEffect(() => {
@@ -28,6 +32,7 @@ export default function HabitDetail() {
       const db = await habitDb();
       setHabits(await loadHabits(db));
       setLogs(await loadHabitLogs(db));
+      setRemind((await loadReminderIds(db)).has(id));
     })().catch(reporter("habit-detail"));
   }, [id]);
 
@@ -58,6 +63,24 @@ export default function HabitDetail() {
           ))}
         </View>
       </QCard>
+      {canRemind(habit) ? (
+        <QCard style={{ gap: spacing.sm }}>
+          <QText variant="label">
+            Reminder at {habit.cue.kind === "time" ? habit.cue.time : ""}
+          </QText>
+          <QButton
+            testID="habit-reminder"
+            label={remind ? "Reminder on: turn off" : "Remind me at the Cue time"}
+            variant="secondary"
+            onPress={async () => {
+              const ok = await toggleReminder(habit.id, !remind);
+              if (ok) setRemind(!remind);
+              setRemindNote(ok ? null : "Notifications are off for this app in system settings.");
+            }}
+          />
+          {remindNote ? <QText tone="muted">{remindNote}</QText> : null}
+        </QCard>
+      ) : null}
       <HabitForm
         initial={habit}
         others={habits.filter((h) => h.archivedAt === null && h.id !== habit.id)}
@@ -65,8 +88,10 @@ export default function HabitDetail() {
         error={error}
         onSubmit={async (v) => {
           const r = await updateHabit(await habitDb(), habit.id, v, Date.now());
-          if (r.ok) router.back();
-          else setError(r.error);
+          if (r.ok) {
+            await syncReminders().catch(reporter("reminders"));
+            router.back();
+          } else setError(r.error);
         }}
       />
       <QButton
@@ -75,6 +100,7 @@ export default function HabitDetail() {
         variant="ghost"
         onPress={async () => {
           await archiveHabit(await habitDb(), habit.id, Date.now());
+          await syncReminders().catch(reporter("reminders"));
           router.back();
         }}
       />

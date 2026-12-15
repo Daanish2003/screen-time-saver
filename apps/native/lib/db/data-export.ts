@@ -49,6 +49,9 @@ export const EXPORT_TABLES: ExportTable[] = [
   { name: "identity", key: ["id"], merge: "updated" },
   { name: "habit", key: ["id"], merge: "updated" },
   { name: "habit_log", key: ["habit_id", "day"], merge: "replace" },
+  { name: "weekly_review", key: ["week_start"], merge: "updated" },
+  { name: "weekly_review_choice", key: ["week_start", "habit_id"], merge: "replace" },
+  { name: "habit_reminder", key: ["habit_id"], merge: "updated" },
 ];
 
 export class ImportError extends Error {}
