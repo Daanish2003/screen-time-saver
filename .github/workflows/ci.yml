@@ -27,6 +27,9 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - run: bun install --frozen-lockfile
       - run: bun run check-types
+      - name: Dependency audit (non-blocking)
+        run: bun audit
+        continue-on-error: true
       - run: bunx oxlint
       - run: bunx oxfmt --check .
       - name: Vitest (via Turborepo)

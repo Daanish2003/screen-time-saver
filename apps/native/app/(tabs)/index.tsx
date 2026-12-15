@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { Container } from "@/components/container";
+import { Companion } from "@/components/ui";
 import { Ring } from "@/components/ring";
 import { QuestList } from "@/components/progress-cards";
 import { refreshProgress } from "@/lib/db/progress";
@@ -44,6 +45,9 @@ export default function Home() {
   return (
     <Container className="p-6">
       <BlockingOffBanner />
+      <View className="items-center">
+        <Companion state={total > goal ? "idle" : "happy"} size={96} />
+      </View>
       <Text className="text-muted text-center">Today</Text>
       <View className="items-center my-5">
         <Ring size={240} pct={total / goal} color={total > goal ? "#ff453a" : accent}>
