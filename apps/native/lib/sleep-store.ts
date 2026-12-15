@@ -13,7 +13,7 @@ import { bedtimePreset } from "./bedtime";
 import type { SqlDb } from "./db/sql-writer";
 import { archiveHabit, createHabit, type SaveResult } from "./habit-store";
 import { loadMeasurements, logMeasurement, setMeasurement } from "./measurement-store";
-import { canBackfill } from "./measurements";
+import { BACKFILL_MESSAGE, canBackfill } from "./measurements";
 import { daysToString } from "./schedules";
 import { dayOf } from "./usage";
 import { newId } from "./uuid";
@@ -56,14 +56,24 @@ export function durationMinutes(bedtime: string, wakeTime: string): number | nul
 }
 
 async function getSetting(db: SqlDb, key: string): Promise<string | null> {
-  const r = (await db.all("SELECT value FROM setting WHERE key = ?", key)) as any[];
+  const r = (await db.all("SELECT value FROM setting WHERE key = ?", key)) as {
+    value: string;
+  }[];
   return r[0]?.value ?? null;
 }
 const putSetting = (db: SqlDb, key: string, value: string) =>
   db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", key, value);
 
+interface SleepRow {
+  day: string;
+  bedtime: string;
+  wake_time: string;
+  rest: number;
+  minutes: number;
+}
+
 export async function loadSleepLogs(db: SqlDb): Promise<SleepLog[]> {
-  const rows = (await db.all("SELECT * FROM sleep_log ORDER BY day")) as any[];
+  const rows = (await db.all("SELECT * FROM sleep_log ORDER BY day")) as SleepRow[];
   return rows.map((r) => ({
     day: r.day,
     bedtime: r.bedtime,
@@ -118,7 +128,7 @@ export async function saveSleep(
   const minutes = durationMinutes(input.bedtime, input.wakeTime);
   if (minutes === null) return { ok: false, error: "Enter a bedtime and a different wake time." };
   if (!canBackfill(day, dayOf(now))) {
-    return { ok: false, error: "You can log today or the last 7 days." };
+    return { ok: false, error: BACKFILL_MESSAGE };
   }
   const habit = await addSleepHabit(db, now);
   if (!habit.ok) return habit;

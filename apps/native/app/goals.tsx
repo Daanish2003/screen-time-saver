@@ -33,6 +33,8 @@ export default function Goals() {
   const [date, setDate] = useState("");
   const [milestone, setMilestone] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<string | null>(null);
+  // Mo's one line for the day, raised when a Goal is finished.
+  const [moLine, setMoLine] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = await habitDb();
@@ -47,8 +49,11 @@ export default function Goals() {
   }, [load]);
 
   const act = async (fn: (db: Awaited<ReturnType<typeof habitDb>>) => Promise<unknown>) => {
-    const r = (await fn(await habitDb())) as { ok?: boolean; error?: string } | undefined;
+    const r = (await fn(await habitDb())) as
+      | { ok?: boolean; error?: string; moLine?: string | null }
+      | undefined;
     setMessage(r && r.ok === false ? (r.error ?? null) : null);
+    if (r?.moLine) setMoLine(r.moLine);
     await load();
   };
 
@@ -72,6 +77,12 @@ export default function Goals() {
   return (
     <QScreen>
       <Stack.Screen options={{ title: "Goals" }} />
+      {moLine ? (
+        <QCard variant="tinted">
+          <QText>{moLine}</QText>
+          <QButton label="Dismiss" variant="ghost" onPress={() => setMoLine(null)} />
+        </QCard>
+      ) : null}
       {open.length === 0 ? (
         <QText tone="muted">
           No Goals yet. A Goal is something you can finish, in small steps.

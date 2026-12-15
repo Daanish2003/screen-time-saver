@@ -116,6 +116,18 @@ describe("Goals", () => {
     expect((await loadGoals(db))[0].status).toBe("finished");
   });
 
+  it("finishing raises Mo's goal line once a day", async () => {
+    const a = await goal("A");
+    const b = await goal("B");
+    const r1 = await finishGoal(db, a, at("2026-12-20"));
+    expect(r1).toMatchObject({
+      ok: true,
+      moLine: "A Goal for your body is done. Enjoy it.",
+    });
+    const r2 = await finishGoal(db, b, at("2026-12-20"));
+    expect(r2).toMatchObject({ ok: true, moLine: null });
+  });
+
   it("frees the cap on finish", async () => {
     const a = await goal("A");
     await goal("B");

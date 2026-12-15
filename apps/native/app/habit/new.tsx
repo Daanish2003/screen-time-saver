@@ -6,6 +6,8 @@ import { CpmTemplates } from "@/components/cpm-templates";
 import { PromptTemplates } from "@/components/prompt-templates";
 import { HabitForm } from "@/components/habit-form";
 import { QButton, QInput, QScreen, QText } from "@/components/ui";
+import { loadAreas } from "@/lib/area-store";
+import type { Area } from "@/lib/areas";
 import { habitDb } from "@/lib/db/habits";
 import { createHabit, getIdentity, loadHabits, setIdentity } from "@/lib/habit-store";
 import type { Habit } from "@/lib/habits";
@@ -18,12 +20,14 @@ export default function NewHabit() {
   const [identity, setIdentityText] = useState<string | null>(null);
   const [draft, setDraft] = useState("I am someone who ");
   const [others, setOthers] = useState<Habit[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       const db = await habitDb();
       setIdentityText((await getIdentity(db))?.text ?? "");
+      setAreas((await loadAreas(db)).filter((a) => !a.hidden));
       setOthers((await loadHabits(db)).filter((h) => h.archivedAt === null));
     })().catch(reporter("habit-new"));
   }, []);
@@ -65,6 +69,7 @@ export default function NewHabit() {
           <PromptTemplates onAdded={() => router.back()} />
           <HabitForm
             others={others}
+            areas={areas}
             submitLabel="Create Habit"
             error={error}
             onSubmit={async (v) => {

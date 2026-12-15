@@ -6,6 +6,7 @@ import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
 import { habitDb } from "@/lib/db/habits";
 import {
   monthOf,
+  setYearlyFocusWord,
   saveMonthlyReview,
   saveRatings,
   summarizeMonth,
@@ -27,12 +28,15 @@ export default function MonthlyReview() {
   const [summary, setSummary] = useState<MonthSummary | null>(null);
   const [ratings, setRatings] = useState<Record<string, number>>({});
   const [focus, setFocus] = useState("");
+  const [word, setWord] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       const s = await summarizeMonth(await habitDb(), month, Date.now());
       setSummary(s);
       setFocus(s.focus);
+      setWord(s.focusWord ?? "");
       setRatings(
         Object.fromEntries(
           s.wheel.filter((w) => w.current !== null).map((w) => [w.areaId, w.current as number]),
@@ -45,12 +49,15 @@ export default function MonthlyReview() {
   return (
     <QScreen>
       <Stack.Screen options={{ title: "Monthly review" }} />
-      {summary.focusWord ? (
-        <QCard testID="monthly-focus-word">
-          <QText variant="label">Your word for the year</QText>
-          <QText variant="title">{summary.focusWord}</QText>
-        </QCard>
-      ) : null}
+      <QCard testID="monthly-focus-word" style={{ gap: spacing.sm }}>
+        <QText variant="label">Your word for the year</QText>
+        <QInput
+          testID="monthly-focus-word-input"
+          placeholder="One word for this year"
+          value={word}
+          onChangeText={setWord}
+        />
+      </QCard>
 
       <QText variant="title" accessibilityRole="header">
         Life wheel
@@ -103,6 +110,7 @@ export default function MonthlyReview() {
 
       <QText variant="label">Next month's focus</QText>
       <QInput testID="monthly-focus" multiline value={focus} onChangeText={setFocus} />
+      {error ? <QText accessibilityRole="alert">{error}</QText> : null}
       <QButton
         testID="monthly-save"
         label="Save review"
@@ -111,6 +119,10 @@ export default function MonthlyReview() {
           const now = Date.now();
           await saveRatings(db, month, ratings, now);
           await saveMonthlyReview(db, month, focus, now);
+          if (word.trim() && word.trim() !== (summary.focusWord ?? "")) {
+            const r = await setYearlyFocusWord(db, month.slice(0, 4), word, now);
+            if (!r.ok) return setError(r.error);
+          }
           router.back();
         }}
       />

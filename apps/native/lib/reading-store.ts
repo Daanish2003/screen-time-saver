@@ -38,8 +38,17 @@ export interface ReadingInsights {
   weekly: { weekStart: string; unit: string; total: number }[];
 }
 
+interface BookRow {
+  id: string;
+  title: string;
+  page_count: number | null;
+  status: Book["status"];
+  habit_id: string;
+  finished_at: number | null;
+}
+
 export async function loadBooks(db: SqlDb): Promise<Book[]> {
-  const rows = (await db.all("SELECT * FROM book ORDER BY created_at, id")) as any[];
+  const rows = (await db.all("SELECT * FROM book ORDER BY created_at, id")) as BookRow[];
   return rows.map((r) => ({
     id: r.id,
     title: r.title,

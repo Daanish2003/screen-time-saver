@@ -5,6 +5,7 @@
  * free and keeps the linked Habits. XP flows through the progress events.
  */
 import type { SqlDb } from "./db/sql-writer";
+import { claimMoLine, moLineFor } from "./mo-line";
 import { addDays } from "./progress";
 import { GOAL_BADGE_ID } from "./progress";
 import { GOAL_EARLY_FINISH_DAYS, recordEvent } from "./progress-events";
@@ -37,6 +38,27 @@ export interface GoalProgress {
   label: string;
 }
 
+interface GoalRow {
+  id: string;
+  title: string;
+  area_id: string;
+  target_date: string | null;
+  status: GoalStatus;
+  created_at: number;
+  finished_at: number | null;
+}
+interface MilestoneRow {
+  id: string;
+  goal_id: string;
+  title: string;
+  position: number;
+  done_at: number | null;
+}
+interface GoalHabitRow {
+  goal_id: string;
+  habit_id: string;
+}
+
 export interface Goal extends GoalInput {
   id: string;
   status: GoalStatus;
@@ -57,9 +79,9 @@ export function goalProgress(milestones: Milestone[]): GoalProgress {
 }
 
 export async function loadGoals(db: SqlDb): Promise<Goal[]> {
-  const rows = (await db.all("SELECT * FROM goal ORDER BY created_at, id")) as any[];
-  const ms = (await db.all("SELECT * FROM goal_milestone ORDER BY position, id")) as any[];
-  const links = (await db.all("SELECT * FROM goal_habit ORDER BY habit_id")) as any[];
+  const rows = (await db.all("SELECT * FROM goal ORDER BY created_at, id")) as GoalRow[];
+  const ms = (await db.all("SELECT * FROM goal_milestone ORDER BY position, id")) as MilestoneRow[];
+  const links = (await db.all("SELECT * FROM goal_habit ORDER BY habit_id")) as GoalHabitRow[];
   return rows.map((r) => {
     const milestones: Milestone[] = ms
       .filter((m) => m.goal_id === r.id)
@@ -123,7 +145,11 @@ export async function setGoalStatus(
   status: "active" | "paused" | "dropped",
   now: number,
 ): Promise<GoalResult> {
-  const cur = ((await db.all("SELECT status FROM goal WHERE id = ?", id)) as any[])[0];
+  const cur = (
+    (await db.all("SELECT status FROM goal WHERE id = ?", id)) as {
+      status: GoalStatus;
+    }[]
+  )[0];
   if (!cur) return { ok: false, error: "That Goal no longer exists." };
   if (cur.status === "finished") return { ok: false, error: "A finished Goal stays finished." };
   if (
@@ -171,7 +197,7 @@ export async function completeMilestone(db: SqlDb, id: string, now: number): Pro
     (await db.all(
       `SELECT m.done_at, g.area_id FROM goal_milestone m JOIN goal g ON g.id = m.goal_id WHERE m.id = ?`,
       id,
-    )) as any[]
+    )) as { done_at: number | null; area_id: string }[]
   )[0];
   if (!m) return;
   if (m.done_at === null) {
@@ -200,12 +226,17 @@ export async function unlinkHabit(db: SqlDb, goalId: string, habitId: string): P
 
 /**
  * Finishes a Goal: 100 XP and a Badge, unless it was created and finished within seven days
- * (no bonus then, and no Badge, so a Goal cannot be farmed).
+ * (no bonus then, and no Badge, so a Goal cannot be farmed). Also returns Mo's Goal line when
+ * today's one line is still unclaimed (SPEC-v4 section 11), else null.
  */
-export async function finishGoal(db: SqlDb, id: string, now: number): Promise<GoalResult> {
-  const g = ((await db.all("SELECT * FROM goal WHERE id = ?", id)) as any[])[0];
+export async function finishGoal(
+  db: SqlDb,
+  id: string,
+  now: number,
+): Promise<GoalResult<{ moLine: string | null }>> {
+  const g = ((await db.all("SELECT * FROM goal WHERE id = ?", id)) as GoalRow[])[0];
   if (!g) return { ok: false, error: "That Goal no longer exists." };
-  if (g.status === "finished") return { ok: true };
+  if (g.status === "finished") return { ok: true, moLine: null };
   await db.run(
     "UPDATE goal SET status = 'finished', finished_at = ?, updated_at = ? WHERE id = ?",
     now,
@@ -228,5 +259,6 @@ export async function finishGoal(db: SqlDb, id: string, now: number): Promise<Go
       now,
     );
   }
-  return { ok: true };
+  const moLine = (await claimMoLine(db, dayOf(now))) ? moLineFor("goal", g.area_id) : null;
+  return { ok: true, moLine };
 }

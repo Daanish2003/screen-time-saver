@@ -39,9 +39,12 @@ Used only for the optional Journal lock, which asks for the device PIN or biomet
 The lock is off by default. Nothing about the biometric is read or stored by Stillquest; the system does the check
 and returns yes or no. The lock setting is never exported.
 
-TODO (verify before release): the library behind the lock (`expo-local-authentication`) is not yet in
-`apps/native/package.json`. When it is added, check the merged manifest for the exact permission names it
-declares (`USE_BIOMETRIC`, possibly `USE_FINGERPRINT`) and correct this section to match.
+The library behind the lock is `expo-local-authentication` (in `apps/native/package.json`, with its config plugin in
+`app.json`). It declares `USE_BIOMETRIC` and `USE_FINGERPRINT` on Android; on iOS the plugin sets the Face ID usage
+text. No runtime permission prompt of our own is shown.
+
+TODO (verify before release): check the merged manifest of a release build for the exact permission names and
+correct this section if they differ.
 
 ## Note on SPEC-v3 section 8 ("no new permissions")
 

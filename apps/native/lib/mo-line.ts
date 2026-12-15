@@ -3,11 +3,12 @@
  * (finishing Next up, recovering after a miss, finishing a Goal), at most once a day.
  * Copy varies by Area, is fixed text (no AI), and never shames.
  */
+import type { AreaId } from "./areas";
 import type { SqlDb } from "./db/sql-writer";
 
 export type MoEvent = "next-up" | "recovered" | "goal";
 
-type AreaKey = "body" | "mind" | "craft" | "people" | "money" | "general";
+type AreaKey = AreaId | "general";
 
 export const MO_COPY: Record<MoEvent, Record<AreaKey, string>> = {
   "next-up": {
@@ -55,7 +56,9 @@ const KEY = "mo_line_day";
  * Keeps Mo to one line a day; dismissing it does not free up another.
  */
 export async function claimMoLine(db: SqlDb, today: string): Promise<boolean> {
-  const rows = (await db.all("SELECT value FROM setting WHERE key = ?", KEY)) as { value: string }[];
+  const rows = (await db.all("SELECT value FROM setting WHERE key = ?", KEY)) as {
+    value: string;
+  }[];
   if (rows[0]?.value === today) return false;
   await db.run("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)", KEY, today);
   return true;

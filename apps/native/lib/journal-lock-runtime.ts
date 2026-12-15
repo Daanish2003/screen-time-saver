@@ -4,10 +4,18 @@
  */
 export type AuthResult = "ok" | "failed" | "unavailable";
 
-function module_(): any | null {
+interface LocalAuth {
+  hasHardwareAsync(): Promise<boolean>;
+  isEnrolledAsync(): Promise<boolean>;
+  authenticateAsync(o: {
+    promptMessage: string;
+    disableDeviceFallback: boolean;
+  }): Promise<{ success: boolean }>;
+}
+
+function module_(): LocalAuth | null {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    return require("expo-local-authentication");
+    return require("expo-local-authentication") as LocalAuth;
   } catch {
     return null;
   }

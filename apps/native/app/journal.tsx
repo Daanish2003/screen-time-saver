@@ -13,6 +13,7 @@ import {
   loadEntries,
   saveEntry,
 } from "@/lib/journal-store";
+import { loadReflections, type Reflection } from "@/lib/prompt-set-store";
 import { reporter } from "@/lib/log";
 import { dayOf } from "@/lib/usage";
 import { spacing } from "@/theme";
@@ -26,6 +27,7 @@ export default function Journal() {
   const [lockMessage, setLockMessage] = useState<string | null>(null);
   const [fields, setFields] = useState<Fields>(EMPTY);
   const [past, setPast] = useState<JournalEntry[]>([]);
+  const [reflections, setReflections] = useState<Reflection[]>([]);
   const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -41,6 +43,7 @@ export default function Journal() {
       });
     }
     setPast((await loadEntries(db)).filter((e) => e.day !== dayOf(Date.now())).slice(0, 14));
+    setReflections((await loadReflections(db)).slice(0, 14));
   }, []);
 
   const unlock = useCallback(async () => {
@@ -119,8 +122,16 @@ export default function Journal() {
       </QCard>
       {past.map((e) => (
         <QCard key={e.day} style={{ gap: spacing.xs }}>
-          <QText variant="label">{e.day}</QText>
+          <QText variant="label">{e.tag ? `${e.day} · ${e.tag}` : e.day}</QText>
           {[e.wentWell, e.wasHard, e.willChange, e.text].filter(Boolean).map((line, i) => (
+            <QText key={i}>{line}</QText>
+          ))}
+        </QCard>
+      ))}
+      {reflections.map((r) => (
+        <QCard key={r.id} testID={`reflection-${r.id}`} style={{ gap: spacing.xs }}>
+          <QText variant="label">{`${r.day} · ${r.title}`}</QText>
+          {r.answers.map((line, i) => (
             <QText key={i}>{line}</QText>
           ))}
         </QCard>

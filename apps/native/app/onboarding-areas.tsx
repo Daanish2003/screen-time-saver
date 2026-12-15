@@ -12,7 +12,7 @@ import {
   MAX_ONBOARDING_AREAS,
   type HabitTemplate,
 } from "@/lib/area-onboarding";
-import type { Area } from "@/lib/areas";
+import type { Area, AreaId } from "@/lib/areas";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
 import { spacing } from "@/theme";
@@ -39,7 +39,7 @@ export default function OnboardingAreas() {
       .catch(reporter("onboarding-areas"));
   }, []);
 
-  const templatesFor = (id: string) => AREA_TEMPLATES[id] ?? [CUSTOM_AREA_TEMPLATE];
+  const templatesFor = (id: string) => AREA_TEMPLATES[id as AreaId] ?? [CUSTOM_AREA_TEMPLATE];
   const picked = Object.keys(drafts);
 
   const toggle = (id: string) =>

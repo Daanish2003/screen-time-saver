@@ -3,10 +3,13 @@
  * the owner can hide any and add up to two of their own. Pure; the database side is ./area-store.
  */
 
+/** The five default Areas. Custom Areas have their own generated ids. */
+export type AreaId = "body" | "mind" | "craft" | "people" | "money";
+
 export const MAX_CUSTOM_AREAS = 2;
 export const MAX_AREA_NAME_LENGTH = 24;
 /** Habits made before v4 (and Habits created without a choice) live here. */
-export const DEFAULT_AREA_ID = "mind";
+export const DEFAULT_AREA_ID: AreaId = "mind";
 
 export interface Area {
   id: string;

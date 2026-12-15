@@ -28,6 +28,7 @@ export interface MeasurementEntry {
 }
 
 export const BACKFILL_DAYS = 7;
+export const BACKFILL_MESSAGE = `You can log today or the last ${BACKFILL_DAYS} days.`;
 /** "Maintain" counts as meeting the target within this fraction of it. */
 export const MAINTAIN_TOLERANCE = 0.05;
 
