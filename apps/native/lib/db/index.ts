@@ -6,6 +6,7 @@ import { drainQueue } from "../drain";
 import type { NudgeRow } from "../nudges";
 import { newId } from "../uuid";
 import { event, nudge } from "../wire";
+import { insertBlockEventWithNote, type IntentNoteDb } from "./intent-note-store";
 import { migrate } from "./migrations";
 import { insertNudgeWithAward, type NudgeDb } from "./nudge-store";
 
@@ -36,20 +37,15 @@ export async function transaction(fn: () => Promise<void>): Promise<void> {
 /** Called on app open: native event queue -> SQLite. */
 export async function drainNativeEvents(): Promise<number> {
   const db = await getDb();
+  const noteDb: IntentNoteDb = {
+    run: (sql, ...params) => db.runAsync(sql, ...params).then(() => undefined),
+  };
   const rows = await drainQueue({
     read: () => Blocker.getBlockEvents(),
     remove: (n) => Blocker.removeBlockEvents(n),
     parse: event.parse,
     transaction,
-    insert: async (e) => {
-      await db.runAsync(
-        "INSERT OR IGNORE INTO block_event (at_millis, pkg, outcome, reason) VALUES (?, ?, ?, ?)",
-        e.atMillis,
-        e.pkg,
-        e.outcome,
-        e.reason,
-      );
-    },
+    insert: (e) => insertBlockEventWithNote(noteDb, e, newId, Date.now()),
   });
   return rows.length;
 }
@@ -102,4 +98,15 @@ export async function recentBlockEvents(limit = 100): Promise<BlockEventRow[]> {
     outcome: r.outcome,
     reason: r.reason,
   }));
+}
+
+/** Every intent note, newest first (for the data export; local only). */
+export async function loadIntentNotes(): Promise<
+  { id: string; atMillis: number; pkg: string; note: string }[]
+> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ id: string; at_millis: number; pkg: string; note: string }>(
+    "SELECT id, at_millis, pkg, note FROM intent_note ORDER BY at_millis DESC",
+  );
+  return rows.map((r) => ({ id: r.id, atMillis: r.at_millis, pkg: r.pkg, note: r.note }));
 }

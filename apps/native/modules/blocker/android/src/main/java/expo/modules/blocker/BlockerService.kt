@@ -256,14 +256,18 @@ class BlockerService : Service(), BlockScreenActions {
     }
   }
 
-  override fun continueWith(pkg: String, reason: String) {
+  override fun continueWith(pkg: String, reason: String, note: String?) {
     val pass = engine.grantPass(pkg, Schedules.stronger(BlockerPrefs.mode(this), Schedules.modeFor(SystemClock, BlockerPrefs.loadSchedules(this), pkg)), reason) ?: return
-    val event = recorder.outcome(pkg, Outcome.CONTINUED, reason)
+    val event = recorder.outcome(pkg, Outcome.CONTINUED, reason, note)
     BlockerLog.i(this, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     host.remove()
     nudges.arm(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
-    timers.passExpires(pkg, pass.expiresAtMillis) { if (connected && fg.current == pkg) reevaluate(pkg) }
+    timers.passExpires(pkg, pass.expiresAtMillis) {
+      // The intent note returns as a notification when the Pass ends (nothing leaves the device).
+      IntentNotifier.show(this, pkg, event.note)
+      if (connected && fg.current == pkg) reevaluate(pkg)
+    }
   }
 
   override fun goBack(pkg: String) {

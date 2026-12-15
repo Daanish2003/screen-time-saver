@@ -33,6 +33,15 @@ describe("wire format", () => {
     expect(JSON.parse(line).v).toBe(WIRE_VERSION);
   });
 
+  it("carries an optional intent note and leaves it out when skipped", () => {
+    const e = { atMillis: 5, pkg: "com.x", outcome: "CONTINUED" as const, reason: "Bored" };
+    expect(event.encode({ ...e, note: null })).toBe(
+      '{"v":1,"at":5,"pkg":"com.x","outcome":"CONTINUED","reason":"Bored"}',
+    );
+    const withNote = { ...e, note: "check the score" };
+    expect(event.parse(event.encode(withNote))).toEqual(withNote);
+  });
+
   it("round-trips control characters", () => {
     const e = { atMillis: 5, pkg: "com.x", outcome: "CONTINUED" as const, reason: 'a\nb\u0001"\\' };
     expect(event.parse(event.encode(e))).toEqual(e);

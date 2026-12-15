@@ -26,6 +26,8 @@ export interface BlockEventRow {
   pkg: string;
   outcome: BlockOutcome;
   reason: string | null;
+  /** Optional "what will you do in this app?" note; local-only, never sent anywhere. */
+  note?: string | null;
 }
 
 /** A Stay: one continuous span in the foreground in one app, recorded by the service. */
@@ -157,7 +159,7 @@ const sortedNums = (xs: number[]) => [...xs].sort((a, b) => a - b);
 
 /** A Block outcome. */
 export const event: Codec<BlockEventRow> = codec(
-  (e) => line({ at: e.atMillis, pkg: e.pkg, outcome: e.outcome, reason: e.reason }),
+  (e) => line({ at: e.atMillis, pkg: e.pkg, outcome: e.outcome, reason: e.reason, note: e.note }),
   (o) =>
     isInt(o.at) && isStr(o.pkg) && oneOf(OUTCOMES, o.outcome)
       ? {
@@ -165,6 +167,7 @@ export const event: Codec<BlockEventRow> = codec(
           pkg: o.pkg,
           outcome: o.outcome,
           reason: isStr(o.reason) ? o.reason : null,
+          ...(isStr(o.note) ? { note: o.note } : {}),
         }
       : null,
   (s) => {

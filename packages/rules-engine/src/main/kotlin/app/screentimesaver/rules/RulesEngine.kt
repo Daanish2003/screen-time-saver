@@ -82,7 +82,7 @@ class InMemoryPassStore : PassStore {
 }
 
 /** A record that a Block was triggered (app, time, outcome, and the reason chip when continuing). */
-data class BlockEvent(val pkg: String, val atMillis: Long, val outcome: Outcome, val reason: String? = null) {
+data class BlockEvent(val pkg: String, val atMillis: Long, val outcome: Outcome, val reason: String? = null, val note: String? = null) {
     fun toLine(): String = Wire.event.encode(this)
 
     companion object {
@@ -239,8 +239,8 @@ class RulesEngine(
         return passes.grants(pkg).map { it + passMillis() }.filter { it > now }.maxOrNull()
     }
 
-    fun recordOutcome(pkg: String, outcome: Outcome, reason: String? = null): BlockEvent =
-        BlockEvent(pkg, clock.nowMillis(), outcome, reason)
+    fun recordOutcome(pkg: String, outcome: Outcome, reason: String? = null, note: String? = null): BlockEvent =
+        BlockEvent(pkg, clock.nowMillis(), outcome, reason, IntentNote.sanitize(note))
 
     fun passesToday(pkg: String): Int {
         val today = clock.dayOf(clock.nowMillis())

@@ -41,11 +41,11 @@ object Wire {
 
     val event: Codec<BlockEvent> = object : JsonCodec<BlockEvent>() {
         override fun encode(value: BlockEvent) =
-            MiniJson.line("at" to value.atMillis, "pkg" to value.pkg, "outcome" to value.outcome.name, "reason" to value.reason)
+            MiniJson.line("at" to value.atMillis, "pkg" to value.pkg, "outcome" to value.outcome.name, "reason" to value.reason, "note" to value.note)
 
         override fun fromJson(o: Map<String, Any?>): BlockEvent? {
             val outcome = Outcome.entries.firstOrNull { it.name == o.str("outcome") } ?: return null
-            return BlockEvent(o.str("pkg") ?: return null, o.long("at") ?: return null, outcome, o.str("reason"))
+            return BlockEvent(o.str("pkg") ?: return null, o.long("at") ?: return null, outcome, o.str("reason"), o.str("note"))
         }
 
         override fun fromLegacy(line: String): BlockEvent? {
