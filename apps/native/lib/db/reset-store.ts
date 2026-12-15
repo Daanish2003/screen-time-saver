@@ -1,5 +1,5 @@
 import { insertAward } from "../awards";
-import { recordEvent, type EventReader } from "../progress-events";
+import { recordEvent } from "../progress-events";
 import {
   PRESET_TRIGGERS,
   RESET_LENGTHS,
@@ -11,10 +11,9 @@ import {
   type ResetProgram,
   type UrgeOutcome,
 } from "../reset";
+import { daysToString } from "../schedules";
 import { dayOf } from "../usage";
-
-/** The slice of a SQLite connection the Reset store needs (tests supply node:sqlite). */
-export type ResetDb = EventReader;
+import type { SqlDb } from "./sql-writer";
 
 /** Badge id unlocked when a program completes. */
 export const RESET_BADGE_ID = "reset-complete";
@@ -64,7 +63,7 @@ export interface NewProgram {
 }
 
 /** The program in progress, or null. */
-export async function activeProgram(db: ResetDb): Promise<ResetProgram | null> {
+export async function activeProgram(db: SqlDb): Promise<ResetProgram | null> {
   const rows = (await db.all(
     `SELECT ${COLS} FROM reset_program WHERE status = 'active' LIMIT 1`,
   )) as ProgramRow[];
@@ -77,7 +76,7 @@ export async function activeProgram(db: ResetDb): Promise<ResetProgram | null> {
  * had are never recorded, so ending the program leaves them alone. The caller re-mirrors the Blocker.
  */
 export async function startProgram(
-  db: ResetDb,
+  db: SqlDb,
   p: NewProgram,
   nowMillis: number,
   newId: () => string,
@@ -134,7 +133,7 @@ export async function startProgram(
         `INSERT INTO schedule (id, days, start_min, end_min, mode, pkg, group_id, enabled, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
         id,
-        [...sched.days].sort((a, b) => a - b).join(""),
+        daysToString(sched.days),
         sched.startMin,
         sched.endMin,
         sched.mode,
@@ -155,7 +154,7 @@ export async function startProgram(
 }
 
 /** Removes exactly the Blocks and Schedules this program created (and the Block's Habit gate). Idempotent. */
-export async function removeProgramRules(db: ResetDb, programId: string): Promise<void> {
+export async function removeProgramRules(db: SqlDb, programId: string): Promise<void> {
   const rows = (await db.all(
     "SELECT kind, ref FROM reset_created WHERE program_id = ?",
     programId,
@@ -172,7 +171,7 @@ export async function removeProgramRules(db: ResetDb, programId: string): Promis
 }
 
 /** Every marked day of a program, oldest first. */
-export async function programDays(db: ResetDb, programId: string): Promise<ResetDay[]> {
+export async function programDays(db: SqlDb, programId: string): Promise<ResetDay[]> {
   return (await db.all(
     "SELECT date, result FROM reset_day WHERE program_id = ? ORDER BY date",
     programId,
@@ -185,7 +184,7 @@ export async function programDays(db: ResetDb, programId: string): Promise<Reset
  * earns nothing, loses nothing and never ends the program. Marking the last day completes it.
  */
 export async function markDay(
-  db: ResetDb,
+  db: SqlDb,
   program: ResetProgram,
   date: string,
   result: DayResult,
@@ -219,7 +218,7 @@ export async function markDay(
 
 /** Completes a program: status, the Badge and the bonus Award. Idempotent. */
 export async function completeProgram(
-  db: ResetDb,
+  db: SqlDb,
   programId: string,
   nowMillis: number,
 ): Promise<void> {
@@ -245,7 +244,7 @@ export async function completeProgram(
 
 /** Ends a program early. History stays; nothing is earned. */
 export async function abandonProgram(
-  db: ResetDb,
+  db: SqlDb,
   programId: string,
   nowMillis: number,
 ): Promise<void> {
@@ -272,7 +271,7 @@ export interface Urge {
 export type NewUrge = Omit<Urge, "id" | "loggedAt">;
 
 /** Presets first, then the owner's own Triggers (oldest first). */
-export async function listTriggers(db: ResetDb): Promise<string[]> {
+export async function listTriggers(db: SqlDb): Promise<string[]> {
   const own = (await db.all("SELECT name FROM urge_trigger ORDER BY created_at, name")) as {
     name: string;
   }[];
@@ -280,7 +279,7 @@ export async function listTriggers(db: ResetDb): Promise<string[]> {
 }
 
 /** Remembers an owner Trigger; presets and repeats are ignored. */
-export async function addTrigger(db: ResetDb, name: string, nowMillis: number): Promise<void> {
+export async function addTrigger(db: SqlDb, name: string, nowMillis: number): Promise<void> {
   const n = name.trim();
   if (!n || PRESET_TRIGGERS.includes(n)) return;
   await db.run("INSERT OR IGNORE INTO urge_trigger (name, created_at) VALUES (?, ?)", n, nowMillis);
@@ -288,7 +287,7 @@ export async function addTrigger(db: ResetDb, name: string, nowMillis: number): 
 
 /** Saves an Urge. Resisting is an `urge.resisted` event (small XP); giving in earns and loses nothing. */
 export async function logUrge(
-  db: ResetDb,
+  db: SqlDb,
   u: NewUrge,
   nowMillis: number,
   newId: () => string,
@@ -319,7 +318,7 @@ export async function logUrge(
   return urge;
 }
 
-export async function recentUrges(db: ResetDb, limit = 50): Promise<Urge[]> {
+export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
   const rows = (await db.all(
     "SELECT id, logged_at, trigger_name, intensity, outcome, note, pkg FROM urge ORDER BY logged_at DESC, id LIMIT ?",
     limit,

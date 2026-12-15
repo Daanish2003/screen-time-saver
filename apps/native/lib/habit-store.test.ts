@@ -1,3 +1,4 @@
+import type { SqlDb } from "./db/sql-writer";
 // @vitest-environment node
 // @ts-ignore node:sqlite types are not installed (test-only, runs under Node)
 import { DatabaseSync } from "node:sqlite";
@@ -15,7 +16,6 @@ import {
   nextDue,
   setIdentity,
   updateHabit,
-  type HabitDb,
 } from "./habit-store";
 import { MAX_ACTIVE_HABITS } from "./habits";
 import { loadProgressEvents } from "./progress-events";
@@ -24,7 +24,7 @@ function fresh() {
   const raw = new DatabaseSync(":memory:");
   raw.exec("PRAGMA foreign_keys = ON");
   for (const m of MIGRATIONS) raw.exec(m);
-  const db: HabitDb = {
+  const db: SqlDb = {
     run: async (sql, ...p) => void raw.prepare(sql).run(...p),
     all: async (sql, ...p) => raw.prepare(sql).all(...p),
   };

@@ -3,8 +3,9 @@
  * scheduled days. Off by default, opted in per Habit. Pure planning plus the opt-in store; the
  * expo-notifications side is ./reminder-runtime. Times are device-local.
  */
-import type { HabitDb } from "./habit-store";
-import { orderedHabits, type Habit } from "./habits";
+import type { SqlDb } from "./db/sql-writer";
+import { daysFromString } from "./schedules";
+import { isActive, orderedHabits, type Habit } from "./habits";
 
 export interface PlannedReminder {
   habitId: string;
@@ -17,7 +18,7 @@ export interface PlannedReminder {
 }
 
 /** Does the Habit have something to remind at (an active Habit with a time Cue)? */
-export const canRemind = (h: Habit) => h.archivedAt === null && h.cue.kind === "time";
+export const canRemind = (h: Habit) => isActive(h) && h.cue.kind === "time";
 
 export function planReminders(habits: Habit[], enabled: Set<string>): PlannedReminder[] {
   const out: PlannedReminder[] = [];
@@ -25,8 +26,7 @@ export function planReminders(habits: Habit[], enabled: Set<string>): PlannedRem
     if (!enabled.has(h.id) || h.cue.kind !== "time") continue;
     const m = /^(\d{1,2}):(\d{2})$/.exec(h.cue.time);
     if (!m) continue;
-    for (const ch of h.activeDays) {
-      const iso = Number(ch);
+    for (const iso of daysFromString(h.activeDays)) {
       out.push({
         habitId: h.id,
         title: h.name,
@@ -40,7 +40,7 @@ export function planReminders(habits: Habit[], enabled: Set<string>): PlannedRem
   return out;
 }
 
-export async function loadReminderIds(db: HabitDb): Promise<Set<string>> {
+export async function loadReminderIds(db: SqlDb): Promise<Set<string>> {
   const rows = (await db.all("SELECT habit_id FROM habit_reminder WHERE enabled = 1")) as {
     habit_id: string;
   }[];
@@ -48,7 +48,7 @@ export async function loadReminderIds(db: HabitDb): Promise<Set<string>> {
 }
 
 export async function setReminder(
-  db: HabitDb,
+  db: SqlDb,
   habitId: string,
   enabled: boolean,
   now: number,

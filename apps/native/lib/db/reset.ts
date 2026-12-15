@@ -12,15 +12,13 @@ import {
   startProgram,
   type NewProgram,
   type NewUrge,
-  type ResetDb,
   type Urge,
 } from "./reset-store";
 import { mirrorBlocklist } from "./rules";
-import { sqlWriter } from "./sql-writer";
+import { sqlDb, type SqlDb } from "./sql-writer";
 
-async function resetDb(): Promise<ResetDb> {
-  const db = await getDb();
-  return { ...sqlWriter(db), all: (sql, ...p) => db.getAllAsync(sql, ...p) };
+async function resetDb(): Promise<SqlDb> {
+  return sqlDb(await getDb());
 }
 
 /** App-facing Reset API: the functions of ./reset-store on the app database. */

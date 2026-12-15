@@ -39,16 +39,25 @@ export function scheduleLines(schedules: ScheduleRow[], blocklist: Block[]): str
   return lines;
 }
 
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** ISO weekday labels, Monday first (index = ISO weekday - 1). The one copy for every screen. */
+export const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** Stored form of a set of ISO weekdays: sorted digits, e.g. [5, 1, 3] to "135". */
+export const daysToString = (days: number[]): string =>
+  [...new Set(days)].sort((a, b) => a - b).join("");
+
+/** ISO weekdays of a stored "135" string. */
+export const daysFromString = (s: string): number[] =>
+  s.split("").map(Number).filter(Number.isInteger);
 
 export function describeDays(days: number[]): string {
-  const sorted = [...new Set(days)].sort((a, b) => a - b).join("");
+  const sorted = daysToString(days);
   if (sorted === "1234567") return "Every day";
   if (sorted === "12345") return "Weekdays";
   if (sorted === "67") return "Weekends";
   return sorted
     .split("")
-    .map((d) => DAY_NAMES[Number(d) - 1])
+    .map((d) => WEEKDAY_NAMES[Number(d) - 1])
     .join(", ");
 }
 

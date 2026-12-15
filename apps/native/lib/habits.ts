@@ -44,7 +44,8 @@ export interface HabitLog {
 export const RECOVERY_PROMPT =
   "Missed yesterday. Do the Starter version today to keep your streak.";
 
-const isActive = (h: Habit) => h.archivedAt === null;
+/** An active (not archived) Habit. */
+export const isActive = (h: Habit) => h.archivedAt === null;
 
 /** ISO weekday (1 = Monday ... 7 = Sunday) of a YYYY-MM-DD day. */
 export function isoWeekday(day: string): number {

@@ -4,7 +4,7 @@
  * feature sent an event. Pure; the database side lives in ./db/progress-events.
  */
 import { insertAward, type NewAward } from "./awards";
-import type { SqlWriter } from "./db/sql-writer";
+import type { SqlDb, SqlWriter } from "./db/sql-writer";
 import { addDays } from "./progress";
 import { dayOf } from "./usage";
 import { newId } from "./uuid";
@@ -98,11 +98,6 @@ export function sourceStreak(events: ProgressEvent[], source: string, today: str
 
 // ---- recording ---------------------------------------------------------------------------------
 
-/** The slice of a SQLite connection that loading events needs. */
-export interface EventReader extends SqlWriter {
-  all(sql: string, ...params: (string | number | null)[]): Promise<unknown[]>;
-}
-
 /**
  * The single entry point for progress events. Appends the event and the Award it earns (if any);
  * recording the same event again is a no-op.
@@ -120,7 +115,7 @@ export async function recordEvent(db: SqlWriter, e: ProgressEvent): Promise<void
 }
 
 /** Every recorded event, oldest first. */
-export async function loadProgressEvents(db: EventReader): Promise<ProgressEvent[]> {
+export async function loadProgressEvents(db: SqlDb): Promise<ProgressEvent[]> {
   const rows = (await db.all(
     "SELECT type, source, source_id, at_millis FROM progress_event ORDER BY at_millis, source_id",
   )) as { type: ProgressEventType; source: string; source_id: string; at_millis: number }[];
