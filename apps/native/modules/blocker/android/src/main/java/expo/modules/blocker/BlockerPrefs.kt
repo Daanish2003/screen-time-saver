@@ -40,7 +40,10 @@ object BlockerPrefs {
   private const val MAX_EVENTS = 500
   private const val MAX_STAYS = 5000
 
-  private fun prefs(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+  private fun prefs(c: Context): android.content.SharedPreferences {
+    SystemClock.install(c) // every rules entry point reads prefs first, so the tamper-guarded clock is ready
+    return c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+  }
 
   fun saveBlocklist(c: Context, packages: List<String>) {
     prefs(c).edit().putStringSet("blocklist", Blocklist.of(packages).packages).apply()
@@ -391,6 +394,12 @@ object BlockerPrefs {
   @Synchronized
   fun recordGapIfStale(c: Context, now: Long = System.currentTimeMillis()) {
     val gap = Gaps.detect(lastHeartbeat(c), now) ?: return
+    setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
+  }
+
+  /** An Unprotected gap from a device clock change (see [SystemClock]); same key and JSON as the heartbeat gaps. */
+  @Synchronized
+  fun recordGap(c: Context, gap: app.screentimesaver.rules.Gap) {
     setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), gap)))
   }
 
