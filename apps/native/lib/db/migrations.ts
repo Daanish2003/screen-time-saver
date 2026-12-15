@@ -394,6 +394,16 @@ export const MIGRATIONS: string[] = [
     updated_at INTEGER NOT NULL
   );
   CREATE UNIQUE INDEX book_one_active ON book (habit_id) WHERE status = 'active'`,
+
+  // v4 Craft, People and Money extras (ticket #135). Additive. habit_id is the Habit a Focus
+  // Session was labelled with (set once its minutes were logged); reach_out_name holds up to ten
+  // typed names for the Reach out Habit (no contacts access).
+  `ALTER TABLE focus_session ADD COLUMN habit_id TEXT`,
+  `CREATE TABLE reach_out_name (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
