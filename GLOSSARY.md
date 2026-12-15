@@ -1,6 +1,6 @@
 # Stillquest
 
-A personal Android app that helps one person spend less time on distracting apps by blocking them, limiting them and rewarding restraint.
+A personal, local-first Android self-improvement app: it helps one person build habits, change behaviour and track progress across the areas of their life, with screen-time blocking as one of its tools.
 
 ## Language
 
@@ -86,7 +86,7 @@ _Avoid_: Vacation mode, snooze
 
 **Reason log**:
 The record of reasons chosen on the Block screen, shown in Insights.
-_Avoid_: Journal
+_Avoid_: Journal entry, diary
 
 **Stay**:
 One continuous period in a single app; it ends after 60 seconds away.
@@ -147,3 +147,36 @@ _Avoid_: Cause, Cue
 **Weekly review**:
 A once-a-week look back at each Habit, where the owner picks to keep, shrink or drop it.
 _Avoid_: Report (the Sunday report is the Blocker's)
+
+**Area**:
+A named part of life the owner is improving (such as Body, Craft, People or Mind) that groups Habits; it is a label, not a tab.
+_Avoid_: Category, module, goal
+
+**Measurement**:
+An optional number a Habit logs each day or week (such as weight or words written) so progress shows as a trend, not only done or missed.
+_Avoid_: Metric, stat
+
+**Journal entry**:
+One private entry per day, made of optional prompt answers and free text; saving it logs the journal Habit.
+_Avoid_: Diary, note, Reason log
+
+**Goal**:
+An outcome the owner wants (such as finishing a novel), with an Area, an optional date and up to 5 milestones, served by linked Habits; at most 3 are active.
+_Avoid_: Target, objective
+
+**Life wheel**:
+A monthly 1 to 10 rating of each visible Area, shown beside last month's.
+_Avoid_: Score, assessment
+
+**Project**:
+A novel the owner is writing, tracked as a words-per-day Habit with a chapter count; at most 3 are active.
+_Avoid_: Book (a Book is something read)
+
+
+**Rank**:
+A letter (E to S) derived from Level, shown on the You tab; it never goes down.
+_Avoid_: Tier, grade
+
+**Stat**:
+An Area's own score, grown from the XP earned in that Area, shown on the You tab.
+_Avoid_: Attribute
