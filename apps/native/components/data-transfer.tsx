@@ -72,11 +72,17 @@ export function DataTransfer({ onImported }: { onImported: () => void }) {
         Export everything to one file you keep. Import it on a new phone to restore Streaks, Points,
         history and settings.
       </QText>
-      <QButton testID="export-data" label="Export data" onPress={doExport} loading={busy} />
+      <QButton
+        testID="export-data"
+        label="Export data"
+        variant="secondary"
+        onPress={doExport}
+        loading={busy}
+      />
       <QButton
         testID="import-data"
         label="Import data"
-        variant="secondary"
+        variant="ghost"
         onPress={doImport}
         loading={busy}
       />

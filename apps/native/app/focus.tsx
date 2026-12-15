@@ -14,7 +14,7 @@ import { minutes } from "@/lib/usage";
 import { spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
 
-import Blocker from "../../modules/blocker";
+import Blocker from "../modules/blocker";
 import { reporter } from "@/lib/log";
 
 const OUTCOME_LABEL = {
@@ -54,7 +54,7 @@ export default function Focus() {
   };
 
   return (
-    <QScreen title="Focus">
+    <QScreen pushed>
       {session ? (
         <QCard style={{ gap: spacing.md }}>
           <QText variant="title" accessibilityRole="header">

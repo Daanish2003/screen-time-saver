@@ -31,6 +31,7 @@ describe("defaults", () => {
       nudgeContinuousMinutes: 10,
       nudgeOpensPerHour: 6,
       sundayReportEnabled: true,
+      dailyGoalMinutes: 180,
     });
   });
 });

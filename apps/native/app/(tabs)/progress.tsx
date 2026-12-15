@@ -4,9 +4,9 @@ import {
   QButton,
   QCard,
   QLoading,
+  QProgressBar,
   QScreen,
   QSkeletonCard,
-  QStatTile,
   QText,
 } from "@/components/ui";
 import type { HabitResetInsights } from "@/lib/habit-reset-insights";
@@ -15,6 +15,7 @@ import { weeklySummary } from "@/lib/insights";
 import { WEEKDAY_NAMES } from "@/lib/schedules";
 import { formatMinutes, minutes } from "@/lib/usage";
 import { useInsightsData } from "@/lib/use-insights-data";
+import { useScreenTimeToday } from "@/lib/use-screen-time-today";
 import { radius, spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
 
@@ -119,13 +120,14 @@ function HabitsAndReset({ data }: { data: HabitResetInsights }) {
 
 const row = { flexDirection: "row", justifyContent: "space-between", gap: spacing.md } as const;
 
-export default function InsightsScreen() {
+export default function ProgressScreen() {
   const { colors } = useQuestTheme();
-  const { data, habitReset, labels, tiles } = useInsightsData();
+  const { data, habitReset, labels } = useInsightsData();
+  const today = useScreenTimeToday();
 
   if (!data) {
     return (
-      <QScreen title="Insights">
+      <QScreen title="Progress">
         <QLoading label="Loading your week" />
         <QSkeletonCard lines={3} />
         <QSkeletonCard />
@@ -144,22 +146,23 @@ export default function InsightsScreen() {
   };
 
   return (
-    <QScreen title="Insights">
-      <View
-        testID="insights-tiles"
-        style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}
-      >
-        {tiles.map((t) => (
-          <QStatTile
-            key={t.id}
-            testID={`tile-${t.id}`}
-            label={t.label}
-            value={t.value}
-            hint={t.hint}
-            a11y={t.a11y}
-          />
-        ))}
-      </View>
+    <QScreen title="Progress">
+      <QCard testID="progress-today" style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Screen time today
+        </QText>
+        <QText testID="progress-today-value">
+          {formatMinutes(today.total)} of {formatMinutes(today.goal)} goal
+        </QText>
+        <QProgressBar
+          fraction={today.goal > 0 ? today.total / today.goal : 0}
+          tone={today.total > today.goal ? "danger" : "primary"}
+          label={`Screen time today, ${formatMinutes(today.total)} of ${formatMinutes(today.goal)} goal`}
+        />
+        <QText variant="caption" tone="muted">
+          Change the goal in You, then Settings.
+        </QText>
+      </QCard>
 
       <QCard style={{ gap: spacing.md }}>
         <QText variant="title" accessibilityRole="header">
@@ -270,7 +273,7 @@ export default function InsightsScreen() {
 
       <QCard style={{ gap: spacing.sm }}>
         <QText variant="title" accessibilityRole="header">
-          Unprotected gaps
+          Times blocking was off
         </QText>
         {data.gaps.length === 0 ? (
           <QText tone="muted">Blocking was on all week.</QText>
@@ -287,7 +290,12 @@ export default function InsightsScreen() {
 
       {habitReset && <HabitsAndReset data={habitReset} />}
 
-      <QButton testID="share-weekly" label="Share weekly summary" onPress={share} />
+      <QButton
+        testID="share-weekly"
+        label="Share weekly summary"
+        variant="secondary"
+        onPress={share}
+      />
     </QScreen>
   );
 }

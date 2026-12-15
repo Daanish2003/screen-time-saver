@@ -1,49 +1,146 @@
-import { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { View } from "react-native";
-import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { QChip } from "@/components/ui";
+import { BlockingOffBanner } from "@/components/blocking-off-banner";
+import { QButton, QCard, QLinkRow, QScreen, QText } from "@/components/ui";
+import { currentProgram } from "@/lib/db/reset";
+import { formatRemaining, remainingMillis } from "@/lib/focus";
+import { useFocusSession } from "@/lib/focus-runtime";
+import { useBlockingHealth } from "@/lib/health-runtime";
+import { reporter } from "@/lib/log";
+import { programState } from "@/lib/reset";
+import { parsePause } from "@/lib/schedules";
+import { dayOf } from "@/lib/usage";
 import { spacing } from "@/theme";
-import { useQuestTheme } from "@/theme/use-theme";
 
-import Apps from "./apps";
-import Focus from "./focus";
+import Blocker from "../../modules/blocker";
 
-const SECTIONS = [
-  { key: "apps", label: "Apps" },
-  { key: "focus", label: "Focus" },
-] as const;
-
-/** The Blocker tab: a switch between the Blocklist (Apps) and Focus Sessions, one screen each. */
+/**
+ * The Blocker tab: status (with the only Pause entry), one hero Start Focus card, then a list of
+ * the places that manage blocking. Each row opens its own screen.
+ */
 export default function BlockerTab() {
-  const insets = useSafeAreaInsets();
-  const { colors } = useQuestTheme();
-  const [section, setSection] = useState<(typeof SECTIONS)[number]["key"]>("apps");
+  const router = useRouter();
+  const { blockingOff } = useBlockingHealth();
+  const { session, now } = useFocusSession();
+  const [paused, setPaused] = useState(false);
+  const [reset, setReset] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      setPaused(parsePause(Blocker.getPause()) !== null);
+      currentProgram()
+        .then((c) => {
+          if (!c) return setReset(null);
+          const s = programState(c.program, c.days, dayOf(Date.now()));
+          setReset(`Day ${s.dayNumber} of ${s.length}`);
+        })
+        .catch(reporter("blocker-tab"));
+    }, []),
+  );
+
+  const statusText = paused ? "Paused" : blockingOff ? "Off" : "On";
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
-      <View
-        accessibilityRole="tablist"
-        style={{
-          flexDirection: "row",
-          gap: spacing.sm,
-          paddingHorizontal: spacing.xl,
-          paddingTop: spacing.md,
-        }}
+    <QScreen title="Blocker">
+      <BlockingOffBanner />
+
+      <QCard
+        testID="blocker-status"
+        style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
       >
-        {SECTIONS.map((s) => (
-          <QChip
-            key={s.key}
-            testID={`blocker-section-${s.key}`}
-            label={s.label}
-            selected={section === s.key}
-            onPress={() => setSection(s.key)}
-          />
-        ))}
+        <View style={{ flex: 1 }}>
+          <QText variant="label">Blocking status</QText>
+          <QText testID="blocker-status-value" tone={blockingOff && !paused ? "danger" : "default"}>
+            {statusText}
+          </QText>
+        </View>
+        <QButton
+          testID="pause-entry"
+          label={paused ? "Resume" : "Pause"}
+          accessibilityLabel={paused ? "Open Pause settings to resume blocking" : "Pause blocking"}
+          variant="ghost"
+          onPress={() => router.push("/pause")}
+        />
+      </QCard>
+
+      <QCard testID="start-focus" variant="hero" style={{ gap: spacing.md }}>
+        {session ? (
+          <>
+            <QText variant="label">
+              {session.mode === "BEAST" ? "Beast Mode running" : "Focus running"}
+            </QText>
+            <QText
+              variant="display"
+
+              accessibilityLabel={`${formatRemaining(remainingMillis(session, now))} remaining`}
+            >
+              {formatRemaining(remainingMillis(session, now))}
+            </QText>
+            <QButton
+              testID="focus-open"
+              label="Open session"
+              variant="primary"
+              size="lg"
+              onPress={() => router.push("/focus")}
+            />
+          </>
+        ) : (
+          <>
+            <QText variant="title" accessibilityRole="header">
+              Start Focus
+            </QText>
+            <QText>
+              A Focus Session blocks your whole Blocklist for a set time, with no Passes.
+            </QText>
+            <QButton
+              testID="focus-start"
+              label="Start Focus"
+              variant="primary"
+              size="lg"
+              onPress={() => router.push("/focus")}
+            />
+          </>
+        )}
+      </QCard>
+
+      <QCard style={{ gap: spacing.xs }}>
+        <QLinkRow
+          testID="link-apps"
+          label="Apps"
+          hint="Blocklist, Limits, Groups and apps that are never blocked"
+          onPress={() => router.push("/apps")}
+        />
+        <QLinkRow
+          testID="link-schedules"
+          label="Schedules"
+          hint="Block apps completely at set times"
+          onPress={() => router.push("/schedules")}
+        />
+        <QLinkRow
+          testID="link-reset"
+          label="Reset programs"
+          hint="A guided stretch away from one habit"
+          value={reset ?? undefined}
+          onPress={() => router.push(reset ? "/reset" : "/reset-start")}
+        />
+        <QLinkRow
+          testID="link-reason-log"
+          label="Reason log"
+          hint="Why you opened blocked apps"
+          onPress={() => router.push("/reason-log")}
+        />
+      </QCard>
+
+      <View style={{ alignItems: "center" }}>
+        <QButton
+          testID="urge-link"
+          label="I have an urge"
+          variant="ghost"
+          style={{ borderWidth: 0 }}
+          onPress={() => router.push("/urge")}
+        />
       </View>
-      {/* The inner screens add the top inset themselves; it is already applied above. */}
-      <SafeAreaInsetsContext.Provider value={{ ...insets, top: 0 }}>
-        {section === "apps" ? <Apps /> : <Focus />}
-      </SafeAreaInsetsContext.Provider>
-    </View>
+    </QScreen>
   );
 }

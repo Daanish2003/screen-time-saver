@@ -1,10 +1,10 @@
-import { reporter } from "@/lib/log";
-import { Card } from "heroui-native";
 import { useState } from "react";
-import { Pressable, Text } from "react-native";
 
+import { QButton, QCard, QText } from "@/components/ui";
 import { buyStreakFreeze } from "@/lib/db/freeze";
 import { FREEZE_COST, MAX_FREEZES } from "@/lib/freeze";
+import { reporter } from "@/lib/log";
+import { spacing } from "@/theme";
 
 /** Buy a Streak freeze token with Points. `held` is the tokens owned; `onBought` refreshes progress. */
 export function BuyFreeze({
@@ -34,21 +34,22 @@ export function BuyFreeze({
     }
   };
   return (
-    <Card variant="secondary" className="p-4 gap-2 mb-4">
-      <Card.Title>Streak freeze</Card.Title>
-      <Text testID="freeze-held" className="text-muted">
+    <QCard style={{ gap: spacing.sm }}>
+      <QText variant="title" accessibilityRole="header">
+        Streak freeze
+      </QText>
+      <QText testID="freeze-held" tone="muted">
         {held} held. A freeze covers one missed day so your Streak survives.
-      </Text>
-      <Pressable
+      </QText>
+      <QButton
         testID="buy-freeze"
-        onPress={buy}
-        disabled={disabled}
+        variant="secondary"
+        label={`Buy for ${FREEZE_COST} Points`}
         accessibilityLabel={`Buy a streak freeze for ${FREEZE_COST} Points`}
-        className={`px-3 py-2 rounded-lg bg-surface ${disabled ? "opacity-40" : ""}`}
-      >
-        <Text className="text-foreground">Buy for {FREEZE_COST} Points</Text>
-      </Pressable>
-      {message ? <Text className="text-muted">{message}</Text> : null}
-    </Card>
+        disabled={disabled}
+        onPress={buy}
+      />
+      {message ? <QText tone="muted">{message}</QText> : null}
+    </QCard>
   );
 }

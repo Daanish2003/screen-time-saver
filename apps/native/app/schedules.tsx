@@ -1,14 +1,15 @@
 import { useFocusEffect } from "expo-router";
-import { Button, Card, Chip } from "heroui-native";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
+
+import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
+import { spacing } from "@/theme";
 
 import { bedtimePreset } from "@/lib/bedtime";
 import { loadRules } from "@/lib/db/rules";
 import {
   addSchedule,
   drainPausePeriods,
-  recordPauseStart,
   deleteSchedule,
   loadSchedules,
   setScheduleEnabled,
@@ -36,7 +37,6 @@ export default function Schedules() {
   const [installed, setInstalled] = useState<InstalledApp[]>([]);
   const [active, setActive] = useState<string[]>([]);
   const [pause, setPause] = useState<PauseState | null>(null);
-  const [pauseNote, setPauseNote] = useState<string | null>(null);
 
   const [form, setForm] = useState(false);
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
@@ -109,101 +109,54 @@ export default function Schedules() {
     await refresh();
   };
 
-  const startPause = async (untilMillis: number | null) => {
-    const ok = Blocker.startPause(untilMillis);
-    setPauseNote(ok ? null : "Pause is not available during a Focus Session or Beast Mode.");
-    const started = parsePause(Blocker.getPause());
-    if (ok && started) await recordPauseStart(started.startMillis).catch(reporter("schedules"));
-    poll();
-  };
-  const endPause = async () => {
-    Blocker.endPause();
-    poll();
-    await drainPausePeriods().catch(reporter("schedules"));
-  };
-
   const matches = installed
     .filter((a) => query.length > 0 && a.label.toLowerCase().includes(query.toLowerCase()))
     .slice(0, 5);
 
-  return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      className="flex-1 bg-background"
-      contentContainerClassName="p-6 gap-4"
-    >
-      <Card variant="secondary" className="p-4 gap-2">
-        <Card.Title>Pause mode</Card.Title>
-        {pause ? (
-          <>
-            <Text testID="pause-status" className="text-foreground">
-              Paused since {new Date(pause.startMillis).toLocaleString()}
-              {pause.untilMillis ? `, until ${new Date(pause.untilMillis).toLocaleString()}` : ""}.
-              Blocks, Limits, Schedules and Nudges are off.
-            </Text>
-            <Button testID="pause-off" size="sm" onPress={endPause}>
-              <Button.Label>Resume blocking</Button.Label>
-            </Button>
-          </>
-        ) : (
-          <>
-            <Text testID="pause-status" className="text-muted">
-              Off. Pause suspends blocks, Limits, Schedules and Nudges, and freezes your Streak.
-            </Text>
-            <View className="flex-row gap-2">
-              <Button
-                testID="pause-day"
-                size="sm"
-                onPress={() => startPause(Date.now() + 86_400_000)}
-              >
-                <Button.Label>Pause for a day</Button.Label>
-              </Button>
-              <Button
-                testID="pause-on"
-                size="sm"
-                variant="secondary"
-                onPress={() => startPause(null)}
-              >
-                <Button.Label>Pause until I resume</Button.Label>
-              </Button>
-            </View>
-            {pauseNote && <Text className="text-danger">{pauseNote}</Text>}
-          </>
-        )}
-      </Card>
+  const chip = (testID: string, label: string, selected: boolean, onPress: () => void) => (
+    <QChip testID={testID} label={label} selected={selected} onPress={onPress} />
+  );
 
-      <Card variant="secondary" className="p-4 gap-2">
-        <View className="flex-row items-center justify-between">
-          <Card.Title>Schedules ({schedules.length})</Card.Title>
-          <Pressable testID="add-schedule" onPress={() => setForm((f) => !f)}>
-            <Text className="text-accent">{form ? "Cancel" : "+ Add schedule"}</Text>
-          </Pressable>
+  return (
+    <QScreen pushed>
+      <QCard style={{ gap: spacing.md }}>
+        <View
+          style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+        >
+          <QText variant="title" accessibilityRole="header">
+            Schedules ({schedules.length})
+          </QText>
+          <QButton
+            testID="add-schedule"
+            label={form ? "Cancel" : "+ Add schedule"}
+            variant="ghost"
+            onPress={() => setForm((f) => !f)}
+          />
         </View>
-        <Button testID="bedtime-preset" size="sm" variant="secondary" onPress={startBedtime}>
-          <Button.Label>Bedtime wind-down</Button.Label>
-        </Button>
+        <QText variant="caption" tone="muted">
+          A Schedule blocks an app or Group completely during set days and times.
+        </QText>
+        <QButton
+          testID="bedtime-preset"
+          label="Bedtime wind-down"
+          variant="secondary"
+          onPress={startBedtime}
+        />
         {schedules.length === 0 && !form && (
-          <Text className="text-muted">
-            No Schedules. Block a Group or app on set days and times.
-          </Text>
+          <QText tone="muted">No Schedules. Block a Group or app on set days and times.</QText>
         )}
         {schedules.map((s) => {
           const isActive = active.includes(s.id);
           return (
-            <View key={s.id} testID={`schedule-${s.id}`} className="gap-1 py-2">
-              <View className="flex-row items-center justify-between">
-                <Text className="text-foreground font-semibold flex-1" numberOfLines={1}>
+            <View key={s.id} testID={`schedule-${s.id}`} style={{ gap: spacing.xs }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                <QText variant="label" style={{ flex: 1 }} numberOfLines={1}>
                   {targetName(s)}
-                </Text>
-                {isActive && (
-                  <View pointerEvents="none" className="mr-2">
-                    <Chip variant="primary">
-                      <Chip.Label>{pause ? "Paused" : "Active now"}</Chip.Label>
-                    </Chip>
-                  </View>
-                )}
+                </QText>
+                {isActive && <QText tone="primary">{pause ? "Paused" : "Active now"}</QText>}
                 <Switch
                   testID={`schedule-switch-${s.id}`}
+                  accessibilityLabel={`${targetName(s)} schedule`}
                   value={s.enabled}
                   disabled={s.mode === "BEAST" && isActive}
                   onValueChange={async (v) => {
@@ -212,20 +165,23 @@ export default function Schedules() {
                   }}
                 />
               </View>
-              <Text className="text-muted">
+              <QText tone="muted">
                 {describeSchedule(s)} · {s.mode === "BEAST" ? "Beast Mode" : "Focus Session"}
-              </Text>
+              </QText>
               {s.mode === "BEAST" && isActive ? (
-                <Text className="text-muted">Beast Mode is on until this window closes.</Text>
+                <QText tone="muted">Beast Mode is on until this window closes.</QText>
               ) : (
                 <Pressable
                   testID={`delete-schedule-${s.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${targetName(s)} schedule`}
+                  style={{ minHeight: 48, justifyContent: "center" }}
                   onPress={async () => {
                     await deleteSchedule(s.id);
                     await refresh();
                   }}
                 >
-                  <Text className="text-danger">Remove</Text>
+                  <QText tone="danger">Remove</QText>
                 </Pressable>
               )}
             </View>
@@ -233,103 +189,98 @@ export default function Schedules() {
         })}
 
         {form && (
-          <View className="gap-2">
-            <View className="flex-row gap-2">
+          <View style={{ gap: spacing.md }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {DAY_LETTERS.map((letter, i) => {
                 const d = i + 1;
                 const on = days.includes(d);
                 return (
-                  <Pressable
+                  <QChip
                     key={d}
                     testID={`schedule-day-${DAY_NAMES[i]}`}
+                    label={letter}
+                    accessibilityLabel={DAY_NAMES[i]}
+                    selected={on}
                     onPress={() => setDays(on ? days.filter((x) => x !== d) : [...days, d])}
-                  >
-                    <View pointerEvents="none">
-                      <Chip variant={on ? "primary" : "secondary"}>
-                        <Chip.Label>{letter}</Chip.Label>
-                      </Chip>
-                    </View>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
-            <View className="flex-row gap-2">
-              <TextInput
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
+              <QInput
                 testID="schedule-start"
                 value={start}
                 onChangeText={setStart}
                 placeholder="From 09:00"
-                className="text-foreground border border-border rounded-lg px-3 py-2 flex-1"
+                style={{ flex: 1 }}
               />
-              <TextInput
+              <QInput
                 testID="schedule-end"
                 value={end}
                 onChangeText={setEnd}
                 placeholder="To 17:00"
-                className="text-foreground border border-border rounded-lg px-3 py-2 flex-1"
+                style={{ flex: 1 }}
               />
             </View>
             {startMin !== null && endMin !== null && endMin < startMin && (
-              <Text className="text-muted">Ends the next day.</Text>
+              <QText tone="muted">Ends the next day.</QText>
             )}
-            <View className="flex-row gap-2">
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
               {(["FOCUS", "BEAST"] as const).map((m) => (
-                <Pressable key={m} testID={`schedule-mode-${m}`} onPress={() => setMode(m)}>
-                  <View pointerEvents="none">
-                    <Chip variant={mode === m ? "primary" : "secondary"}>
-                      <Chip.Label>{m === "FOCUS" ? "Focus Session" : "Beast Mode"}</Chip.Label>
-                    </Chip>
-                  </View>
-                </Pressable>
+                <View key={m}>
+                  {chip(
+                    `schedule-mode-${m}`,
+                    m === "FOCUS" ? "Focus Session" : "Beast Mode",
+                    mode === m,
+                    () => setMode(m),
+                  )}
+                </View>
               ))}
             </View>
             {mode === "BEAST" && (
-              <Text className="text-muted">
+              <QText tone="muted">
                 Beast Mode has no early end: you cannot pause or leave until the window closes.
-              </Text>
+              </QText>
             )}
-            <Text className="text-muted">
+            <QText tone="muted">
               For {target ? targetName(target) : "(pick a Group or search an app)"}
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
+            </QText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
               {groups.map((g) => (
-                <Pressable
-                  key={g.id}
-                  testID={`schedule-target-group-${g.name}`}
-                  onPress={() => setTarget({ pkg: null, groupId: g.id })}
-                >
-                  <View pointerEvents="none">
-                    <Chip variant={target?.groupId === g.id ? "primary" : "secondary"}>
-                      <Chip.Label>{g.name}</Chip.Label>
-                    </Chip>
-                  </View>
-                </Pressable>
+                <View key={g.id}>
+                  {chip(`schedule-target-group-${g.name}`, g.name, target?.groupId === g.id, () =>
+                    setTarget({ pkg: null, groupId: g.id }),
+                  )}
+                </View>
               ))}
             </View>
-            <TextInput
+            <QInput
               testID="schedule-app-search"
               value={query}
               onChangeText={setQuery}
               placeholder="Search an app"
-              className="text-foreground border border-border rounded-lg px-3 py-2"
             />
             {matches.map((a) => (
               <Pressable
                 key={a.pkg}
                 testID={`schedule-target-${a.pkg}`}
+                accessibilityRole="button"
+                style={{ minHeight: 48, justifyContent: "center" }}
                 onPress={() => setTarget({ pkg: a.pkg, groupId: null })}
-                className="py-1"
               >
-                <Text className="text-foreground">{a.label}</Text>
+                <QText>{a.label}</QText>
               </Pressable>
             ))}
-            <Button testID="save-schedule" size="sm" isDisabled={!canSave} onPress={save}>
-              <Button.Label>Save schedule</Button.Label>
-            </Button>
-            {error && <Text className="text-danger">{error}</Text>}
+            <QButton
+              testID="save-schedule"
+              label="Save schedule"
+              disabled={!canSave}
+              onPress={save}
+            />
+            {error && <QText tone="danger">{error}</QText>}
           </View>
         )}
-      </Card>
-    </ScrollView>
+      </QCard>
+    </QScreen>
   );
 }

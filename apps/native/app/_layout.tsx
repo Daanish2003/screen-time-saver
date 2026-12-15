@@ -7,7 +7,6 @@ import { HeroUINativeProvider } from "heroui-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
-import { AppThemeProvider } from "@/contexts/app-theme-context";
 import { drainNativeEvents, drainNativeNudges, getDb } from "@/lib/db";
 import { LAUNCH_MAX_MS, settleWithin } from "@/lib/launch";
 import { watchDayState } from "@/lib/db/app-open";
@@ -41,12 +40,19 @@ function StackLayout() {
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
         headerTitleStyle: { color: colors.text },
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
-      <Stack.Screen name="schedules" options={{ title: "Schedules and Pause" }} />
+      <Stack.Screen name="schedules" options={{ title: "Schedules" }} />
+      <Stack.Screen name="pause" options={{ title: "Pause blocking" }} />
+      <Stack.Screen name="apps" options={{ title: "Apps" }} />
+      <Stack.Screen name="focus" options={{ title: "Focus" }} />
+      <Stack.Screen name="reason-log" options={{ title: "Reason log" }} />
+      <Stack.Screen name="help" options={{ title: "Help" }} />
+      <Stack.Screen name="rewards" options={{ title: "Rewards" }} />
     </Stack>
   );
 }
@@ -83,11 +89,9 @@ export default function Layout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
-        <AppThemeProvider>
-          <HeroUINativeProvider>
-            <StackLayout />
-          </HeroUINativeProvider>
-        </AppThemeProvider>
+        <HeroUINativeProvider>
+          <StackLayout />
+        </HeroUINativeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
   );

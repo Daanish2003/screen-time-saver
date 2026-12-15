@@ -1,56 +1,74 @@
-import { useFocusEffect } from "expo-router";
-import { Card } from "heroui-native";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
 
-import { runHealthCheck } from "@/lib/health-runtime";
-import { drainPausePeriods, recordPauseStart } from "@/lib/db/schedules";
+import { DataTransfer } from "@/components/data-transfer";
+import { QCard, QLinkRow, QScreen, QText } from "@/components/ui";
 import { loadSettings, saveSettings } from "@/lib/db/settings";
-import { parsePause, type PauseState } from "@/lib/schedules";
+import { runHealthCheck } from "@/lib/health-runtime";
+import { reporter } from "@/lib/log";
 import { DEFAULT_SETTINGS, RANGES, adjust, type NumericKey, type Settings } from "@/lib/settings";
+import { formatMinutes } from "@/lib/usage";
+import { minTouchTarget, radius, spacing } from "@/theme";
+import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../modules/blocker";
-import { reporter } from "@/lib/log";
 
-const STEPPERS: { key: NumericKey; label: string; unit: string }[] = [
+type StepperDef = { key: NumericKey; label: string; unit: string; step?: number };
+
+const STEPPERS: StepperDef[] = [
   { key: "passMinutes", label: "Pass length", unit: "min" },
   { key: "dailyCap", label: "Passes per app per day", unit: "" },
   { key: "countdownSeconds", label: "Countdown before Continue", unit: "s" },
 ];
 
-const NUDGE_STEPPERS: { key: NumericKey; label: string; unit: string }[] = [
+const NUDGE_STEPPERS: StepperDef[] = [
   { key: "nudgeContinuousMinutes", label: "Nudge after continuous use", unit: "min" },
   { key: "nudgeOpensPerHour", label: "Nudge after opens in an hour", unit: "" },
 ];
 
 function Stepper(props: {
-  k: NumericKey;
-  label: string;
-  unit: string;
+  def: StepperDef;
   value: number;
   onChange: (delta: number) => void;
+  format?: (v: number) => string;
 }) {
-  const { min, max } = RANGES[props.k];
-  const btn = (sign: "-" | "+", delta: number, disabled: boolean) => (
+  const { colors } = useQuestTheme();
+  const { key, label, unit, step = 1 } = props.def;
+  const { min, max } = RANGES[key];
+  const btn = (sign: "-" | "+", disabled: boolean) => (
     <Pressable
-      testID={`${props.k}-${sign === "-" ? "dec" : "inc"}`}
-      accessibilityLabel={`${sign === "-" ? "Decrease" : "Increase"} ${props.label}`}
+      testID={`${key}-${sign === "-" ? "dec" : "inc"}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${sign === "-" ? "Decrease" : "Increase"} ${label}`}
+      accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={() => props.onChange(delta)}
-      className={`h-10 w-10 items-center justify-center rounded-full bg-surface ${disabled ? "opacity-30" : ""}`}
+      onPress={() => props.onChange(sign === "-" ? -step : step)}
+      style={{
+        width: minTouchTarget,
+        height: minTouchTarget,
+        borderRadius: radius.md,
+        backgroundColor: colors.surfaceMuted,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: disabled ? 0.4 : 1,
+      }}
     >
-      <Text className="text-xl text-foreground">{sign === "-" ? "−" : "+"}</Text>
+      <QText variant="title">{sign === "-" ? "−" : "+"}</QText>
     </Pressable>
   );
   return (
-    <View className="flex-row items-center justify-between py-1">
-      <Text className="flex-1 text-foreground">{props.label}</Text>
-      {btn("-", -1, props.value <= min)}
-      <Text testID={`${props.k}-value`} className="w-16 text-center text-foreground">
-        {props.value}
-        {props.unit ? ` ${props.unit}` : ""}
-      </Text>
-      {btn("+", 1, props.value >= max)}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+      <QText style={{ flex: 1 }}>{label}</QText>
+      {btn("-", props.value <= min)}
+      <QText
+        testID={`${key}-value`}
+        accessibilityLiveRegion="polite"
+        style={{ minWidth: 64, textAlign: "center" }}
+      >
+        {props.format ? props.format(props.value) : `${props.value}${unit ? ` ${unit}` : ""}`}
+      </QText>
+      {btn("+", props.value >= max)}
     </View>
   );
 }
@@ -62,27 +80,38 @@ function Toggle(props: {
   value: boolean;
   onChange: (v: boolean) => void;
 }) {
+  const { colors } = useQuestTheme();
   return (
-    <View className="flex-row items-center justify-between py-1">
-      <View className="flex-1 pr-3">
-        <Text className="text-foreground">{props.label}</Text>
-        {props.hint ? <Text className="text-xs text-muted">{props.hint}</Text> : null}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <View style={{ flex: 1 }}>
+        <QText>{props.label}</QText>
+        {props.hint ? (
+          <QText variant="caption" tone="muted">
+            {props.hint}
+          </QText>
+        ) : null}
       </View>
-      <Switch testID={props.id} value={props.value} onValueChange={props.onChange} />
+      <Switch
+        testID={props.id}
+        accessibilityLabel={props.label}
+        value={props.value}
+        onValueChange={props.onChange}
+        trackColor={{ false: colors.surfaceMuted, true: colors.success }}
+        thumbColor={colors.surface}
+        style={{ minHeight: minTouchTarget }}
+      />
     </View>
   );
 }
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const [status, setStatus] = useState({ off: false, beat: null as number | null });
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  const [pause, setPause] = useState<PauseState | null>(null);
-  const [pauseNote, setPauseNote] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
       setStatus({ off: runHealthCheck().blockingOff, beat: Blocker.getHeartbeat() });
-      setPause(parsePause(Blocker.getPause()));
       loadSettings().then(setSettings).catch(reporter("settings"));
     }, []),
   );
@@ -93,76 +122,68 @@ export default function SettingsScreen() {
   };
   const step = (key: NumericKey) => (delta: number) => update(adjust(settings, key, delta));
 
-  const togglePause = async (on: boolean) => {
-    if (on) {
-      const ok = Blocker.startPause(null);
-      setPauseNote(ok ? null : "Pause is not available during a Focus Session or Beast Mode.");
-      const started = parsePause(Blocker.getPause());
-      if (ok && started) await recordPauseStart(started.startMillis).catch(reporter("settings"));
-    } else {
-      Blocker.endPause();
-      await drainPausePeriods().catch(reporter("settings"));
-    }
-    setPause(parsePause(Blocker.getPause()));
-  };
-
   return (
-    <ScrollView className="flex-1 bg-background" contentContainerClassName="p-6 gap-4">
-      <Card variant="secondary" className="p-4" testID="settings-status">
-        <Card.Title>Blocking status</Card.Title>
-        <Text testID="settings-blocking" className="text-foreground">
-          {status.off ? "Off" : "On"}
-        </Text>
-        <Text testID="settings-heartbeat" className="text-muted">
-          Last heartbeat: {status.beat ? new Date(status.beat).toLocaleTimeString() : "never"}
-        </Text>
-      </Card>
+    <QScreen pushed>
+      <QCard testID="settings-status" style={{ gap: spacing.xs }}>
+        <QText variant="title" accessibilityRole="header">
+          Blocking status
+        </QText>
+        <QText testID="settings-blocking">{status.off ? "Off" : "On"}</QText>
+        <QText testID="settings-heartbeat" tone="muted">
+          Last check-in: {status.beat ? new Date(status.beat).toLocaleTimeString() : "never"}
+        </QText>
+        <QText variant="caption" tone="muted">
+          The blocking service checks in every few seconds while it is running.
+        </QText>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-1">
-        <Card.Title>Passes</Card.Title>
+      <QCard style={{ gap: spacing.md }}>
+        <QText variant="title" accessibilityRole="header">
+          Screen-time goal
+        </QText>
+        <Stepper
+          def={{ key: "dailyGoalMinutes", label: "Daily goal", unit: "", step: 15 }}
+          value={settings.dailyGoalMinutes}
+          format={(v) => formatMinutes(v)}
+          onChange={step("dailyGoalMinutes")}
+        />
+        <QText variant="caption" tone="muted">
+          Shown on Progress. Stay under it to keep your Streak.
+        </QText>
+      </QCard>
+
+      <QCard style={{ gap: spacing.md }}>
+        <QText variant="title" accessibilityRole="header">
+          Passes
+        </QText>
+        <QText variant="caption" tone="muted">
+          A Pass is a short, time-boxed way into a blocked app, earned at the block screen.
+        </QText>
         {STEPPERS.map((s) => (
-          <Stepper
-            key={s.key}
-            k={s.key}
-            label={s.label}
-            unit={s.unit}
-            value={settings[s.key]}
-            onChange={step(s.key)}
-          />
+          <Stepper key={s.key} def={s} value={settings[s.key]} onChange={step(s.key)} />
         ))}
-      </Card>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-1">
-        <Card.Title>Nudges</Card.Title>
+      <QCard style={{ gap: spacing.md }}>
+        <QText variant="title" accessibilityRole="header">
+          Nudges
+        </QText>
         <Toggle
           id="nudges-toggle"
           label="Nudges"
-          hint="A gentle prompt when use of a Block runs long or repeats."
+          hint="A gentle prompt when use of a blocked app runs long or repeats."
           value={settings.nudgesEnabled}
           onChange={(v) => update({ ...settings, nudgesEnabled: v })}
         />
         {NUDGE_STEPPERS.map((s) => (
-          <Stepper
-            key={s.key}
-            k={s.key}
-            label={s.label}
-            unit={s.unit}
-            value={settings[s.key]}
-            onChange={step(s.key)}
-          />
+          <Stepper key={s.key} def={s} value={settings[s.key]} onChange={step(s.key)} />
         ))}
-      </Card>
+      </QCard>
 
-      <Card variant="secondary" className="p-4 gap-1">
-        <Card.Title>Pause and reports</Card.Title>
-        <Toggle
-          id="pause-toggle"
-          label="Pause mode"
-          hint="Suspends blocks, Limits, Schedules and Nudges until you resume."
-          value={pause !== null}
-          onChange={togglePause}
-        />
-        {pauseNote ? <Text className="text-danger">{pauseNote}</Text> : null}
+      <QCard style={{ gap: spacing.md }}>
+        <QText variant="title" accessibilityRole="header">
+          Reports
+        </QText>
         <Toggle
           id="sunday-report-toggle"
           label="Sunday report"
@@ -170,7 +191,20 @@ export default function SettingsScreen() {
           value={settings.sundayReportEnabled}
           onChange={(v) => update({ ...settings, sundayReportEnabled: v })}
         />
-      </Card>
-    </ScrollView>
+      </QCard>
+
+      <DataTransfer
+        onImported={() => loadSettings().then(setSettings).catch(reporter("settings"))}
+      />
+
+      <QCard>
+        <QLinkRow
+          testID="link-onboarding"
+          label="Permissions setup"
+          hint="Re-run the setup that lets Stillquest block apps."
+          onPress={() => router.push("/onboarding")}
+        />
+      </QCard>
+    </QScreen>
   );
 }
