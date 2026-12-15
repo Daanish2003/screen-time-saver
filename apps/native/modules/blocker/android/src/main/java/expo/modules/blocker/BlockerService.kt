@@ -288,9 +288,17 @@ class BlockerService : Service(), BlockScreenActions {
     BlockerLog.i(this, "outcome_recorded ${event.toLine()}")
     host.remove()
     closeStay()
-    startActivity(
-      Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-    )
+    // Release builds ship no deep-link intent filters (see plugins/with-release-hardening.js), so address
+    // the launcher activity directly: an explicit component needs no filter, and the link stays private.
+    val target = packageManager.getLaunchIntentForPackage(packageName)?.component
+    val open = Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (target != null) open.setComponent(target) else open.setPackage(packageName)
+    try {
+      startActivity(open)
+    } catch (e: Exception) {
+      // Never let a failed link take the blocking service down with it.
+      BlockerLog.i(this, "open_in_app_failed ${e.javaClass.simpleName}")
+    }
   }
 
   override fun emergencyExit() {
