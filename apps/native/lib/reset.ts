@@ -82,7 +82,7 @@ export const PRESET_TRIGGERS = [
 export const isIntensity = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= 5;
 
 /** Route of the Urge log; [pkg] pre-fills the blocked app (used by the block screen link). */
-export const urgeHref = (pkg?: string): string =>
+export const urgeHref = (pkg?: string): "/urge" | `/urge?pkg=${string}` =>
   pkg ? `/urge?pkg=${encodeURIComponent(pkg)}` : "/urge";
 
 /** Kind copy; no shame, no health claims. */
