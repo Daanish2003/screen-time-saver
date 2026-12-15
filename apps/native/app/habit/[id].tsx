@@ -10,6 +10,8 @@ import { loadAreas, moveHabit } from "@/lib/area-store";
 import type { Area } from "@/lib/areas";
 import { mirrorHabitGates } from "@/lib/db/habit-gates";
 import { habitDb } from "@/lib/db/habits";
+import { mirrorSchedules } from "@/lib/db/schedules";
+import { endWindDownHabit, windDownHabitId } from "@/lib/sleep-store";
 import { archiveHabit, loadHabitLogs, loadHabits, updateHabit } from "@/lib/habit-store";
 import { habitStatus, type Habit, type HabitLog } from "@/lib/habits";
 import { reporter } from "@/lib/log";
@@ -127,7 +129,11 @@ export default function HabitDetail() {
         label="Archive Habit"
         variant="ghost"
         onPress={async () => {
-          await archiveHabit(await habitDb(), habit.id, Date.now());
+          const db = await habitDb();
+          // Ending the Wind down Habit also removes the digital-sunset Schedules it created.
+          if ((await windDownHabitId(db)) === habit.id) {
+            await endWindDownHabit(db, Date.now(), mirrorSchedules);
+          } else await archiveHabit(db, habit.id, Date.now());
           await mirrorHabitGates();
           await syncReminders().catch(reporter("reminders"));
           router.back();
