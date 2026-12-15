@@ -132,6 +132,16 @@ export const MIGRATIONS: string[] = [
     defeated_at INTEGER,
     updated_at INTEGER NOT NULL
   )`,
+  // Intent check-in (ticket #62): the optional "what will you do in this app?" note typed on the
+  // block screen. Local only: never part of any network path.
+  `CREATE TABLE intent_note (
+    id TEXT PRIMARY KEY NOT NULL,
+    at_millis INTEGER NOT NULL,
+    pkg TEXT NOT NULL,
+    note TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (at_millis, pkg)
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

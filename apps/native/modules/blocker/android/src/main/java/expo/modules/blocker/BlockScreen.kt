@@ -14,13 +14,16 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.text.InputType
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.screentimesaver.rules.BlockCopy
 import app.screentimesaver.rules.BreathingStep
 import app.screentimesaver.rules.Decision
+import app.screentimesaver.rules.IntentNote
 import app.screentimesaver.rules.LimitOver
 import app.screentimesaver.rules.Mode
 import app.screentimesaver.rules.OverKind
@@ -29,7 +32,7 @@ import app.screentimesaver.rules.REASON_CHIPS
 
 /** What the owner can do on the block screen; the service decides what each means. */
 interface BlockScreenActions {
-  fun continueWith(pkg: String, reason: String)
+  fun continueWith(pkg: String, reason: String, note: String?)
   fun goBack(pkg: String)
   fun emergencyExit()
   /** "I'm paying: pause 60 s": suspends all blocking for 60 seconds. */
@@ -162,8 +165,19 @@ class BlockScreen(
 
     val breathing = label("", 16f, p.textMuted, "countdown")
     val chips = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
+    // Optional intent note: leave it empty to skip. It stays on the device and returns when the Pass ends.
+    val note = EditText(context).apply {
+      hint = "What will you do in this app? (optional)"
+      contentDescription = "intent_note"
+      inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+      filters = arrayOf(android.text.InputFilter.LengthFilter(IntentNote.MAX_CHARS))
+      setTextColor(p.text)
+      setHintTextColor(p.textMuted)
+      textSize = 16f
+    }
+    chips.addView(note)
     REASON_CHIPS.forEach { reason ->
-      chips.addView(button(p, reason, "chip_$reason", false) { actions.continueWith(pkg, reason) })
+      chips.addView(button(p, reason, "chip_$reason", false) { actions.continueWith(pkg, reason, note.text?.toString()) })
     }
     if (canContinue) {
       column.addView(breathing)

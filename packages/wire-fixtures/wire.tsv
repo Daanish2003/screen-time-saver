@@ -56,3 +56,4 @@ payment	{"v":1,"start":5000,"until":65000}	{"v":1,"start":5000,"until":65000}
 payment	5000 65000	{"v":1,"start":5000,"until":65000}
 payment	{"v":1,"start":5000}	-
 payment	x	-
+event	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Bored","note":"check the score"}	{"v":1,"at":7,"pkg":"com.x","outcome":"CONTINUED","reason":"Bored","note":"check the score"}
