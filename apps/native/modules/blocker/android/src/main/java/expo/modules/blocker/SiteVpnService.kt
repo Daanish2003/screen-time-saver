@@ -85,7 +85,7 @@ class SiteVpnService : VpnService() {
     // Nothing happens until the owner has accepted the system VPN dialog.
     if (VpnService.prepare(this) != null) return false
     val upstream = upstreamDns()
-    val builder = VpnService.Builder()
+    val builder = Builder()
       .setSession("Stillquest")
       .addAddress(CLIENT_ADDR, 32)
       .addDnsServer(DNS_ADDR)

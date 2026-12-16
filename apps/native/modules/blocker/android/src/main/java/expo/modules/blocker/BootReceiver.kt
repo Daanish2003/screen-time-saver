@@ -15,7 +15,7 @@ class BootReceiver : BroadcastReceiver() {
     SiteVpnService.startIfEnabled(context)
     // If a permission was lost meanwhile, the service did not start: show the one-tap "off" state.
     val s = BlockerPrefs.status(context)
-    if (s is BlockingStatus.Off && s.fix.needsPermission) BlockingOffNotifier.refresh(context)
+    if (BlockerService.missingPermission(s) != null || (s is BlockingStatus.Off && s.fix == BlockingStatus.Fix.SITE_VPN)) BlockingOffNotifier.refresh(context)
     SundayReport.schedule(context) // alarms do not survive a reboot
   }
 }
