@@ -4,14 +4,14 @@ Each justification must read clearly on its own (paste it as written into the Pl
 
 ## Foreground service (type: specialUse) - `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`
 
-Stillquest keeps a visible "Blocking status" notification and a foreground service running while the owner has
+Levelup keeps a visible "Blocking status" notification and a foreground service running while the owner has
 Blocks, Limits, Schedules or a Focus Session on. The service checks which app is in front a couple of times a
 second so the block screen can appear when the owner opens an app they chose to block. It stops when blocking is
 turned off. The service does nothing else and is unrelated to Habits and Reset.
 
 ## Display over other apps - `SYSTEM_ALERT_WINDOW`
 
-Used only to show the Stillquest block screen on top of an app the owner chose to block, with "Go back" as the
+Used only to show the Levelup block screen on top of an app the owner chose to block, with "Go back" as the
 default. No other overlay is drawn and nothing is read from other apps' screens.
 
 ## Usage access - `PACKAGE_USAGE_STATS`
@@ -36,7 +36,7 @@ does not request it at runtime and it needs no consent screen.
 ## Biometric lock - `USE_BIOMETRIC` (optional, v4)
 
 Used only for the optional Journal lock, which asks for the device PIN or biometric before the Journal opens.
-The lock is off by default. Nothing about the biometric is read or stored by Stillquest; the system does the check
+The lock is off by default. Nothing about the biometric is read or stored by Levelup; the system does the check
 and returns yes or no. The lock setting is never exported.
 
 The library behind the lock is `expo-local-authentication` (in `apps/native/package.json`, with its config plugin in
@@ -75,7 +75,7 @@ Data safety. The plan keeps backup off so the answer stays "no data collected".
 
 ## Health apps declaration (Play Console)
 
-Submit the Health apps declaration under Nutrition and Weight Management. Stillquest is not a medical device and
+Submit the Health apps declaration under Nutrition and Weight Management. Levelup is not a medical device and
 reads no health data; weigh-ins are optional manual Habits with no calorie targets.
 
 TODO (verify before release): re-read the live Play policy wording in Play Console (the research read paraphrased

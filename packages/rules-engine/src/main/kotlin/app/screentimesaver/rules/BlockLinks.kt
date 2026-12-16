@@ -2,10 +2,10 @@ package app.screentimesaver.rules
 
 /**
  * Deep links the block screen's secondary actions open in the app (Expo Router routes under the
- * `stillquest` scheme). Opening them needs no permission beyond the overlay the block screen already has.
+ * `levelup` scheme). Opening them needs no permission beyond the overlay the block screen already has.
  */
 object BlockLinks {
-    const val SCHEME = "stillquest"
+    const val SCHEME = "levelup"
     const val LOG_URGE_LABEL = "Log this urge"
     const val STARTER_LABEL = "Do my Starter version"
 

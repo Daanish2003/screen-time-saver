@@ -1,5 +1,5 @@
 // Not a user screen: the owner's Blocker lives in (tabs)/blocking.tsx. Keep this file: the latency script uses it.
-// Minimal Blocklist control. Deep link: stillquest://blocker?block=pkg1,pkg2 sets the Blocklist
+// Minimal Blocklist control. Deep link: levelup://blocker?block=pkg1,pkg2 sets the Blocklist
 // (used by scripts/measure-block-latency.sh). Debug builds only: release ignores it (lib/deep-link.ts).
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";

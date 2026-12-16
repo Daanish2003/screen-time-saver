@@ -28,7 +28,7 @@ export function buildShareCard(scope: ShareScope, s: ShareStats): ShareCard {
   const streak = { label: "Streak", value: `${s.streak} ${s.streak === 1 ? "day" : "days"}` };
   const saved = { label: "Time saved", value: formatMinutes(savedMin) };
   const level = { label: "Level", value: String(s.level) };
-  const title = scope === "week" ? "My week on Stillquest" : `Level ${s.level} on Stillquest`;
+  const title = scope === "week" ? "My week on Levelup" : `Level ${s.level} on Levelup`;
   const stats = scope === "week" ? [streak, level, saved] : [streak, saved];
   return {
     title,

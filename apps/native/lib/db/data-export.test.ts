@@ -268,7 +268,7 @@ describe("export and import", () => {
 
 describe("rejection", () => {
   const mk = (tables: object, formatVersion = EXPORT_FORMAT_VERSION) =>
-    JSON.stringify({ app: "stillquest", formatVersion, tables });
+    JSON.stringify({ app: "levelup", formatVersion, tables });
 
   async function rejects(text: string, message: RegExp) {
     const b = fresh();
@@ -278,8 +278,8 @@ describe("rejection", () => {
   }
 
   it("rejects non-JSON and foreign files", async () => {
-    await rejects("not json", /not a Stillquest export/i);
-    await rejects(JSON.stringify({ hello: 1 }), /not a Stillquest export/i);
+    await rejects("not json", /not a Levelup export/i);
+    await rejects(JSON.stringify({ hello: 1 }), /not a Levelup export/i);
   });
 
   it("rejects a newer format version", async () => {
@@ -304,7 +304,7 @@ describe("rejection", () => {
 
 describe("safe import", () => {
   const file = JSON.stringify({
-    app: "stillquest",
+    app: "levelup",
     formatVersion: EXPORT_FORMAT_VERSION,
     tables: { setting: [{ key: "new", value: "1" }] },
   });
@@ -351,7 +351,7 @@ describe("safe import", () => {
     const b = fresh();
     const calls: string[] = [];
     const newer = JSON.stringify({
-      app: "stillquest",
+      app: "levelup",
       formatVersion: EXPORT_FORMAT_VERSION + 1,
       tables: {},
     });
@@ -360,7 +360,7 @@ describe("safe import", () => {
         confirm: async () => (calls.push("c"), true),
         saveBackup: async () => void calls.push("b"),
       }),
-    ).rejects.toThrow(/newer version of Stillquest/);
+    ).rejects.toThrow(/newer version of Levelup/);
     expect(calls).toEqual([]);
   });
 
@@ -380,7 +380,7 @@ describe("safe import", () => {
   it("still imports an older-format file", async () => {
     const b = fresh();
     const old = JSON.stringify({
-      app: "stillquest",
+      app: "levelup",
       formatVersion: 1,
       tables: { setting: [{ key: "k", value: "v" }] },
     });

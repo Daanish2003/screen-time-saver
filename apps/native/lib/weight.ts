@@ -23,7 +23,7 @@ const PACE_WINDOW_DAYS = 28;
 const LB_PER_KG = 2.2046226218;
 
 export const NOT_A_MEDICAL_DEVICE =
-  "Stillquest is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Talk to a healthcare professional about your health.";
+  "Levelup is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Talk to a healthcare professional about your health.";
 
 export const toKg = (v: number, unit: WeightUnit) => (unit === "kg" ? v : v / LB_PER_KG);
 

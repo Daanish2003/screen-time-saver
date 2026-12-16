@@ -1,6 +1,6 @@
 <resources>
-  <string name="blocker_service_label">Stillquest</string>
-  <string name="blocker_service_subtype">Detects which app is in front, using usage access, so Stillquest can show a block screen over apps you chose to block. It does not read screen content.</string>
+  <string name="blocker_service_label">Levelup</string>
+  <string name="blocker_service_subtype">Detects which app is in front, using usage access, so Levelup can show a block screen over apps you chose to block. It does not read screen content.</string>
   <string name="sq_widget_description">Your next habit and its streak.</string>
   <string name="sq_widget_streak">day streak</string>
   <string name="sq_widget_next_up">Next up</string>

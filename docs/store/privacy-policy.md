@@ -1,8 +1,8 @@
-# Stillquest privacy policy
+# Levelup privacy policy
 
 Publish this page on GitHub Pages and put its URL in the Play Console.
 
-**Short version: Stillquest does not collect, send or share your data. Everything stays on your phone.**
+**Short version: Levelup does not collect, send or share your data. Everything stays on your phone.**
 
 ## What the app stores, on your device only
 
@@ -29,7 +29,7 @@ choose to put it, for example a file manager or your own cloud storage. Keep it 
 ## Permissions
 
 The only permission added in this version is the optional biometric lock for the Journal. It is off by default,
-and Stillquest never sees or stores your fingerprint or face; the system only says yes or no.
+and Levelup never sees or stores your fingerprint or face; the system only says yes or no.
 
 Usage access, Display over other apps, Notifications, a foreground service and start at boot are used only for
 blocking, reminders and reports as described in the app. See the permissions list in the repository
@@ -37,7 +37,7 @@ blocking, reminders and reports as described in the app. See the permissions lis
 
 ## Not a medical product
 
-Stillquest is a self-improvement tool for habits, goals and focus. It is not a medical device and does not
+Levelup is a self-improvement tool for habits, goals and focus. It is not a medical device and does not
 diagnose, treat, cure or prevent any medical condition. Talk to a healthcare professional before changing your
 diet, exercise or sleep, especially if you have a health condition.
 

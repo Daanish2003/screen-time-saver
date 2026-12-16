@@ -47,7 +47,7 @@ export function DataTransfer({ onImported }: { onImported: () => void }) {
         if (!ok) return;
       }
       const text = await exportData(await exportDb());
-      const file = new File(Paths.cache, `stillquest-export-${Date.now()}.json`);
+      const file = new File(Paths.cache, `levelup-export-${Date.now()}.json`);
       file.create({ overwrite: true });
       file.write(text);
       if (!(await Sharing.isAvailableAsync())) return setMessage(`Saved to ${file.uri}`);
@@ -84,7 +84,7 @@ export function DataTransfer({ onImported }: { onImported: () => void }) {
             ),
           ),
         saveBackup: async (backup) => {
-          const file = new File(Paths.document, `stillquest-backup-${Date.now()}.json`);
+          const file = new File(Paths.document, `levelup-backup-${Date.now()}.json`);
           file.create({ overwrite: true });
           file.write(backup);
         },

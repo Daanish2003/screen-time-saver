@@ -1,7 +1,9 @@
 /** Local data export and import (ticket #64): every table in one versioned JSON file. */
 
 export const EXPORT_FORMAT_VERSION = 1;
-const APP_ID = "stillquest";
+const APP_ID = "levelup";
+/** Exports made before the rename (the app was called Stillquest) still import. */
+const LEGACY_APP_ID = "stillquest";
 
 /** The slice of a SQLite connection the export needs (adapted from expo-sqlite, or node:sqlite in tests). */
 export interface ExportDb {
@@ -134,23 +136,23 @@ async function parse(db: ExportDb, text: string) {
   try {
     file = JSON.parse(text);
   } catch {
-    throw new ImportError("This is not a Stillquest export file.");
+    throw new ImportError("This is not a Levelup export file.");
   }
   if (
     !file ||
-    file.app !== APP_ID ||
+    (file.app !== APP_ID && file.app !== LEGACY_APP_ID) ||
     !Number.isInteger(file.formatVersion) ||
     !file.tables ||
     typeof file.tables !== "object"
   ) {
-    throw new ImportError("This is not a Stillquest export file.");
+    throw new ImportError("This is not a Levelup export file.");
   }
   if (file.formatVersion > EXPORT_FORMAT_VERSION) {
     throw new ImportError(
-      "This file comes from a newer version of Stillquest. Update the app first.",
+      "This file comes from a newer version of Levelup. Update the app first.",
     );
   }
-  if (file.formatVersion < 1) throw new ImportError("This is not a Stillquest export file.");
+  if (file.formatVersion < 1) throw new ImportError("This is not a Levelup export file.");
   const known = new Set(EXPORT_TABLES.map((t) => t.name));
   for (const name of Object.keys(file.tables)) {
     if (!known.has(name)) throw new ImportError(`Unknown table in file: ${name}.`);

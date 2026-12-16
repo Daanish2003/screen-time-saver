@@ -1,16 +1,16 @@
-# Play Store listing: Stillquest
+# Play Store listing: Levelup
 
 Plain copy for the listing (SPEC-v4 section 13). Rules: lead with habits, goals and focus; screen-time blocking is
 one tool. No testimonials, no ranking or "best" claims, no unverifiable outcomes. No series name, characters or art
 from the games that inspired the progression feel. Screenshots are real app screens only. Nothing leaves the device.
 
-**Title:** Stillquest
+**Title:** Levelup
 
 **Short description (80 characters):** Build habits, reach goals and stay focused. Private and offline.
 
 **Full description:**
 
-Stillquest is a private self-improvement app for habits, goals and focus. Pick the parts of life you want to work
+Levelup is a private self-improvement app for habits, goals and focus. Pick the parts of life you want to work
 on, start with a few small Habits, and let the app keep count of showing up.
 
 Habits and Areas
@@ -34,7 +34,7 @@ Focus tools
 Private by design: no account, no server, no ads, no analytics. Your journal and body data stay on your phone.
 You can export or import them as a file you control.
 
-Stillquest is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Consult a
+Levelup is not a medical device and does not diagnose, treat, cure or prevent any medical condition. Consult a
 healthcare professional before changing your diet, exercise or sleep.
 
 **Permissions the app asks for, and why:** see [permissions.md](permissions.md). The only permission added in v4 is

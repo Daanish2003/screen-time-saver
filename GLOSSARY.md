@@ -1,4 +1,4 @@
-# Stillquest
+# Levelup
 
 A personal, local-first Android self-improvement app: it helps one person build habits, change behaviour and track progress across the areas of their life, with screen-time blocking as one of its tools.
 

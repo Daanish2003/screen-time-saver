@@ -210,7 +210,7 @@ export default function SettingsScreen() {
         <QLinkRow
           testID="link-onboarding"
           label="Permissions setup"
-          hint="Re-run the setup that lets Stillquest block apps."
+          hint="Re-run the setup that lets Levelup block apps."
           onPress={() => router.push("/onboarding")}
         />
       </QCard>

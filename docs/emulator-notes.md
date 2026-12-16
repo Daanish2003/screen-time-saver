@@ -11,9 +11,9 @@ the "Display over other apps" permission; there is no Accessibility Service, so 
 "bound" or `enabled_accessibility_services` no longer apply, and the manifest facts (not exported, not
 debuggable, no release deep link) should be re-checked. The new build compiles and assembles (debug) but has
 **not** been run on an emulator or phone yet. To grant the permissions on an emulator:
-`adb shell appops set app.stillquest GET_USAGE_STATS allow` and
-`adb shell appops set app.stillquest SYSTEM_ALERT_WINDOW allow`, then open the app and finish onboarding;
-`adb shell dumpsys activity services app.stillquest` lists the running service. Real-phone checks are in
+`adb shell appops set app.levelup GET_USAGE_STATS allow` and
+`adb shell appops set app.levelup SYSTEM_ALERT_WINDOW allow`, then open the app and finish onboarding;
+`adb shell dumpsys activity services app.levelup` lists the running service. Real-phone checks are in
 [device-checklist.md](device-checklist.md) (latency, overlay show/dismiss, Pass expiry, reboot, idle, Payment
 mode, exempt apps, Google Pay with USB debugging off).
 
@@ -26,7 +26,7 @@ Observed:
 - Release manifest: `allowBackup=false`, not debuggable, `BootReceiver`, `NudgeReceiver`, `ReportReceiver` and
   `BlockerService` have `exported=false`; only `FocusTileService` (system-bound, protected by
   `BIND_QUICK_SETTINGS_TILE`), the launcher activity and a library `ProfileInstallReceiver` are exported.
-- The debug-only test deep link is ignored in release: `stillquest://blocker?block=com.android.chrome`
+- The debug-only test deep link is ignored in release: `levelup://blocker?block=com.android.chrome`
   left the Blocklist empty. The Blocklist was then set by typing in the in-app field.
 - Chrome was blocked by the release build (`block_shown pkg=com.android.chrome` in logcat).
 - Swipe-away from Recents: the app task disappeared from `dumpsys activity recents`, the app process stayed
@@ -50,7 +50,7 @@ Note: release builds no longer write the `block_shown` / `outcome_recorded` logc
 these checks were judged from screenshots. Running `uiautomator dump` while a block screen is up can make the overlay
 vanish (UiAutomation temporarily takes over accessibility), so block checks used screenshots only.
 
-- Debug deep link: the release manifest still registers the VIEW intent filter for the `stillquest` scheme
+- Debug deep link: the release manifest still registers the VIEW intent filter for the `levelup` scheme
   (Expo generates it), but the JS ignores the `block` and `mode` params outside `__DEV__` (lib/deep-link.ts), so a
   link cannot change the Blocklist or mode. Left as is; the `/blocker` screen can be opened by a link but only edits
   anything when the user types in it.

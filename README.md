@@ -1,4 +1,4 @@
-# Stillquest
+# Levelup
 
 A personal, local-first, Android-only screen-time app. Everything lives on the phone: no server, no account. See [SPEC.md](SPEC.md) for the build spec and [GLOSSARY.md](GLOSSARY.md) for the vocabulary.
 

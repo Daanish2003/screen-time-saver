@@ -63,7 +63,7 @@ function ReachOutNames({ onError }: { onError: (message: string | null) => void 
   return (
     <>
       <QText variant="label">Reach out names (up to {MAX_REACH_OUT_NAMES})</QText>
-      <QText tone="muted">Type the names yourself. Stillquest never reads your contacts.</QText>
+      <QText tone="muted">Type the names yourself. Levelup never reads your contacts.</QText>
       {suggestion ? (
         <View style={{ gap: spacing.xs }}>
           <QText testID="reach-out-suggestion">Today: reach out to {suggestion}</QText>
