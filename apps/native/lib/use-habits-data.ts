@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 
+import { notifyDataChanged } from "./data-events";
 import { loadAreas } from "./area-store";
 import { planHabitIds } from "./daily-plan";
 import { isDailyPlanEnabled, loadPlan } from "./daily-plan-store";
@@ -117,6 +118,7 @@ export function useHabitsData() {
       await mirrorHabitGates().catch(reporter("habit-gates"));
       setJustLogged(habitId);
       await reload();
+      notifyDataChanged();
     },
     [reload],
   );

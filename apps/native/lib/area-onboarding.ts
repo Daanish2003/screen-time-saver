@@ -6,6 +6,7 @@ import { loadAreas } from "./area-store";
 import type { SqlDb } from "./db/sql-writer";
 import { createHabit, setIdentity } from "./habit-store";
 import { validateHabit, type HabitInput } from "./habits";
+import { NOT_A_MEDICAL_DEVICE } from "./weight";
 import { AREA_TEMPLATES, CUSTOM_AREA_TEMPLATE, type HabitTemplate } from "./template-registry";
 
 export { AREA_TEMPLATES, CUSTOM_AREA_TEMPLATE, type HabitTemplate };
@@ -13,6 +14,11 @@ export { AREA_TEMPLATES, CUSTOM_AREA_TEMPLATE, type HabitTemplate };
 /** Blocker key set once the Area picker has been finished (or skipped by an owner from before v4). */
 export const AREAS_SETUP_KEY = "areas_setup";
 export const MAX_ONBOARDING_AREAS = 3;
+
+/** A line to show under a picked Area: Body carries the not-a-medical-device note (SPEC-v4). */
+export function pickNote(areaId: string): string | null {
+  return areaId === "body" ? NOT_A_MEDICAL_DEVICE : null;
+}
 export const MAX_IDENTITY_LINE_LENGTH = 80;
 
 export interface AreaPick {

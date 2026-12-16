@@ -9,8 +9,10 @@ import {
   AREA_TEMPLATES,
   completeAreaOnboarding,
   nextOnboardingStep,
+  pickNote,
   type AreaPick,
 } from "./area-onboarding";
+import { NOT_A_MEDICAL_DEVICE } from "./weight";
 import { MIGRATIONS } from "./db/migrations";
 import type { SqlDb } from "./db/sql-writer";
 import { getIdentity, loadHabits } from "./habit-store";
@@ -118,5 +120,12 @@ describe("completeAreaOnboarding", () => {
     const db = open();
     const r = await completeAreaOnboarding(db, { identity: "  ", picks: [pick("body")] }, 1, ids);
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("pickNote", () => {
+  it("shows the not-a-medical-device line for Body only", () => {
+    expect(pickNote("body")).toBe(NOT_A_MEDICAL_DEVICE);
+    expect(pickNote("mind")).toBeNull();
   });
 });
