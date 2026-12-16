@@ -63,7 +63,12 @@ export async function addSite(input: string): Promise<boolean> {
 export async function removeSite(domain: string) {
   const db = await getDb();
   await db.runAsync("DELETE FROM site WHERE domain = ?", domain);
+  // Rules keyed by the domain go with it: a Schedule would otherwise keep blocking a removed Site.
+  await db.runAsync("DELETE FROM block_gate WHERE pkg = ?", domain);
+  await db.runAsync("DELETE FROM schedule WHERE pkg = ?", domain);
   await mirrorSites();
+  await mirrorSchedules();
+  await mirrorHabitGates();
 }
 
 export async function loadLimits(): Promise<LimitRow[]> {

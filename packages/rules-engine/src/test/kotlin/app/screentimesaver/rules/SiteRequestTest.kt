@@ -74,4 +74,75 @@ class SiteRequestTest {
         assertEquals("reddit.com", Sites.siteOf(sites, "WWW.Old.Reddit.com."))
         assertEquals(null, Sites.siteOf(sites, "example.com"))
     }
+
+    // Ticket #150: rules that apply to Sites. 1_000_000 ms is Thursday 1970-01-01 00:16 UTC.
+    private fun always(mode: Mode) =
+        Schedule("s", true, mode, (1..7).toSet(), 0, 0, setOf("reddit.com"))
+
+    @Test
+    fun aScheduleOnASiteBlocksItAsAFocusSessionWithNoPass() {
+        val d = engine.onSiteRequest("old.reddit.com", sites, true, schedules = listOf(always(Mode.FOCUS)))
+        assertIs<SiteDecision.Show>(d)
+        assertEquals(false, d.block.canContinue)
+        assertEquals(Mode.FOCUS, d.block.mode)
+        assertTrue(d.block.scheduled)
+    }
+
+    @Test
+    fun aScheduleBlocksASiteThatIsNotOnTheAlwaysBlockList() {
+        val d = engine.onSiteRequest("reddit.com", emptySet(), true, schedules = listOf(always(Mode.BEAST)))
+        assertIs<SiteDecision.Show>(d)
+        assertEquals(Mode.BEAST, d.block.mode)
+    }
+
+    @Test
+    fun aPassDoesNotLetAScheduledSiteThrough() {
+        engine.grantPass("reddit.com", Mode.NORMAL, "Bored")
+        assertIs<SiteDecision.Show>(
+            engine.onSiteRequest("reddit.com", sites, true, schedules = listOf(always(Mode.FOCUS))),
+        )
+    }
+
+    @Test
+    fun aScheduleOutsideItsWindowDoesNotBlockAnUnlistedSite() {
+        val off = Schedule("s", true, Mode.FOCUS, (1..7).toSet(), 600, 700, setOf("reddit.com"))
+        assertEquals(SiteDecision.Allow, engine.onSiteRequest("reddit.com", emptySet(), true, schedules = listOf(off)))
+    }
+
+    @Test
+    fun aLockedHabitGateHoldsASiteWithNoPassUntilTheHabitIsLogged() {
+        val locked = HabitGate("h", setOf("reddit.com"), null)
+        val d = engine.onSiteRequest("reddit.com", emptySet(), true, gates = listOf(locked))
+        assertIs<SiteDecision.Show>(d)
+        assertTrue(d.block.gated)
+        assertEquals(false, d.block.canContinue)
+        val cleared = HabitGate("h", setOf("reddit.com"), clock.now + 1000)
+        assertEquals(SiteDecision.Allow, engine.onSiteRequest("reddit.com", emptySet(), true, gates = listOf(cleared)))
+        assertIs<SiteDecision.Show>(engine.onSiteRequest("reddit.com", sites, true, gates = listOf(cleared)))
+    }
+
+    @Test
+    fun aGatedSiteRequestedInTheBackgroundIsDropped() {
+        val locked = HabitGate("h", setOf("reddit.com"), null)
+        assertEquals(SiteDecision.Drop, engine.onSiteRequest("reddit.com", emptySet(), false, gates = listOf(locked)))
+    }
+
+    @Test
+    fun trafficFromAnExemptAppIsNeverFiltered() {
+        assertEquals(
+            SiteDecision.Allow,
+            engine.onSiteRequest("reddit.com", sites, true, mode = Mode.BEAST, fromExempt = true,
+                schedules = listOf(always(Mode.BEAST)), gates = listOf(HabitGate("h", setOf("reddit.com")))),
+        )
+    }
+
+    @Test
+    fun paymentModeSuspendsScheduleAndGateBlockingAndItResumesAfter() {
+        val args = { pay: Boolean ->
+            engine.onSiteRequest("reddit.com", sites, true, paymentMode = pay,
+                schedules = listOf(always(Mode.BEAST)), gates = listOf(HabitGate("h", setOf("reddit.com"))))
+        }
+        assertEquals(SiteDecision.Allow, args(true))
+        assertIs<SiteDecision.Show>(args(false))
+    }
 }
