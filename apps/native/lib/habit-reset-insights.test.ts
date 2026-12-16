@@ -45,6 +45,7 @@ const urge = (
   outcome,
   note: null,
   pkg: null,
+  site: null,
 });
 
 describe("buildHabitResetInsights", () => {
@@ -108,5 +109,29 @@ describe("buildHabitResetInsights", () => {
     expect(byLabel["Night"]).toBe(3); // 22, 23, 01
     expect(byLabel["Morning"]).toBe(1);
     expect(r.reset.heatmap).toHaveLength(TIME_BUCKETS.length);
+  });
+
+  it("groups Urges by app or Site, most first", () => {
+    const u = (id: string, pkg: string | null, site: string | null) => ({
+      ...urge(id, "Boredom", 12, "resisted"),
+      pkg,
+      site,
+    });
+    const r = buildHabitResetInsights({
+      now: NOW,
+      habits: [],
+      logs: [],
+      events: [],
+      urges: [
+        u("a", "com.x", null),
+        u("b", null, "reddit.com"),
+        u("c", null, "reddit.com"),
+        u("d", null, null),
+      ],
+    }).reset.sources;
+    expect(r).toEqual([
+      { key: "reddit.com", kind: "site", count: 2 },
+      { key: "com.x", kind: "app", count: 1 },
+    ]);
   });
 });

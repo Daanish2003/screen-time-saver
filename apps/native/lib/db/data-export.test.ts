@@ -55,7 +55,7 @@ async function seed(db: ExportDb) {
   );
   await q("INSERT INTO reset_day VALUES ('rp1','2026-12-01','slipped')");
   await q("INSERT INTO reset_created VALUES ('rp1','block','com.x')");
-  await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x')");
+  await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x',NULL)");
   await q("INSERT INTO urge_trigger VALUES ('Commute',5)");
   await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
   await q(

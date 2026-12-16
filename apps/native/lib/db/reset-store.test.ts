@@ -123,7 +123,7 @@ describe("ending a program", () => {
 });
 
 describe("Urge log", () => {
-  const base = { trigger: "Boredom", intensity: 3, note: null, pkg: "com.x" };
+  const base = { trigger: "Boredom", intensity: 3, note: null, pkg: "com.x", site: null };
 
   it("saves Trigger, intensity and outcome", async () => {
     const s = setup();
@@ -137,9 +137,18 @@ describe("Urge log", () => {
         outcome: "gave_in",
         note: null,
         pkg: "com.x",
+        site: null,
       },
     ]);
     expect(s.q("SELECT * FROM award")).toHaveLength(0); // giving in earns nothing and loses nothing
+  });
+
+  it("saves the Site domain and counts a resisted Site Urge the same as an app one", async () => {
+    const s = setup();
+    await logUrge(s.db, { ...base, pkg: null, site: "reddit.com", outcome: "resisted" }, D1, s.newId);
+    expect(await recentUrges(s.db)).toMatchObject([{ pkg: null, site: "reddit.com" }]);
+    expect(s.q("SELECT type FROM progress_event")).toEqual([{ type: "urge.resisted" }]);
+    expect(s.q("SELECT reason FROM award")).toEqual([{ reason: "URGE_RESISTED" }]);
   });
 
   it("resisting records an urge.resisted event with small XP", async () => {
