@@ -15,9 +15,6 @@ export interface RulesApi {
   /** Replaces the Blocklist (Android package names). Mirrored to SharedPreferences; the app in front is re-evaluated at once. */
   setBlocklist(packages: string[]): boolean;
   getBlocklist(): string[];
-  /** Replaces the Sites (bare domains; each covers its subdomains). Returns false and stores nothing on a malformed domain. */
-  setSites(domains: string[]): boolean;
-  getSites(): string[];
   /** Replaces the owner's exempt additions (never blocked, never counted to Limits). */
   setExemptApps(packages: string[]): void;
   /** Runtime-discovered exempt apps as "UPI\t<pkg>", "DIALER\t<pkg>", "SMS\t<pkg>" lines (see lib/exempt parseDiscovered). */
@@ -90,23 +87,6 @@ export interface HealthApi {
   getHeartbeat(): number | null;
   isUsageAccessGranted(): boolean;
   openUsageAccessSettings(): void;
-  /** True once the owner accepted the system VPN dialog for Site blocking. */
-  isSiteVpnConsented(): boolean;
-  /** True while the local VPN is running (shows a key icon in the status bar). */
-  isSiteBlockingOn(): boolean;
-  /** Opens the system VPN consent dialog; poll isSiteVpnConsented() after. No-op if already accepted. */
-  requestSiteVpnConsent(): void;
-  /** Starts the local VPN (needs consent) and keeps it on across reboots. */
-  startSiteBlocking(): void;
-  stopSiteBlocking(): void;
-  /** True when the owner turned Site blocking on (so a stopped VPN is tampering, not a choice). */
-  isSiteBlockingWanted(): boolean;
-  /** Epoch millis of the VPN's last Heartbeat, or null if it never ran. */
-  getSiteVpnHeartbeat(): number | null;
-  /** System Private DNS mode: "off", "opportunistic", "hostname"; null when unreadable. */
-  getPrivateDnsMode(): string | null;
-  /** Opens the system VPN settings, where Always-on VPN and "Block connections without VPN" live. */
-  openVpnSettings(): void;
   showBlockingOffNotification(): void;
   cancelBlockingOffNotification(): void;
   /** Louder "blocking is off" notification used while a session runs. */

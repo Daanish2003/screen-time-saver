@@ -12,10 +12,6 @@ class BlockLinksTest {
         assertEquals("stillquest://urge?pkg=a%20b%26c", BlockLinks.urge("a b&c"))
     }
 
-    @Test fun urgeLinkForASiteCarriesTheDomain() {
-        assertEquals("stillquest://urge?site=reddit.com", BlockLinks.urgeSite("reddit.com"))
-    }
-
     @Test fun starterLinkOpensTheNextDueHabit() {
         assertEquals("stillquest://habit/next", BlockLinks.STARTER)
     }

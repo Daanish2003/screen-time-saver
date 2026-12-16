@@ -45,7 +45,6 @@ function StackLayout() {
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
       <Stack.Screen name="schedules" options={{ title: "Schedules" }} />
       <Stack.Screen name="pause" options={{ title: "Pause blocking" }} />
-      <Stack.Screen name="site-blocking" options={{ title: "Block websites" }} />
       <Stack.Screen name="apps" options={{ title: "Apps" }} />
       <Stack.Screen name="focus" options={{ title: "Focus" }} />
       <Stack.Screen name="reason-log" options={{ title: "Reason log" }} />

@@ -63,18 +63,6 @@ sealed interface Decision {
     ) : Decision
 }
 
-/** What to do with a network request for a host (see [RulesEngine.onSiteRequest]). */
-sealed interface SiteDecision {
-    /** Not blocked, or under a Pass: let it through. */
-    data object Allow : SiteDecision
-
-    /** Blocked and not requested by the app in front: fail the connection, no screen, no event. */
-    data object Drop : SiteDecision
-
-    /** Blocked and requested by the app in front: fail the connection and raise the block screen. */
-    data class Show(val block: Decision.Block) : SiteDecision
-}
-
 enum class Outcome { WENT_BACK, CONTINUED }
 
 /** The reason chips offered on the block screen (no typing). */
@@ -168,47 +156,6 @@ class RulesEngine(
             gated = gated,
             passesToday = passesToday(pkg),
             opensThisWeek = opensThisWeek(pkg),
-        )
-    }
-
-    /**
-     * A request for [host] was seen. Sites are keyed by their domain wherever apps are keyed by package
-     * (Passes, Block events, Schedule and Habit gate targets). Always-block [sites], Schedules and Habit
-     * gates apply, like an app; Limits and Stays do not. A Schedule or locked gate runs the Site as a
-     * Focus Session or Beast Mode: no Pass, and an earlier Pass does not let it through. [inFront] is
-     * true when the app in front is the one that asked; [fromExempt] when the asker is an Exempt app,
-     * whose traffic is never filtered.
-     */
-    fun onSiteRequest(
-        host: String,
-        sites: Set<String>,
-        inFront: Boolean,
-        mode: Mode = Mode.NORMAL,
-        paused: Boolean = false,
-        paymentMode: Boolean = false,
-        schedules: List<Schedule> = emptyList(),
-        gates: List<HabitGate> = emptyList(),
-        fromExempt: Boolean = false,
-    ): SiteDecision {
-        if (fromExempt || paused || paymentMode) return SiteDecision.Allow
-        val known = sites + schedules.flatMap { it.packages } + gates.flatMap { it.packages }
-        val site = Sites.siteOf(known, host) ?: return SiteDecision.Allow
-        val scheduleMode = Schedules.modeFor(clock, schedules, site)
-        val gated = HabitGates.locked(clock, gates, site)
-        if (Sites.siteOf(sites, host) == null && scheduleMode == null && !gated) return SiteDecision.Allow
-        val effective = Schedules.stronger(mode, scheduleMode, if (gated) Mode.FOCUS else null)
-        if (effective == Mode.NORMAL && passExpiresAt(site) != null) return SiteDecision.Allow
-        if (!inFront) return SiteDecision.Drop
-        return SiteDecision.Show(
-            Decision.Block(
-                site,
-                canContinue = canContinue(site, effective),
-                streak = streak.current(),
-                mode = effective,
-                scheduled = scheduleMode != null,
-                gated = gated,
-                passesToday = passesToday(site),
-            ),
         )
     }
 

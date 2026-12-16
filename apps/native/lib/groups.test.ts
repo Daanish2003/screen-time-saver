@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyPreset, GROUP_PRESETS, groupMembers, presetMembers } from "./groups";
-import { normalizeSite } from "./sites";
+import { applyPreset, GROUP_PRESETS, presetMembers } from "./groups";
 
 describe("presetMembers", () => {
   it("returns only the preset's apps that are installed", () => {
@@ -37,46 +36,5 @@ describe("applyPreset", () => {
 
   it("does nothing when no member is installed", () => {
     expect(applyPreset(state, { name: "Video", id: "g1" }, [])).toEqual(state);
-  });
-});
-
-describe("presets with Sites", () => {
-  it("offers adult, social and news presets that carry valid Site domains", () => {
-    for (const name of ["Adult", "Social", "News"]) {
-      const p = GROUP_PRESETS.find((g) => g.name === name)!;
-      expect(p.sites.length).toBeGreaterThan(0);
-      for (const d of p.sites) expect(normalizeSite(d)).toBe(d);
-    }
-    expect(GROUP_PRESETS.find((g) => g.name === "Adult")!.packages).toEqual([]);
-  });
-});
-
-describe("applyPreset with Sites", () => {
-  const state = {
-    blocklist: [] as { pkg: string; groupId: string | null }[],
-    groups: [] as { id: string; name: string }[],
-    sites: [
-      { domain: "old.com", groupId: null as string | null },
-      { domain: "x.com", groupId: null as string | null },
-    ],
-  };
-
-  it("adds the Group with Sites even when no app is installed", () => {
-    const out = applyPreset(state, { name: "Adult", id: "g1" }, [], ["a.com", "x.com"]);
-    expect(out.groups).toEqual([{ id: "g1", name: "Adult" }]);
-    expect(out.sites).toEqual([
-      { domain: "old.com", groupId: null },
-      { domain: "x.com", groupId: "g1" },
-      { domain: "a.com", groupId: "g1" },
-    ]);
-  });
-
-  it("mixes apps and Sites in one Group", () => {
-    const out = applyPreset(state, { name: "Social", id: "g1" }, ["com.b"], ["a.com"]);
-    expect(groupMembers(out, "g1")).toEqual(["com.b", "a.com"]);
-  });
-
-  it("does nothing with neither apps nor Sites", () => {
-    expect(applyPreset(state, { name: "X", id: "g1" }, [], [])).toBe(state);
   });
 });

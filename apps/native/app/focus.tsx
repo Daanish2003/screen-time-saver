@@ -13,7 +13,6 @@ import {
   type SessionRecordRow,
 } from "@/lib/focus";
 import { useFocusSession } from "@/lib/focus-runtime";
-import { BEAST_VPN_PROMPT } from "@/lib/site-vpn";
 import { minutes } from "@/lib/usage";
 import { spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
@@ -75,16 +74,7 @@ export default function Focus() {
         {
           text: "Turn on",
           style: "destructive",
-          onPress: () => {
-            setBeast(true);
-            // Always-on VPN can only be switched by the owner, so ask while they are choosing to be locked in.
-            if (Blocker.isSiteBlockingWanted()) {
-              Alert.alert(BEAST_VPN_PROMPT.title, BEAST_VPN_PROMPT.body, [
-                { text: BEAST_VPN_PROMPT.skip, style: "cancel" },
-                { text: BEAST_VPN_PROMPT.action, onPress: () => Blocker.openVpnSettings() },
-              ]);
-            }
-          },
+          onPress: () => setBeast(true),
         },
       ],
     );

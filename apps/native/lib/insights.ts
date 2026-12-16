@@ -17,18 +17,6 @@ export interface InsightsInput {
   gaps: Gap[];
   /** Exempt apps (#54): their time is shown, flagged, and never triggers a Limit. */
   exempt?: ReadonlyMap<string, ExemptReason>;
-  /** Site domains (SPEC-v5). They are never apps: counts only, no Stays, Nudges or time. */
-  sites?: readonly string[];
-  /** Urges, of which only those from a Site are counted here. */
-  urges?: readonly { site: string | null; loggedAt: number }[];
-}
-
-/** A Site's week: Block events, Passes (Continued) and Urges. Counts only. */
-export interface SiteCount {
-  domain: string;
-  blocks: number;
-  passes: number;
-  urges: number;
 }
 
 export interface Insights {
@@ -48,8 +36,6 @@ export interface Insights {
   /** Unprotected gaps touching the window, newest first. */
   gaps: Gap[];
   gapMs: number;
-  /** Sites with activity this week, most blocked first. */
-  sites: SiteCount[];
 }
 
 export function buildInsights(input: InsightsInput): Insights {
@@ -62,9 +48,8 @@ export function buildInsights(input: InsightsInput): Insights {
     ms: 0,
   }));
   const apps = new Map<string, { pkg: string; ms: number; opens: number; exempt?: ExemptReason }>();
-  const siteSet = new Set(input.sites ?? []);
   for (const u of input.usage) {
-    if (!inWindow(u.day) || siteSet.has(u.pkg)) continue;
+    if (!inWindow(u.day)) continue;
     days.find((d) => d.day === u.day)!.ms += u.ms;
     const why = input.exempt?.get(u.pkg);
     const app = apps.get(u.pkg) ?? { pkg: u.pkg, ms: 0, opens: 0, ...(why ? { exempt: why } : {}) };
@@ -75,25 +60,10 @@ export function buildInsights(input: InsightsInput): Insights {
 
   const reasons = new Map<string, number>();
   let wentBack = 0;
-  const siteCounts = new Map<string, SiteCount>();
-  const siteCount = (domain: string) => {
-    const c = siteCounts.get(domain) ?? { domain, blocks: 0, passes: 0, urges: 0 };
-    siteCounts.set(domain, c);
-    return c;
-  };
   for (const e of input.events) {
     if (!inWindow(dayOf(e.atMillis))) continue;
-    if (siteSet.has(e.pkg)) {
-      const c = siteCount(e.pkg);
-      c.blocks++;
-      if (e.outcome === "CONTINUED") c.passes++;
-    }
     if (e.outcome === "WENT_BACK") wentBack++;
     else if (e.reason) reasons.set(e.reason, (reasons.get(e.reason) ?? 0) + 1);
-  }
-
-  for (const u of input.urges ?? []) {
-    if (u.site && siteSet.has(u.site) && inWindow(dayOf(u.loggedAt))) siteCount(u.site).urges++;
   }
 
   const windowStart = new Date(`${from}T00:00:00`).getTime();
@@ -114,9 +84,6 @@ export function buildInsights(input: InsightsInput): Insights {
     wentBack,
     gaps,
     // Payment mode pauses are on purpose: listed, but not counted as time unprotected.
-    sites: [...siteCounts.values()].sort(
-      (a, b) => b.blocks - a.blocks || b.urges - a.urges || a.domain.localeCompare(b.domain),
-    ),
     gapMs: gaps.filter((g) => g.kind !== "payment").reduce((s, g) => s + (g.end - g.start), 0),
   };
 }
@@ -143,12 +110,6 @@ export function weeklySummary(i: Insights, labels: Record<string, string>): stri
   if (i.wentBack + continued > 0) {
     const why = i.reasons.map((r) => `${r.reason} ${r.count}`).join(", ");
     lines.push(`Blocks: went back ${i.wentBack}, continued ${continued}${why ? ` (${why})` : ""}`);
-  }
-  if (i.sites.length > 0) {
-    const counts = i.sites.map(
-      (x) => `${x.domain} ${x.blocks} ${x.blocks === 1 ? "block" : "blocks"}`,
-    );
-    lines.push(`Sites: ${counts.join(", ")}`);
   }
   if (i.gapMs > 0) {
     lines.push(`Blocking was off for ${formatMinutes(minutes(i.gapMs))}.`);

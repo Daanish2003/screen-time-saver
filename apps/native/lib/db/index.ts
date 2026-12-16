@@ -8,7 +8,6 @@ import { newId } from "../uuid";
 import { event, nudge } from "../wire";
 import { insertBlockEventWithNote } from "./intent-note-store";
 import { goBackEvent, recordEvent } from "../progress-events";
-import { slipOnBlockEvent } from "./reset-store";
 import { migrate } from "./migrations";
 import { insertNudgeWithAward } from "./nudge-store";
 import { sqlDb, sqlWriter } from "./sql-writer";
@@ -49,8 +48,6 @@ export async function drainNativeEvents(): Promise<number> {
     insert: async (e) => {
       await insertBlockEventWithNote(writer, e, newId, Date.now());
       if (e.outcome === "WENT_BACK") await recordEvent(sqlDb(db), goBackEvent(e));
-      // Continuing past a block is a Pass; in a Reset program it counts as a slip (SPEC-v5).
-      else await slipOnBlockEvent(sqlDb(db), e);
     },
   });
   return rows.length;

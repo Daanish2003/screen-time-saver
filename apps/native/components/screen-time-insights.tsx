@@ -180,31 +180,6 @@ export function ScreenTimeInsights() {
         )}
       </QCard>
 
-      {data.sites.length > 0 && (
-        <QCard testID="insights-sites" style={{ gap: spacing.sm }}>
-          <QText variant="title" accessibilityRole="header">
-            Sites
-          </QText>
-          <QText tone="muted">Counts only: Sites have no time totals.</QText>
-          {data.sites.map((s) => (
-            <View
-              key={s.domain}
-              accessible
-              accessibilityLabel={`${s.domain}, ${s.blocks} blocks, ${s.passes} passes, ${s.urges} urges`}
-              style={row}
-            >
-              <QText style={{ flex: 1 }} numberOfLines={1}>
-                {s.domain}
-              </QText>
-              <QText tone="muted">
-                {s.blocks} {s.blocks === 1 ? "block" : "blocks"} · {s.passes}{" "}
-                {s.passes === 1 ? "pass" : "passes"} · {s.urges} {s.urges === 1 ? "urge" : "urges"}
-              </QText>
-            </View>
-          ))}
-        </QCard>
-      )}
-
       <QCard style={{ gap: spacing.sm }}>
         <QText variant="title" accessibilityRole="header">
           Times blocking was off

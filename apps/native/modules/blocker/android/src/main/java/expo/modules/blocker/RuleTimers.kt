@@ -62,7 +62,6 @@ class RuleTimers(private val context: Context) {
   private val beat = object : Runnable {
     override fun run() {
       BlockerPrefs.writeHeartbeat(context)
-      if (SiteVpnService.instanceRunning) BlockerPrefs.writeVpnHeartbeat(context)
       beatHandler.postDelayed(this, HEARTBEAT_MS)
     }
   }

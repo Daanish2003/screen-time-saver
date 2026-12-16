@@ -127,12 +127,6 @@ export default function BlockerTab() {
           onPress={() => router.push("/apps")}
         />
         <QLinkRow
-          testID="link-site-blocking"
-          label="Websites"
-          hint="Block sites in any browser with a VPN on this phone"
-          onPress={() => router.push("/site-blocking")}
-        />
-        <QLinkRow
           testID="link-schedules"
           label="Schedules"
           hint="Block apps completely at set times"
