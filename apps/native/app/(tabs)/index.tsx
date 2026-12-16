@@ -1,12 +1,18 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
+import Blocker from "../../modules/blocker";
 import { View } from "react-native";
 
+import { BlockingSetupCard } from "@/components/blocking-setup-card";
+import { DailyLogs } from "@/components/daily-logs";
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { IntentCheckin } from "@/components/intent-checkin";
 import { TodayHabits } from "@/components/today-habits";
 import { QButton, QLoading, QPlayerStrip, QScreen, QToast, QSkeletonCard } from "@/components/ui";
+import { needsBlockingSetup, showGameLayer } from "@/lib/first-run";
 import { useHomeData } from "@/lib/use-home-data";
+import { useFocusEffect } from "expo-router";
+import { useCallback } from "react";
 import { useProgressTab } from "@/lib/use-progress-tab";
 import { spacing } from "@/theme";
 
@@ -16,6 +22,12 @@ export default function Home() {
   const { loaded, progress } = useHomeData();
   const tab = useProgressTab();
   const [toast, setToast] = useState<string | null>(null);
+  const [noBlocks, setNoBlocks] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      setNoBlocks(needsBlockingSetup(Blocker.getBlocklist().length));
+    }, []),
+  );
 
   if (!loaded) {
     return (
@@ -29,12 +41,14 @@ export default function Home() {
 
   const streak = progress?.streak ?? 0;
   const level = progress?.level;
+  // Day one shows only the Next up hero and the checklist; the rest appears after the first log.
+  const started = showGameLayer(progress?.xp ?? 0);
   return (
     <QScreen overlay={<QToast message={toast} onHide={() => setToast(null)} />}>
       <BlockingOffBanner />
       <IntentCheckin />
       <TodayHabits onXp={setToast} />
-      {progress && level ? (
+      {started && progress && level ? (
         <QPlayerStrip
           testID="home-strip"
           level={level.level}
@@ -44,15 +58,19 @@ export default function Home() {
           stats={tab?.stats}
         />
       ) : null}
-      <View style={{ alignItems: "center", paddingTop: spacing.sm }}>
-        <QButton
-          testID="urge-link"
-          label="I have an urge"
-          variant="ghost"
-          style={{ borderWidth: 0 }}
-          onPress={() => router.push("/urge")}
-        />
-      </View>
+      {started ? <DailyLogs /> : null}
+      {started && noBlocks ? <BlockingSetupCard /> : null}
+      {started ? (
+        <View style={{ alignItems: "center", paddingTop: spacing.sm }}>
+          <QButton
+            testID="urge-link"
+            label="I have an urge"
+            variant="ghost"
+            style={{ borderWidth: 0 }}
+            onPress={() => router.push("/urge")}
+          />
+        </View>
+      ) : null}
     </QScreen>
   );
 }

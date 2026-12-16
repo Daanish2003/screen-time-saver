@@ -3,7 +3,11 @@ import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 
 import { QButton, QCard, QInput, QProgressBar, QSkeletonCard, QText } from "@/components/ui";
+import { DEFAULT_IDENTITY } from "@/lib/area-onboarding";
 import { groupByArea } from "@/lib/areas";
+import { habitDb } from "@/lib/db/habits";
+import { setIdentity as saveIdentity } from "@/lib/habit-store";
+import { reporter } from "@/lib/log";
 import { dueHabits, pickHero } from "@/lib/today-hero";
 import { useMoLine } from "@/lib/use-mo-line";
 import { useTodayActions } from "@/lib/use-today-actions";
@@ -18,8 +22,26 @@ import { useQuestTheme } from "@/theme/use-theme";
 export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   const router = useRouter();
   const { colors } = useQuestTheme();
-  const { loaded, identity, areas, today, log, logNumber, reviewDue, next, promptSets, planned } =
-    useHabitsData();
+  const {
+    loaded,
+    identity,
+    areas,
+    today,
+    log,
+    logNumber,
+    reload,
+    reviewDue,
+    next,
+    promptSets,
+    planned,
+  } = useHabitsData();
+  const [editingIdentity, setEditingIdentity] = useState(false);
+  const [identityDraft, setIdentityDraft] = useState("");
+  const saveIdentityDraft = async () => {
+    if (identityDraft.trim()) await saveIdentity(await habitDb(), identityDraft, Date.now());
+    setEditingIdentity(false);
+    await reload();
+  };
   // Skipped only until the screen is left: nothing is stored, so tomorrow it is due again.
   const [skipped, setSkipped] = useState<string[]>([]);
   const { moLine, sayMo, dismissMo } = useMoLine();
@@ -119,10 +141,17 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
     );
   } else {
     hero = (
-      <QCard variant="tinted">
+      <QCard variant="tinted" style={{ gap: spacing.sm }}>
         <QText variant="label" tone="onSecondary" accessibilityRole="header">
           All done for today
         </QText>
+        <QText tone="onSecondary">Nice work. Rest, or protect the time with a Focus Session.</QText>
+        <QButton
+          testID="done-focus"
+          label="Start a Focus Session"
+          variant="secondary"
+          onPress={() => router.push("/focus")}
+        />
       </QCard>
     );
   }
@@ -139,9 +168,34 @@ export function TodayHabits({ onXp }: { onXp: (message: string) => void }) {
   return (
     <>
       {identity ? (
-        <QText variant="title" accessibilityRole="header">
-          {identity.text}
-        </QText>
+        editingIdentity ? (
+          <QInput
+            testID="identity-edit"
+            autoFocus
+            value={identityDraft}
+            onChangeText={setIdentityDraft}
+            onSubmitEditing={() => saveIdentityDraft().catch(reporter("today-identity"))}
+            onBlur={() => saveIdentityDraft().catch(reporter("today-identity"))}
+          />
+        ) : (
+          <>
+            <QText variant="title" accessibilityRole="header">
+              {identity.text}
+            </QText>
+            {identity.text === DEFAULT_IDENTITY ? (
+              <QButton
+                testID="identity-make-yours"
+                label="Make this yours"
+                variant="ghost"
+                style={{ borderWidth: 0, alignSelf: "flex-start" }}
+                onPress={() => {
+                  setIdentityDraft("I am someone who ");
+                  setEditingIdentity(true);
+                }}
+              />
+            ) : null}
+          </>
+        )
       ) : null}
       {moLine ? (
         <QCard testID="mo-line" variant="tinted" style={{ gap: spacing.xs }}>

@@ -38,11 +38,9 @@ let n = 0;
 const ids = () => `id${++n}`;
 
 describe("onboarding order", () => {
-  it("shows the Area picker first, then blocker setup, then nothing", () => {
-    expect(nextOnboardingStep({ areasDone: false, blockerDone: false })).toBe("areas");
-    expect(nextOnboardingStep({ areasDone: false, blockerDone: true })).toBe("areas");
-    expect(nextOnboardingStep({ areasDone: true, blockerDone: false })).toBe("blocker");
-    expect(nextOnboardingStep({ areasDone: true, blockerDone: true })).toBeNull();
+  it("shows the Area picker first, and nothing after it", () => {
+    expect(nextOnboardingStep({ areasDone: false })).toBe("areas");
+    expect(nextOnboardingStep({ areasDone: true })).toBeNull();
   });
 });
 

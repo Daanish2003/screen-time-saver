@@ -96,47 +96,11 @@ export default function You() {
 
       <QCard>
         <QLinkRow
-          testID="link-goals"
-          label="Goals"
-          hint="Milestones and the Habits that go with them"
-          onPress={() => router.push("/goals")}
-        />
-      </QCard>
-
-      <QCard>
-        <QLinkRow
           testID="link-rewards"
           label="Rewards"
           hint="Points, Badges, Weekly challenge, Quests"
           value={progress ? `${progress.points} Points` : undefined}
           onPress={() => router.push("/rewards")}
-        />
-      </QCard>
-
-      <QCard>
-        <QLinkRow
-          testID="link-journal"
-          label="Journal"
-          hint="One private entry a day"
-          onPress={() => router.push("/journal")}
-        />
-      </QCard>
-
-      <QCard>
-        <QLinkRow
-          testID="link-sleep"
-          label="Sleep"
-          hint="Log last night, plus an optional Wind down"
-          onPress={() => router.push("/sleep")}
-        />
-      </QCard>
-
-      <QCard>
-        <QLinkRow
-          testID="link-reading"
-          label="Reading"
-          hint="Books, pages or minutes a day"
-          onPress={() => router.push("/reading")}
         />
       </QCard>
 

@@ -120,6 +120,12 @@ export default function ProgressScreen() {
             return (
               <QCard key={b} testID="progress-reviews">
                 <QLinkRow
+                  testID="link-goals"
+                  label="Goals"
+                  hint="Milestones and the Habits that go with them"
+                  onPress={() => router.push("/goals")}
+                />
+                <QLinkRow
                   testID="link-weekly-review"
                   label="Weekly review"
                   hint="Keep, shrink or grow each Habit"

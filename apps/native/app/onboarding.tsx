@@ -70,7 +70,9 @@ export default function Onboarding() {
   const finish = () => {
     Blocker.setItem(ONBOARDED_KEY, "1");
     Blocker.startBlocking();
-    router.replace("/");
+    // Back to where the owner came from (the Apps list), or Today when opened cold.
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
   };
 
   return (

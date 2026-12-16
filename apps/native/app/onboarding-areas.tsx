@@ -53,8 +53,8 @@ export default function OnboardingAreas() {
     );
     if (!r.ok) return setError(r.error);
     Blocker.setItem(AREAS_SETUP_KEY, "1");
-    // Blocker setup is offered after the Areas, never before.
-    router.replace("/onboarding");
+    // Blocking is offered later, from the "Set up blocking" card; the first Habit is the first win.
+    router.replace("/");
   };
 
   return (

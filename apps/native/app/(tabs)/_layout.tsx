@@ -25,10 +25,8 @@ export default function TabLayout() {
   const blockerDone = Blocker.getItem("onboarded") === "1";
   const step = nextOnboardingStep({
     areasDone: Blocker.getItem(AREAS_SETUP_KEY) === "1" || blockerDone,
-    blockerDone,
   });
   if (step === "areas") return <Redirect href="/onboarding-areas" />;
-  if (step === "blocker") return <Redirect href="/onboarding" />;
   return (
     <Tabs
       screenOptions={{

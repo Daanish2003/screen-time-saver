@@ -39,15 +39,11 @@ export interface OnboardingInput {
 
 export type OnboardingResult = { ok: true; habitIds: string[] } | { ok: false; error: string };
 
-export type OnboardingStep = "areas" | "blocker";
+export type OnboardingStep = "areas";
 
-/** Areas always come first; Blocker setup is offered only after them. */
-export function nextOnboardingStep(s: {
-  areasDone: boolean;
-  blockerDone: boolean;
-}): OnboardingStep | null {
-  if (!s.areasDone) return "areas";
-  return s.blockerDone ? null : "blocker";
+/** First run is the Area picker only. Blocking is offered later, from the "Set up blocking" card. */
+export function nextOnboardingStep(s: { areasDone: boolean }): OnboardingStep | null {
+  return s.areasDone ? null : "areas";
 }
 
 function asInput(p: AreaPick): HabitInput {
