@@ -25,7 +25,7 @@ export default function You() {
   const router = useRouter();
   const [progress, setProgress] = useState<ProgressResult | null>(null);
   const [identity, setIdentity] = useState<Identity | null>(null);
-  const year = new Date().getFullYear().toString();
+  const [year] = useState(() => new Date().getFullYear().toString());
   const [focusWord, setFocusWord] = useState<string | null>(null);
   const [editingWord, setEditingWord] = useState(false);
   const [wordDraft, setWordDraft] = useState("");

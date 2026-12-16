@@ -45,7 +45,7 @@ export default function Goals() {
     setHabits((await loadHabits(db)).filter(isActive));
   }, []);
   useEffect(() => {
-    load().catch(reporter("goals"));
+    Promise.resolve().then(load).catch(reporter("goals"));
   }, [load]);
 
   const act = async (fn: (db: Awaited<ReturnType<typeof habitDb>>) => Promise<unknown>) => {

@@ -34,7 +34,7 @@ export default function Reading() {
     setInsights(await readingInsights(db));
   }, []);
   useEffect(() => {
-    load().catch(reporter("reading"));
+    Promise.resolve().then(load).catch(reporter("reading"));
   }, [load]);
 
   const add = async () => {
@@ -72,9 +72,7 @@ export default function Reading() {
       {active.map((b) => (
         <QCard key={b.id} style={{ gap: spacing.sm }}>
           <QText variant="title">{b.title}</QText>
-          <QText tone="muted">
-            {b.pageCount ? `${b.pageCount} pages` : "Reading now"}
-          </QText>
+          <QText tone="muted">{b.pageCount ? `${b.pageCount} pages` : "Reading now"}</QText>
           <QInput
             testID={`reading-amount-${b.id}`}
             keyboardType="numeric"

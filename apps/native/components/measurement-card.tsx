@@ -45,7 +45,7 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
     setEntries((await loadMeasurementEntries(db)).filter((e) => e.habitId === habitId));
   }, [habitId]);
   useEffect(() => {
-    reload().catch(reporter("measurement"));
+    Promise.resolve().then(reload).catch(reporter("measurement"));
   }, [reload]);
 
   const startEdit = () => {

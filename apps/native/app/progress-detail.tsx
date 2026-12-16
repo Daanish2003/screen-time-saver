@@ -83,7 +83,7 @@ function MoodAndSleep() {
     setTrend(await loadMoodTrend(await habitDb(), days));
   };
   useEffect(() => {
-    load().catch(reporter("progress-detail"));
+    Promise.resolve().then(load).catch(reporter("progress-detail"));
   }, []);
   const save = async () => {
     const r = await saveCheckin(await habitDb(), { mood, energy, note: "" }, Date.now());

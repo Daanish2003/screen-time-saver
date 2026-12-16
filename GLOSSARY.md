@@ -172,7 +172,6 @@ _Avoid_: Score, assessment
 A novel the owner is writing, tracked as a words-per-day Habit with a chapter count; at most 3 are active.
 _Avoid_: Book (a Book is something read)
 
-
 **Rank**:
 A letter (E to S) derived from Level, shown on the You tab; it never goes down.
 _Avoid_: Tier, grade
