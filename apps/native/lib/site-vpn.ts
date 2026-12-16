@@ -25,6 +25,11 @@ export const BEAST_VPN_PROMPT = {
   skip: "Not now",
 } as const;
 
+/** Whether to offer the always-on VPN prompt when Site blocking is turned on: only while a Beast Mode session runs. */
+export function offerAlwaysOnPrompt(session: { mode: string } | null): boolean {
+  return session?.mode === "BEAST";
+}
+
 export type SiteVpnStep = "consent" | "start" | "on";
 
 /** What the setup screen asks of the owner next. */

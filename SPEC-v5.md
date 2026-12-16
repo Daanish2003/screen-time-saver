@@ -21,6 +21,7 @@ Block websites as well as apps, with the same rules, block screen and Urge log, 
 - A local `VpnService` filters DNS and SNI. Exempt apps' traffic is routed outside the filter. **Payment mode** suspends Site blocking like it suspends app Blocks.
 - A hit fails the connection. Only when the app in front requested the blocked Site does the block screen appear over it and a Block event get written. Background requests are dropped silently, with no screen and no event.
 - The block screen is unchanged: delay, intent prompt, Pass (5 min, max 3 per Site per day, never in a Focus Session or Beast Mode), "Go back" as default.
+- A Site Pass ends at 5 minutes, but nothing re-checks the app in front at that moment (a Site is not a package). The next DNS lookup of the Site after expiry is failed and raises the block screen; pages already loaded, open connections and cached lookups may keep working until then. Known limit of DNS-level blocking.
 - A Pass used on a Site counts as a slip in a Reset program, like a Pass on an app.
 
 ## 4. Urge log

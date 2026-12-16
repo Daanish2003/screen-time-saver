@@ -1,9 +1,10 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Alert, View } from "react-native";
 
 import { QButton, QCard, QScreen, QText } from "@/components/ui";
-import { privateDnsWarning, SITE_VPN_EXPLAINER, SITE_VPN_WARNINGS, siteVpnStep } from "@/lib/site-vpn";
+import { offerAlwaysOnPrompt, privateDnsWarning, BEAST_VPN_PROMPT, SITE_VPN_EXPLAINER, SITE_VPN_WARNINGS, siteVpnStep } from "@/lib/site-vpn";
+import { parseSession } from "@/lib/focus";
 import { spacing } from "@/theme";
 
 import Blocker from "../modules/blocker";
@@ -25,6 +26,13 @@ export default function SiteBlocking() {
   const step = siteVpnStep(consented, on);
   const start = () => {
     Blocker.startSiteBlocking();
+    // Turning blocking on while Beast Mode runs: ask for Always-on VPN now, as when Beast Mode starts.
+    if (offerAlwaysOnPrompt(parseSession(Blocker.getSession()))) {
+      Alert.alert(BEAST_VPN_PROMPT.title, BEAST_VPN_PROMPT.body, [
+        { text: BEAST_VPN_PROMPT.skip, style: "cancel" },
+        { text: BEAST_VPN_PROMPT.action, onPress: () => Blocker.openVpnSettings() },
+      ]);
+    }
     // The service takes a moment to come up.
     setTimeout(poll, 600);
   };

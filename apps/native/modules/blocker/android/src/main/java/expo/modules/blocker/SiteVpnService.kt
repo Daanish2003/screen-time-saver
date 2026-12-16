@@ -120,7 +120,10 @@ class SiteVpnService : VpnService() {
     try {
       while (running) {
         val n = input.read(buf)
-        if (n <= 0) continue
+        // -1: the tunnel was closed outside stopVpn (revoked, descriptor lost). Leave the loop so the
+        // cleanup below records the gap; `continue` here would spin the CPU on a dead descriptor.
+        if (n < 0) break
+        if (n == 0) continue
         val packet = buf.copyOf(n)
         val query = DnsPacket.parseQuery(packet) ?: continue
         val reply = decide(packet, query)
@@ -134,7 +137,7 @@ class SiteVpnService : VpnService() {
           }
         }
       }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
       // The tunnel was closed (stop, revoke): fall through to cleanup.
     }
     if (running) stopVpn()
@@ -150,6 +153,9 @@ class SiteVpnService : VpnService() {
     val requester = requesterPackages(q)
     // Exempt apps are also checked per query: the list may have changed since the VPN started.
     val fromExempt = requester != null && ExemptResolver.exempt(this).any { it in requester }
+    // BlockerService down (accessibility/usage permission lost): nothing can show a screen, so inFront is false
+    // and a listed Site is dropped (NXDOMAIN) silently, with no Block event. It still fails to load, which is
+    // the safe side; the missing screen is accepted.
     val inFront = service != null && requesterIsInFront(requester, service.foregroundPackage())
     val decision = engine.onSiteRequest(
       q.name, sites, inFront, BlockerPrefs.mode(this),

@@ -41,7 +41,7 @@ export default function Urge() {
     <QScreen>
       <Stack.Screen options={{ title: "Log an urge" }} />
       {pkg ? <QText tone="muted">From a blocked app: {labels[pkg] ?? pkg}</QText> : null}
-      {site ? <QText tone="muted">From a blocked site: {site}</QText> : null}
+      {site ? <QText tone="muted">From a blocked Site: {site}</QText> : null}
 
       {step === "trigger" && (
         <QCard style={{ gap: spacing.md }}>
