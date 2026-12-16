@@ -444,6 +444,8 @@ export const MIGRATIONS: string[] = [
     domain TEXT PRIMARY KEY NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  // Urges from a Site block screen keep the domain (SPEC-v5, ticket #151); pkg stays for apps.
+  `ALTER TABLE urge ADD COLUMN site TEXT`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
