@@ -143,13 +143,21 @@ class SiteVpnService : VpnService() {
   /** The NXDOMAIN reply for a blocked name, or null to let the query through. */
   private fun decide(packet: ByteArray, q: DnsPacket.Query): ByteArray? {
     val sites = BlockerPrefs.loadSites(this)
-    if (sites.isEmpty()) return null
+    val schedules = BlockerPrefs.loadSchedules(this)
+    val gates = BlockerPrefs.loadHabitGates(this)
+    if (sites.isEmpty() && schedules.isEmpty() && gates.isEmpty()) return null
     val service = BlockerService.instance
-    val inFront = service != null && requesterIsInFront(q, service.foregroundPackage())
+    val requester = requesterPackages(q)
+    // Exempt apps are also checked per query: the list may have changed since the VPN started.
+    val fromExempt = requester != null && ExemptResolver.exempt(this).any { it in requester }
+    val inFront = service != null && requesterIsInFront(requester, service.foregroundPackage())
     val decision = engine.onSiteRequest(
       q.name, sites, inFront, BlockerPrefs.mode(this),
       paused = BlockerPrefs.pause(this).isPaused(),
       paymentMode = BlockerPrefs.payment(this).isActive(),
+      schedules = schedules,
+      gates = gates,
+      fromExempt = fromExempt,
     )
     return when (decision) {
       SiteDecision.Allow -> null
@@ -162,9 +170,9 @@ class SiteVpnService : VpnService() {
     }
   }
 
-  private fun requesterIsInFront(q: DnsPacket.Query, front: String?): Boolean {
-    if (front == null) return false
-    if (Build.VERSION.SDK_INT < 29) return true
+  /** Packages of the app that sent [q]; null when the owner cannot be resolved (older Android). */
+  private fun requesterPackages(q: DnsPacket.Query): Set<String>? {
+    if (Build.VERSION.SDK_INT < 29) return null
     val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
     val uid = runCatching {
       cm.getConnectionOwnerUid(
@@ -173,8 +181,13 @@ class SiteVpnService : VpnService() {
         InetSocketAddress(InetAddress.getByAddress(q.dstAddr), q.dstPort),
       )
     }.getOrDefault(-1)
-    if (uid < 0) return true
-    return packageManager.getPackagesForUid(uid)?.contains(front) == true
+    if (uid < 0) return null
+    return packageManager.getPackagesForUid(uid)?.toSet()
+  }
+
+  private fun requesterIsInFront(requester: Set<String>?, front: String?): Boolean {
+    if (front == null) return false
+    return requester == null || front in requester
   }
 
   private fun forward(dns: ByteArray, upstream: InetAddress): ByteArray? =

@@ -304,6 +304,8 @@ export interface Urge {
   note: string | null;
   /** The blocked app, when the log was opened from the block screen. */
   pkg: string | null;
+  /** The blocked Site's domain, when the log was opened from a Site block screen. */
+  site: string | null;
 }
 export type NewUrge = Omit<Urge, "id" | "loggedAt">;
 
@@ -334,7 +336,7 @@ export async function logUrge(
   if (!trigger) throw new Error("Name a Trigger.");
   const urge: Urge = { id: newId(), loggedAt: nowMillis, ...u, trigger };
   await db.run(
-    "INSERT INTO urge (id, logged_at, trigger_name, intensity, outcome, note, pkg) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO urge (id, logged_at, trigger_name, intensity, outcome, note, pkg, site) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     urge.id,
     urge.loggedAt,
     urge.trigger,
@@ -342,6 +344,7 @@ export async function logUrge(
     urge.outcome,
     urge.note,
     urge.pkg,
+    urge.site,
   );
   await addTrigger(db, trigger, nowMillis);
   if (urge.outcome === "resisted") {
@@ -357,7 +360,7 @@ export async function logUrge(
 
 export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
   const rows = (await db.all(
-    "SELECT id, logged_at, trigger_name, intensity, outcome, note, pkg FROM urge ORDER BY logged_at DESC, id LIMIT ?",
+    "SELECT id, logged_at, trigger_name, intensity, outcome, note, pkg, site FROM urge ORDER BY logged_at DESC, id LIMIT ?",
     limit,
   )) as {
     id: string;
@@ -367,6 +370,7 @@ export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
     outcome: UrgeOutcome;
     note: string | null;
     pkg: string | null;
+    site: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -376,5 +380,6 @@ export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
     outcome: r.outcome,
     note: r.note,
     pkg: r.pkg,
+    site: r.site,
   }));
 }
