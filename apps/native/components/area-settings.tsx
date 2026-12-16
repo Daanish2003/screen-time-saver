@@ -18,7 +18,7 @@ export function AreaSettings() {
 
   const reload = useCallback(async () => setAreas(await loadAreas(await habitDb())), []);
   useEffect(() => {
-    reload().catch(reporter("areas"));
+    Promise.resolve().then(reload).catch(reporter("areas"));
   }, [reload]);
 
   const custom = areas.filter((a) => !a.builtin).length;

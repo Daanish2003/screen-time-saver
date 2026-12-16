@@ -22,7 +22,7 @@ const hours = (m: number) => `${Math.floor(m / 60)} h ${m % 60} min`;
 
 /** Morning sleep log for the last seven days, plus the optional Wind down Habit. */
 export default function Sleep() {
-  const today = dayOf(Date.now());
+  const [today] = useState(() => dayOf(Date.now()));
   const days = Array.from({ length: 8 }, (_, i) => addDays(today, -i));
   const [day, setDay] = useState(today);
   const [bedtime, setBedtime] = useState("23:00");
@@ -40,7 +40,7 @@ export default function Sleep() {
     setWindDown((await windDownHabitId(db)) !== null);
   }, []);
   useEffect(() => {
-    load().catch(reporter("sleep"));
+    Promise.resolve().then(load).catch(reporter("sleep"));
   }, [load]);
 
   const pick = (d: string) => {

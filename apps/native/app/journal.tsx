@@ -59,10 +59,10 @@ export default function Journal() {
   }, []);
 
   useEffect(() => {
-    unlock().catch(reporter("journal"));
+    Promise.resolve().then(unlock).catch(reporter("journal"));
   }, [unlock]);
   useEffect(() => {
-    if (unlocked) load().catch(reporter("journal"));
+    if (unlocked) Promise.resolve().then(load).catch(reporter("journal"));
   }, [unlocked, load]);
 
   if (!unlocked) {

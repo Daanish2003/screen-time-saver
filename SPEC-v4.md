@@ -89,13 +89,13 @@ One global Identity statement plus an optional one-line statement per Area; all 
 
 ## 9. Habit templates by Area
 
-| Area | Templates (each a Habit, with a Measurement where noted) |
-| ---- | --------------------------------------------------------- |
-| Body | Weigh in (weekly, kg or lb), Waist (weekly), eating Habits (protein at breakfast, no sugary drinks, eating window, cook at home, walk 20 minutes), Water (daily number), Steps (manual daily number), Workout (minutes plus a type chip: walk, run, strength, other), Sleep (bedtime, wake time, 1 to 5 rest; Wind down Habit with optional digital-sunset Schedule through the Blocker API) |
-| Mind | Mood and energy check-in (1 to 5 each, up to 3 a day, counts once), Meditation (reuses the breathing component, 1, 3, 5 or 10 minutes, minutes Measurement, no audio), Gratitude, Write today's entry, Reset programs |
-| Craft | **Project** (a novel: title, words-per-day target, chapter count with a +1 tap, optional posting-schedule Habit; up to 3 active; words entered by hand), Reading (Books with pages or minutes per day, one active Book per Habit, finished list), Deep work (a Focus Session with an optional Habit or Project label whose minutes auto-log to that Habit), Skill practice (a minutes Habit) |
-| People | Communication practice (start one conversation, speak up once in a meeting, ask one question, say a thank-you, listen without interrupting; each with a Starter version) with the reflection prompt set; Reach out (up to 10 typed names, a rotating suggestion, no contacts access) |
-| Money | No-spend day (one tap), Spending (daily amount in free text); tracking only, no budgets, no advice |
+| Area   | Templates (each a Habit, with a Measurement where noted)                                                                                                                                                                                                                                                                                                                                     |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Body   | Weigh in (weekly, kg or lb), Waist (weekly), eating Habits (protein at breakfast, no sugary drinks, eating window, cook at home, walk 20 minutes), Water (daily number), Steps (manual daily number), Workout (minutes plus a type chip: walk, run, strength, other), Sleep (bedtime, wake time, 1 to 5 rest; Wind down Habit with optional digital-sunset Schedule through the Blocker API) |
+| Mind   | Mood and energy check-in (1 to 5 each, up to 3 a day, counts once), Meditation (reuses the breathing component, 1, 3, 5 or 10 minutes, minutes Measurement, no audio), Gratitude, Write today's entry, Reset programs                                                                                                                                                                        |
+| Craft  | **Project** (a novel: title, words-per-day target, chapter count with a +1 tap, optional posting-schedule Habit; up to 3 active; words entered by hand), Reading (Books with pages or minutes per day, one active Book per Habit, finished list), Deep work (a Focus Session with an optional Habit or Project label whose minutes auto-log to that Habit), Skill practice (a minutes Habit) |
+| People | Communication practice (start one conversation, speak up once in a meeting, ask one question, say a thank-you, listen without interrupting; each with a Starter version) with the reflection prompt set; Reach out (up to 10 typed names, a rotating suggestion, no contacts access)                                                                                                         |
+| Money  | No-spend day (one tap), Spending (daily amount in free text); tracking only, no budgets, no advice                                                                                                                                                                                                                                                                                           |
 
 Tickets: [Weight and body check-ins](https://github.com/Daanish2003/stillquest/issues/88), [Writing log for web novels](https://github.com/Daanish2003/stillquest/issues/89), [Sleep log and wind-down](https://github.com/Daanish2003/stillquest/issues/98), [Mood and energy check-in](https://github.com/Daanish2003/stillquest/issues/99), [Reading log](https://github.com/Daanish2003/stillquest/issues/100), [Body extras](https://github.com/Daanish2003/stillquest/issues/109), [Craft extras](https://github.com/Daanish2003/stillquest/issues/111), [People and Money extras](https://github.com/Daanish2003/stillquest/issues/112).
 
@@ -114,13 +114,13 @@ Tickets: [Weight and body check-ins](https://github.com/Daanish2003/stillquest/i
 
 Extends the v3 shared progress module; events are independent of the module that sends them.
 
-| Event | XP |
-| ----- | -- |
+| Event                                                               | XP     |
+| ------------------------------------------------------------------- | ------ |
 | Habit logged at Starter / Full (a Measurement entry earns the same) | 5 / 10 |
-| Goal milestone | 20 |
-| Goal finished (also a Badge) | 100 |
-| Review finished | 15 |
-| Urge resisted | 3 |
+| Goal milestone                                                      | 20     |
+| Goal finished (also a Badge)                                        | 100    |
+| Review finished                                                     | 15     |
+| Urge resisted                                                       | 3      |
 
 **Caps:** each Habit earns once per day; up to 3 mood check-ins count as one; backfill earns no XP; a milestone earns XP once and at most one per day; a Goal created and finished within 7 days earns no finish bonus.
 

@@ -54,7 +54,7 @@ export function WeightCard({ habitId }: { habitId: string }) {
     setHeightText(p.heightCm ? String(p.heightCm) : "");
   }, [habitId]);
   useEffect(() => {
-    reload().catch(reporter("weight"));
+    Promise.resolve().then(reload).catch(reporter("weight"));
   }, [reload]);
 
   if (!isWeight) return null;

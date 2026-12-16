@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { QButton, QCard, QChip, QInput, QText } from "@/components/ui";
-import { WORKOUT_TYPES, loadWorkoutTypes, logWorkout, type WorkoutType } from "@/lib/body-mind-extras";
+import {
+  WORKOUT_TYPES,
+  loadWorkoutTypes,
+  logWorkout,
+  type WorkoutType,
+} from "@/lib/body-mind-extras";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
 import { dayOf } from "@/lib/usage";
@@ -14,13 +19,13 @@ export function WorkoutCard({ habitId }: { habitId: string }) {
   const [minutes, setMinutes] = useState("");
   const [types, setTypes] = useState<Record<string, WorkoutType>>({});
   const [error, setError] = useState<string | null>(null);
-  const today = dayOf(Date.now());
+  const [today] = useState(() => dayOf(Date.now()));
 
   const reload = useCallback(async () => {
     setTypes(await loadWorkoutTypes(await habitDb(), habitId));
   }, [habitId]);
   useEffect(() => {
-    reload().catch(reporter("workout"));
+    Promise.resolve().then(reload).catch(reporter("workout"));
   }, [reload]);
 
   const save = async () => {

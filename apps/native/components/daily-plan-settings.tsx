@@ -31,7 +31,7 @@ export function DailyPlanSettings() {
   const [on, setOn] = useState(false);
   const [options, setOptions] = useState<Option[]>([]);
   const [plan, setPlan] = useState<PlanPick[]>([]);
-  const day = dayOf(Date.now());
+  const [day] = useState(() => dayOf(Date.now()));
 
   useEffect(() => {
     (async () => {
@@ -46,7 +46,11 @@ export function DailyPlanSettings() {
         ...goals.flatMap((g) =>
           g.milestones
             .filter((m) => m.doneAt === null)
-            .map((m) => ({ kind: "milestone" as const, id: m.id, title: `${g.title}: ${m.title}` })),
+            .map((m) => ({
+              kind: "milestone" as const,
+              id: m.id,
+              title: `${g.title}: ${m.title}`,
+            })),
         ),
       ]);
     })().catch(reporter("daily-plan"));
