@@ -53,7 +53,7 @@ object BlockerPrefs {
   fun loadBlocklist(c: Context): Blocklist =
     Blocklist.of(prefs(c).getStringSet("blocklist", emptySet()) ?: emptySet())
 
-  /** Sites (domains incl. subdomains), mirrored from SQLite. Stored only; nothing enforces them yet (#149+). */
+  /** Sites (domains incl. subdomains), mirrored from SQLite. [SiteVpnService] enforces them, with the Schedules and Habit gates that name a Site. */
   fun saveSites(c: Context, domains: List<String>) {
     prefs(c).edit().putStringSet("sites", domains.toSet()).apply()
   }

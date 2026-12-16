@@ -14,6 +14,7 @@ import {
   markDay,
   recentUrges,
   settleFinishedProgram,
+  slipOnBlockEvent,
   slipOnPass,
   startProgram,
 } from "./reset-store";
@@ -272,6 +273,16 @@ describe("a Pass counts as a slip", () => {
     s.raw.exec("INSERT INTO site (domain, group_id, updated_at) VALUES ('a.com', 'g', 1)");
     await startProgram(s.db, { length: 3, groupId: "g" }, D1, s.newId);
     expect(await slipOnPass(s.db, "a.com", AT)).toBe(true);
+  });
+
+  it("only a Pass (CONTINUED) slips; going back never does, and a second Pass that day adds nothing", async () => {
+    const s = setup();
+    await start(s);
+    expect(await slipOnBlockEvent(s.db, { pkg: "com.x", outcome: "WENT_BACK", atMillis: AT })).toBe(false);
+    expect(s.q("SELECT * FROM reset_day")).toEqual([]);
+    expect(await slipOnBlockEvent(s.db, { pkg: "com.x", outcome: "CONTINUED", atMillis: AT })).toBe(true);
+    expect(await slipOnBlockEvent(s.db, { pkg: "com.x", outcome: "CONTINUED", atMillis: AT + 1000 })).toBe(false);
+    expect(s.q("SELECT result FROM reset_day")).toEqual([{ result: "slipped" }]);
   });
 
   it("does nothing without an active program, and an already marked day stands", async () => {

@@ -276,6 +276,17 @@ export async function slipOnPass(db: SqlDb, key: string, atMillis: number): Prom
   return cut ? markDay(db, program, dayOf(atMillis), "slipped", atMillis) : false;
 }
 
+/**
+ * What a drained Block event does to a Reset program: only a Pass (CONTINUED) is a slip; going back never is.
+ * Passes are recorded nowhere else, and a day already marked stands, so a Pass counts once per day.
+ */
+export async function slipOnBlockEvent(
+  db: SqlDb,
+  e: { pkg: string; outcome: "WENT_BACK" | "CONTINUED"; atMillis: number },
+): Promise<boolean> {
+  return e.outcome === "CONTINUED" ? slipOnPass(db, e.pkg, e.atMillis) : false;
+}
+
 /** Completes a program: status, the Badge and the bonus Award. Idempotent. */
 export async function completeProgram(
   db: SqlDb,

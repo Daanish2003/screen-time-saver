@@ -14,8 +14,13 @@ object Sites {
         return h == site || h.endsWith(".$site")
     }
 
-    /** The listed Site that covers [host], or null. The Site (not the host) is the key for Passes and Block events. */
-    fun siteOf(sites: Set<String>, host: String): String? = sites.firstOrNull { matches(it, host) }
+    /**
+     * The listed Site that covers [host], or null. The Site (not the host) is the key for Passes and Block events.
+     * With overlapping Sites (`reddit.com` and `old.reddit.com`) the most specific, the longest, wins, so the key
+     * does not depend on set order.
+     */
+    fun siteOf(sites: Set<String>, host: String): String? =
+        sites.filter { matches(it, host) }.maxWithOrNull(compareBy<String> { it.length }.thenBy { it })
 
     fun matchesAny(sites: Set<String>, host: String): Boolean = sites.any { matches(it, host) }
 

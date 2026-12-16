@@ -275,11 +275,14 @@ class BlockerService : Service(), BlockScreenActions {
     host.remove()
     // Sites have no Stays, so no Nudges; the Pass simply ends and the next request is blocked again.
     if (!isSite(pkg)) nudges.arm(pkg)
-    // The block screen returns when the Pass ends, if the app is still in front.
+    // The block screen returns when the Pass ends, if the app is still in front. A Site is not the foreground
+    // package (the browser is), so there is nothing to re-evaluate: its next DNS lookup after expiry is blocked
+    // and raises the screen then. Pages already loaded, open connections and cached lookups keep working
+    // until they need a new lookup (SPEC-v5, device checklist T3).
     timers.passExpires(pkg, pass.expiresAtMillis) {
       // The intent note returns as a notification when the Pass ends (nothing leaves the device).
       IntentNotifier.show(this, pkg, event.note)
-      if (connected && fg.current == pkg) reevaluate(pkg)
+      if (connected && !isSite(pkg) && fg.current == pkg) reevaluate(pkg)
     }
   }
 

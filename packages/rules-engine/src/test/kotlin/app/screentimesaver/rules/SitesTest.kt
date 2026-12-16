@@ -1,5 +1,6 @@
 package app.screentimesaver.rules
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,5 +65,25 @@ class SitesTest {
         assertNull(BridgeInput.sites(listOf("reddit.com", "https://x.com")))
         assertNull(BridgeInput.sites(listOf("reddit.com\nevil.com")))
         assertNull(BridgeInput.sites(List(BridgeInput.MAX_LINES + 1) { "a$it.com" }))
+    }
+
+    @Test
+    fun overlappingSitesPickTheMostSpecificWhateverTheSetOrder() {
+        val a = linkedSetOf("reddit.com", "old.reddit.com")
+        val b = linkedSetOf("old.reddit.com", "reddit.com")
+        assertEquals("old.reddit.com", Sites.siteOf(a, "www.old.reddit.com"))
+        assertEquals("old.reddit.com", Sites.siteOf(b, "www.old.reddit.com"))
+        assertEquals("reddit.com", Sites.siteOf(a, "new.reddit.com"))
+        assertEquals("reddit.com", Sites.siteOf(b, "reddit.com"))
+    }
+
+    @Test
+    fun normalizeMatchesTheSharedVectors() {
+        val rows = File("../wire-fixtures/sites-normalize.tsv").readLines().filter { !it.startsWith("#") && it.contains('\t') }
+        assertTrue(rows.size > 10)
+        for (row in rows) {
+            val (input, expected) = row.split('\t')
+            assertEquals(expected.takeIf { it != "NULL" }, Sites.normalize(input), "input '$input'")
+        }
     }
 }

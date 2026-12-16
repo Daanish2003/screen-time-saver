@@ -1,3 +1,5 @@
+// @ts-ignore node:fs types are not installed (test-only, runs under Node)
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { limitTargetError, normalizeSite } from "./sites";
@@ -13,6 +15,23 @@ describe("normalizeSite", () => {
   it("refuses anything that is not a domain", () => {
     for (const bad of ["", "localhost", "*.reddit.com", "red dit.com", "reddit..com", "1.2.3.4"]) {
       expect(normalizeSite(bad)).toBeNull();
+    }
+  });
+});
+
+describe("normalizeSite shared vectors", () => {
+  const rows = readFileSync(
+    new URL("../../../packages/wire-fixtures/sites-normalize.tsv", import.meta.url),
+    "utf8",
+  )
+    .split("\n")
+    .filter((l: string) => !l.startsWith("#") && l.includes("\t"));
+
+  it("agrees with Sites.normalize in the rules engine", () => {
+    expect(rows.length).toBeGreaterThan(10);
+    for (const row of rows) {
+      const [input, expected] = row.split("\t");
+      expect(normalizeSite(input), `input '${input}'`).toBe(expected === "NULL" ? null : expected);
     }
   });
 });

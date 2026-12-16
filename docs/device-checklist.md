@@ -75,9 +75,12 @@ home screen; the keyboard opening over the emergency-exit phrase field in Beast 
 
 Steps: take a Pass (5 minutes) in Chrome and use Chrome normally. After 5 minutes, with Chrome still in front,
 and again after leaving and coming back.
-Expected: Chrome works during the Pass; at expiry the block screen returns over Chrome (also when Chrome has
+Expected for an app: Chrome works during the Pass; at expiry the block screen returns over Chrome (also when Chrome has
 been in front the whole time). Passes are capped at 3 per app per day and refused in Focus Session and Beast
 Mode. If an intent note was typed, it comes back as a notification when the Pass ends.
+For a Site Pass (Chrome, a Site such as reddit.com) there is no foreground-app check at expiry: the block
+screen returns on the first new lookup of that Site after 5 minutes. Pages already open, kept-alive
+connections and cached lookups can keep working until then; write down how long that took.
 
 - [ ] Pass [ ] Fail. Result:
 

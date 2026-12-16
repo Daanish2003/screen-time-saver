@@ -145,4 +145,10 @@ class SiteRequestTest {
         assertEquals(SiteDecision.Allow, args(true))
         assertIs<SiteDecision.Show>(args(false))
     }
+
+    @Test
+    fun withTheBlockerServiceDownABlockedSiteStillFailsToLoad() {
+        // SiteVpnService passes inFront = false when BlockerService is not running: no screen, but the Site stays blocked.
+        assertIs<SiteDecision.Drop>(request("reddit.com", inFront = false))
+    }
 }
