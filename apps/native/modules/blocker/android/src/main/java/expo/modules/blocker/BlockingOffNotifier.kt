@@ -68,18 +68,24 @@ object BlockingOffNotifier {
     BlockingStatus.Fix.USAGE_ACCESS -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
     BlockingStatus.Fix.OVERLAY -> overlaySettingsIntent(c)
     BlockingStatus.Fix.RESTART -> BlockerService.startIntent(c)
+    // The system VPN dialog when consent was lost; otherwise the VPN service itself is started.
+    BlockingStatus.Fix.SITE_VPN -> SiteVpnService.consentIntent(c) ?: Intent(c, SiteVpnService::class.java)
   }
+
+  /** True when the fix opens a screen, false when it starts a service. */
+  private fun opensScreen(c: Context, fix: BlockingStatus.Fix) =
+    if (fix == BlockingStatus.Fix.SITE_VPN) SiteVpnService.consentIntent(c) != null else fix.needsPermission
 
   /** "Blocking is off": tapping applies [fix] in one tap. */
   fun buildOff(
     c: Context,
     fix: BlockingStatus.Fix,
     title: String = "Blocking is off",
-    text: String = "Tap to turn it back on",
+    text: String = if (fix == BlockingStatus.Fix.SITE_VPN) "Website blocking is off. Tap to turn it back on" else "Tap to turn it back on",
   ): Notification {
     channel(c)
     val intent = fixIntent(c, fix)
-    val tap = if (fix.needsPermission) activity(c, intent) else PendingIntent.getForegroundService(
+    val tap = if (opensScreen(c, fix)) activity(c, intent) else PendingIntent.getForegroundService(
       c, 1, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     return builder(c, title, text, tap).build()
