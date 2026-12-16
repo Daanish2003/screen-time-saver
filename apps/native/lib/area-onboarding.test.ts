@@ -8,6 +8,7 @@ import type { AreaId } from "./areas";
 import {
   AREA_TEMPLATES,
   completeAreaOnboarding,
+  DEFAULT_IDENTITY,
   nextOnboardingStep,
   pickNote,
   type AreaPick,
@@ -116,10 +117,12 @@ describe("completeAreaOnboarding", () => {
     expect(areas.find((a) => a.id === "mind")?.identityLine).toBeNull();
   });
 
-  it("needs an Identity statement", async () => {
+  it("starts without an Identity: the Habit is created under the default Identity", async () => {
     const db = open();
     const r = await completeAreaOnboarding(db, { identity: "  ", picks: [pick("body")] }, 1, ids);
-    expect(r.ok).toBe(false);
+    expect(r.ok).toBe(true);
+    expect((await getIdentity(db))?.text).toBe(DEFAULT_IDENTITY);
+    expect(await loadHabits(db)).toHaveLength(1);
   });
 });
 

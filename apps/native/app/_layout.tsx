@@ -16,7 +16,6 @@ import { mirrorStoredSettings } from "@/lib/db/settings";
 import { useBlockingHealth } from "@/lib/health-runtime";
 import { useQuestTheme } from "@/theme/use-theme";
 
-import Blocker from "../modules/blocker";
 import { reporter } from "@/lib/log";
 
 // Keep the launch splash up until the database is open and migrated (never longer than LAUNCH_MAX_MS).

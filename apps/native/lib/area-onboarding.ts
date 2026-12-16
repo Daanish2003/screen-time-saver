@@ -14,6 +14,8 @@ export { AREA_TEMPLATES, CUSTOM_AREA_TEMPLATE, type HabitTemplate };
 /** Blocker key set once the Area picker has been finished (or skipped by an owner from before v4). */
 export const AREAS_SETUP_KEY = "areas_setup";
 export const MAX_ONBOARDING_AREAS = 3;
+/** The Identity a first-run owner starts with until they write their own. */
+export const DEFAULT_IDENTITY = "I am someone who keeps showing up";
 
 /** A line to show under a picked Area: Body carries the not-a-medical-device note (SPEC-v4). */
 export function pickNote(areaId: string): string | null {
@@ -30,6 +32,7 @@ export interface AreaPick {
 }
 
 export interface OnboardingInput {
+  /** Blank means the default Identity. */
   identity: string;
   picks: AreaPick[];
 }
@@ -74,7 +77,6 @@ export async function completeAreaOnboarding(
     };
   if (new Set(picks.map((p) => p.areaId)).size !== picks.length)
     return { ok: false, error: "Take one template per Area." };
-  if (!input.identity.trim()) return { ok: false, error: "Write your Identity first." };
 
   const areas = await loadAreas(db);
   for (const p of picks) {
@@ -85,7 +87,9 @@ export async function completeAreaOnboarding(
     if (error) return { ok: false, error };
   }
 
-  await setIdentity(db, input.identity, now);
+  // First run does not ask for an Identity, but every Habit needs one: seed the neutral default.
+  // Today offers to make it the owner's own after the first log.
+  await setIdentity(db, input.identity.trim() || DEFAULT_IDENTITY, now);
   const habitIds: string[] = [];
   for (const p of picks) {
     const line = p.identityLine?.trim() || null;
