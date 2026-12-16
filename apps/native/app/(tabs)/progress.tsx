@@ -73,12 +73,6 @@ export default function ProgressScreen() {
             </View>
           ))
         )}
-        <QLinkRow
-          testID="link-monthly-review"
-          label="Monthly review"
-          hint="Rate your Areas, see Goals done and set next month's focus"
-          onPress={() => router.push("/monthly-review")}
-        />
       </QCard>
 
       {blocks.map((b) => {

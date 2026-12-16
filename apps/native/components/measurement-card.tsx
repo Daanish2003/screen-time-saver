@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { QButton, QCard, QChip, QInput, QText } from "@/components/ui";
+import { notifyDataChanged, useOnDataChanged } from "@/lib/data-events";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
 import {
@@ -48,6 +49,10 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
     Promise.resolve().then(reload).catch(reporter("measurement"));
   }, [reload]);
 
+  useOnDataChanged(() => {
+    reload().catch(reporter("measurement"));
+  });
+
   const startEdit = () => {
     setUnit(m?.unit ?? "");
     setCadence(m?.cadence ?? "daily");
@@ -84,6 +89,7 @@ export function MeasurementCard({ habitId }: { habitId: string }) {
     if (value.trim() === "" || !Number.isFinite(n)) return setError("Enter a number.");
     setError(null);
     await logMeasurement(await habitDb(), habitId, n, day, Date.now());
+    notifyDataChanged();
     setValue("");
     await reload();
   };

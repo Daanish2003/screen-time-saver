@@ -9,6 +9,7 @@ import {
   setWeightTarget,
   type BodyProfile,
 } from "@/lib/body-store";
+import { useOnDataChanged } from "@/lib/data-events";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
 import { loadMeasurementEntries, loadMeasurements } from "@/lib/measurement-store";
@@ -56,6 +57,10 @@ export function WeightCard({ habitId }: { habitId: string }) {
   useEffect(() => {
     Promise.resolve().then(reload).catch(reporter("weight"));
   }, [reload]);
+
+  useOnDataChanged(() => {
+    reload().catch(reporter("weight"));
+  });
 
   if (!isWeight) return null;
   const points = ewmaTrend(entries);

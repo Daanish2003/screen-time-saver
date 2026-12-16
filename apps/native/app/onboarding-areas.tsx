@@ -10,6 +10,7 @@ import {
   completeAreaOnboarding,
   CUSTOM_AREA_TEMPLATE,
   MAX_ONBOARDING_AREAS,
+  pickNote,
   type HabitTemplate,
 } from "@/lib/area-onboarding";
 import { forArea, type Area } from "@/lib/areas";
@@ -121,6 +122,7 @@ export default function OnboardingAreas() {
                 />
               ))}
             </View>
+            {pickNote(id) ? <QText tone="muted">{pickNote(id)}</QText> : null}
             <QInput
               placeholder="Habit name"
               value={d.template.name}

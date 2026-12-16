@@ -7,7 +7,7 @@ import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../modules/blocker";
 
-/** Loud banner shown on Home while the blocking service is off. */
+/** Compact neutral/indigo banner shown on Home while the blocking service is off. */
 export function BlockingOffBanner() {
   const { blockingOff } = useBlockingHealth();
   const { colors } = useQuestTheme();
@@ -15,23 +15,29 @@ export function BlockingOffBanner() {
   return (
     <QCard
       testID="blocking-off-banner"
-      variant="alert"
-      style={{ marginBottom: spacing.lg, gap: spacing.md }}
+      variant="tinted"
+      style={{
+        marginBottom: spacing.md,
+        gap: spacing.sm,
+        padding: spacing.md,
+        flexDirection: "row",
+        alignItems: "center",
+        borderColor: colors.primary,
+      }}
     >
-      <View style={{ gap: spacing.xs }}>
-        <QText variant="title" tone="default" style={{ color: colors.onDanger }}>
+      <View style={{ flex: 1, gap: spacing.xs }}>
+        <QText variant="label" tone="onSecondary">
           Blocking is off
         </QText>
-        <QText style={{ color: colors.onDanger }}>
-          Apps are NOT being blocked. Tap to re-enable.
+        <QText variant="caption" tone="onSecondary">
+          Apps are not being blocked right now.
         </QText>
       </View>
       <QButton
         label="Re-enable blocking"
         accessibilityLabel="Blocking is off. Re-enable blocking"
-        variant="ghost"
+        variant="primary"
         onPress={() => Blocker.reenableBlocking()}
-        style={{ backgroundColor: colors.surface }}
       />
     </QCard>
   );

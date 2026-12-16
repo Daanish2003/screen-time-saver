@@ -2,7 +2,7 @@ import { Stack } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { QButton, QCard, QInput, QScreen, QText } from "@/components/ui";
+import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
 import { habitDb } from "@/lib/db/habits";
 import { reporter } from "@/lib/log";
 import {
@@ -104,14 +104,8 @@ export default function Reading() {
           onChangeText={setPageCount}
         />
         <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          <QButton
-            label={unit === "pages" ? "Pages (selected)" : "Pages"}
-            onPress={() => setUnit("pages")}
-          />
-          <QButton
-            label={unit === "minutes" ? "Minutes (selected)" : "Minutes"}
-            onPress={() => setUnit("minutes")}
-          />
+          <QChip label="Pages" selected={unit === "pages"} onPress={() => setUnit("pages")} />
+          <QChip label="Minutes" selected={unit === "minutes"} onPress={() => setUnit("minutes")} />
         </View>
         <QButton testID="reading-add" label="Add Book" onPress={add} />
         {message ? <QText tone="muted">{message}</QText> : null}

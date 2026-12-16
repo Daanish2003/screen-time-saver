@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 
+import { useOnDataChanged } from "./data-events";
 import { recentBlockEvents } from "./db";
 import { recentSessions } from "./db/focus";
 import { refreshProgress } from "./db/progress";
@@ -25,6 +26,19 @@ export function useHomeData() {
   const { labels, reload } = useInstalledLabels();
   const [goal, setGoal] = useState(DEFAULT_SETTINGS.dailyGoalMinutes);
 
+  const reloadProgress = useCallback(() => {
+    refreshProgress()
+      .then(async (p) => {
+        // After refreshProgress, which drains finished sessions into SQLite.
+        setSessions(await recentSessions(50));
+        setBlocks(await recentBlockEvents(50));
+        setProgress(p);
+      })
+      .catch(reporter("index"));
+  }, []);
+  // A Habit log on Today moves XP, Level and streak: reload them at once.
+  useOnDataChanged(reloadProgress);
+
   // On open (and whenever the tab regains focus): roll Stays and reconcile with UsageStats.
   useFocusEffect(
     useCallback(() => {
@@ -34,19 +48,12 @@ export function useHomeData() {
           setLoaded(true);
         })
         .catch(reporter("index"));
-      refreshProgress()
-        .then(async (p) => {
-          // After refreshProgress, which drains finished sessions into SQLite.
-          setSessions(await recentSessions(50));
-          setBlocks(await recentBlockEvents(50));
-          setProgress(p);
-        })
-        .catch(reporter("index"));
+      reloadProgress();
       loadSettings()
         .then((st) => setGoal(st.dailyGoalMinutes))
         .catch(reporter("index"));
       reload();
-    }, [reload]),
+    }, [reload, reloadProgress]),
   );
 
   const total = minutes(rows.reduce((sum, r) => sum + r.ms, 0));
