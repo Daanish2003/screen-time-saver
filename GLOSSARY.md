@@ -5,15 +5,19 @@ A personal, local-first Android self-improvement app: it helps one person build 
 ## Language
 
 **Block**:
-A rule that stops one app from opening freely; opening it shows the block screen.
+A rule that stops one app or one Site from opening freely; opening it shows the block screen.
 _Avoid_: Lock, ban
+
+**Site**:
+A website named by its domain, covering every subdomain of it; a Block can target a Site instead of an app. A Site has no Daily Limit or Open Limit, only always-block, Schedules, Focus Sessions, Beast Mode and Habit gates.
+_Avoid_: URL, link, page
 
 **Blocklist**:
 The set of all Blocks.
 _Avoid_: Blacklist, app list
 
 **Block screen**:
-The screen shown in place of a blocked app, with a delay, an intent prompt and "go back" as the default.
+The screen shown in place of a blocked app or Site, with a delay, an intent prompt and "go back" as the default.
 _Avoid_: Overlay, interstitial
 
 **Pass**:
@@ -133,11 +137,11 @@ A Block set to stay locked until a chosen Habit is done today; Payment mode and 
 _Avoid_: Habit lock
 
 **Reset program**:
-A 3, 7 or 14 day run in which the owner cuts back chosen apps; a slipped day does not end it.
+A 3, 7 or 14 day run in which the owner cuts back chosen apps or Sites; a slipped day does not end it.
 _Avoid_: Challenge, cleanse, treatment
 
 **Urge**:
-A logged moment of wanting to open a distracting app, with a Trigger, intensity 1 to 5 and whether it was resisted or gave in.
+A logged moment of wanting to open a distracting app or Site, with a Trigger, intensity 1 to 5 and whether it was resisted or gave in.
 _Avoid_: Craving, relapse
 
 **Trigger**:
