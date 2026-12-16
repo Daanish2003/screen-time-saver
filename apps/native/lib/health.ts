@@ -37,21 +37,3 @@ export function checkHealth(input: HealthInput, store: GapStore): { blockingOff:
   }
   return { blockingOff: true };
 }
-
-export type SiteVpnInput = {
-  /** The owner turned Site blocking on and has not turned it off. */
-  wanted: boolean;
-  running: boolean;
-  /** Epoch millis of the VPN's last Heartbeat, or null if it never ran. */
-  lastHeartbeat: number | null;
-  now: number;
-};
-
-/** The VPN counts like the blocking service: off while wanted is an Unprotected gap from its last Heartbeat. */
-export function checkSiteVpn(input: SiteVpnInput, store: GapStore): { vpnOff: boolean } {
-  if (!input.wanted || input.running) return { vpnOff: false };
-  if (input.lastHeartbeat !== null) {
-    store.upsert({ start: input.lastHeartbeat, end: input.now });
-  }
-  return { vpnOff: true };
-}

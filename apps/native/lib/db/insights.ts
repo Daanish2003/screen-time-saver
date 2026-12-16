@@ -10,7 +10,6 @@ import { loadHabitLogs, loadHabits } from "../habit-store";
 import { buildHabitResetInsights, type HabitResetInsights } from "../habit-reset-insights";
 import { allProgressEvents } from "./progress-events";
 import { recentUrges } from "./reset-store";
-import { loadSites } from "./rules";
 import { sqlDb } from "./sql-writer";
 
 /** Loads the stored facts for the last 7 days and aggregates them. Add new sources (Nudges) here. */
@@ -36,8 +35,6 @@ export async function loadInsights(now = Date.now()): Promise<Insights> {
     events,
     gaps: nativeGapStore().list(),
     exempt: await loadExemptMap(),
-    sites: await loadSites(),
-    urges: await recentUrges(sqlDb(db), 5000),
   });
 }
 

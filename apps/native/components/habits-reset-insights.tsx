@@ -1,9 +1,7 @@
-import { useEffect } from "react";
 import { View } from "react-native";
 
 import { QCard, QText } from "@/components/ui";
 import type { HabitResetInsights } from "@/lib/habit-reset-insights";
-import { useInstalledLabels } from "@/lib/use-installed-labels";
 import { radius, spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
 
@@ -18,8 +16,6 @@ export function HabitsAndReset({
   show: "habits" | "reset";
 }) {
   const { colors } = useQuestTheme();
-  const { labels, reload } = useInstalledLabels();
-  useEffect(reload, [reload]);
   const { habits, reset } = data;
   const topTriggers = reset.triggers.slice(0, 5);
   const heatMax = Math.max(...reset.heatmap.map((b) => b.count), 1);
@@ -70,19 +66,6 @@ export function HabitsAndReset({
                   <QText tone="muted">{t.count}</QText>
                 </View>
               ))}
-              {reset.sources.length > 0 && (
-                <>
-                  <QText variant="caption" tone="muted">
-                    By app or Site
-                  </QText>
-                  {reset.sources.slice(0, 5).map((src) => (
-                    <View key={src.key} testID={`source-${src.key}`} style={row}>
-                      <QText>{src.kind === "app" ? (labels[src.key] ?? src.key) : src.key}</QText>
-                      <QText tone="muted">{src.count}</QText>
-                    </View>
-                  ))}
-                </>
-              )}
               <QText variant="caption" tone="muted">
                 Time of day
               </QText>

@@ -44,8 +44,6 @@ export interface HabitResetInsights {
     resistedRate: number | null;
     triggers: { trigger: string; count: number }[];
     heatmap: { label: string; count: number }[];
-    /** Urges opened from a block screen, by blocked app or Site, most first. */
-    sources: { key: string; kind: "app" | "site"; count: number }[];
   };
 }
 
@@ -68,16 +66,9 @@ export function buildHabitResetInsights(input: HabitResetInput): HabitResetInsig
     return d >= resetFrom && d <= today;
   });
   const counts = new Map<string, number>();
-  const sources = new Map<string, { key: string; kind: "app" | "site"; count: number }>();
   const heat = TIME_BUCKETS.map(() => 0);
   for (const u of urges) {
     counts.set(u.trigger, (counts.get(u.trigger) ?? 0) + 1);
-    const key = u.site ?? u.pkg;
-    if (key) {
-      const src = sources.get(key) ?? { key, kind: u.site ? "site" : "app", count: 0 };
-      src.count++;
-      sources.set(key, src);
-    }
     const raw = new Date(u.loggedAt).getHours();
     const h = raw < 5 ? raw + 24 : raw;
     const i = TIME_BUCKETS.findIndex((b) => h >= b.from && h < b.to);
@@ -101,7 +92,6 @@ export function buildHabitResetInsights(input: HabitResetInput): HabitResetInsig
         .map(([trigger, count]) => ({ trigger, count }))
         .sort((a, b) => b.count - a.count || a.trigger.localeCompare(b.trigger)),
       heatmap: TIME_BUCKETS.map((b, i) => ({ label: b.label, count: heat[i] })),
-      sources: [...sources.values()].sort((a, b) => b.count - a.count || a.key.localeCompare(b.key)),
     },
   };
 }

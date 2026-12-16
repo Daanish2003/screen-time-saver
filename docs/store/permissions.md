@@ -9,38 +9,6 @@ Blocks, Limits, Schedules or a Focus Session on. The service checks which app is
 second so the block screen can appear when the owner opens an app they chose to block. It stops when blocking is
 turned off. The service does nothing else and is unrelated to Habits and Reset.
 
-## Local VPN (website blocking) - `BIND_VPN_SERVICE` on `SiteVpnService`, foreground service type `specialUse`
-
-Paste into the Play Console VpnService declaration and the foreground service type declaration.
-
-**Core functionality:** Stillquest blocks the websites (Sites) the owner chose to block, in any browser. To do this
-it uses `VpnService` to create a local, on-device VPN. It is not a VPN service for privacy, location change or
-network access, and it does not connect to any VPN server.
-
-**What it does:** only DNS lookups enter the tunnel (the single route is a virtual DNS server address); all other
-traffic, including all web pages, video and app data, never touches it. For each lookup Stillquest checks the
-requested domain name against the owner's Sites. A blocked name gets a "no such domain" answer, so the page does not
-load. Any other lookup is relayed unchanged to the network's real DNS resolver on a socket that bypasses the VPN.
-
-**What it does not do:** it does not read page content or URLs beyond the domain name in the lookup, does not
-decrypt or inspect HTTPS, does not send any traffic to Stillquest or any third party, and does not store browsing
-history. The only record kept is a Block event (the blocked Site, time and what the owner chose) which feeds the
-owner's own Insights counts per domain, and it stays on the device. Apps on the owner's Exempt list (payment,
-banking, phone, SMS apps) and Stillquest itself are excluded from the VPN entirely.
-
-**Foreground service (`specialUse`, subtype `local_vpn_site_blocking`):** the VPN runs as a foreground service with a
-visible "Site blocking is on" notification for as long as the owner has Site blocking switched on, and stops when
-they switch it off. The Android system also shows its key icon and asks for consent once before the VPN can start.
-No other work is done by this service.
-
-**Honest limits (also shown in the app):** Private DNS / DNS over HTTPS in the browser or system can bypass a
-DNS filter; the app warns when Private DNS is on and in Beast Mode asks the owner to turn on the system "Always-on
-VPN" and "Block connections without VPN" settings. Only one VPN can run at a time; if another VPN takes over,
-Stillquest records an Unprotected gap and shows a "Blocking is off" notification.
-
-The existing `BlockerService` foreground service (type `specialUse`, subtype `app_blocking_foreground_detection`)
-is unchanged.
-
 ## Display over other apps - `SYSTEM_ALERT_WINDOW`
 
 Used only to show the Stillquest block screen on top of an app the owner chose to block, with "Go back" as the
@@ -75,10 +43,6 @@ The library behind the lock is `expo-local-authentication` (in `apps/native/pack
 `app.json`). It declares `USE_BIOMETRIC` and `USE_FINGERPRINT` on Android; on iOS the plugin sets the Face ID usage
 text. No runtime permission prompt of our own is shown.
 
-Site blocking adds no manifest permission beyond `BIND_VPN_SERVICE` on the service (a service permission, not a
-runtime prompt); the owner sees the system VPN consent dialog once. `FOREGROUND_SERVICE_SPECIAL_USE` already covers
-the VPN's foreground service.
-
 TODO (verify before release): check the merged manifest of a release build for the exact permission names and
 correct this section if they differ.
 
@@ -95,10 +59,9 @@ themselves use no extra permissions.
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Does the app collect user data? | No. Nothing is sent off the device.                                                                                                                             |
 | Does the app share user data?   | No.                                                                                                                                                             |
-| Data types collected or shared  | None. The local VPN (website blocking) reads domain names of DNS lookups on the device only to decide block or allow; they are not stored, logged or sent anywhere (only a per-Site Block count stays on the device), and allowed lookups are relayed to the network's own DNS resolver unchanged, as the phone would do without the VPN. This is processed on device and is not collected by or shared with us or anyone. Habits, Measurements, Journal, Goals, urge logs, usage and settings are stored only in a local database on the phone.                                     |
+| Data types collected or shared  | None. Habits, Measurements, Journal, Goals, urge logs, usage and settings are stored only in a local database on the phone.                                     |
 | Health and fitness data         | None collected. Weight, waist, sleep, mood and workout entries are typed in by the owner and stay on the device. No Health Connect or other health API is read. |
-| Web browsing history / app activity | Not collected. Domain names pass through the on-device filter transiently and are never stored or transmitted by Stillquest. Per-Site Block counts stay on the device. |
-| Is data encrypted in transit?   | Not applicable: Stillquest transmits no data. (DNS relayed by the VPN goes to the network's resolver exactly as it would without Stillquest.)                                                                                                                         |
+| Is data encrypted in transit?   | Not applicable: no data is transmitted.                                                                                                                         |
 | Can users request deletion?     | Yes: uninstalling removes all data. Export and import are local files the owner controls.                                                                       |
 | Third-party SDKs                | None that collect data. No ads, no analytics, no crash reporting service.                                                                                       |
 

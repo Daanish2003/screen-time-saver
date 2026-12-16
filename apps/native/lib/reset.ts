@@ -19,8 +19,6 @@ export interface ResetProgram {
   /** What to cut: a Blocker Group, or individual Blocks (packages). Rules are written by #77. */
   groupId: string | null;
   pkgs: string[];
-  /** Site domains the program cuts (SPEC-v5). */
-  sites: string[];
   scheduleId: string | null;
   /** "When I feel the urge I will..." (free text until Habits can be linked). */
   replacement: string | null;

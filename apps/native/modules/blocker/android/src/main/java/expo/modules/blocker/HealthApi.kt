@@ -13,10 +13,7 @@ internal fun ModuleDefinitionBuilder.healthApi(context: () -> Context) {
   Function("reenableBlocking") {
     val c = context()
     val fix = (BlockerPrefs.status(c) as? BlockingStatus.Off)?.fix
-    if (fix == BlockingStatus.Fix.SITE_VPN) {
-      val consent = SiteVpnService.consentIntent(c)
-      if (consent != null) c.startActivity(consent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) else SiteVpnService.start(c)
-    } else if (fix != null) {
+    if (fix != null) {
       if (fix.needsPermission) {
         c.startActivity(BlockingOffNotifier.fixIntent(c, fix).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
       } else {
@@ -33,34 +30,6 @@ internal fun ModuleDefinitionBuilder.healthApi(context: () -> Context) {
   Function("isUsageAccessGranted") { BlockerPrefs.isUsageAccessGranted(context()) }
   Function("openUsageAccessSettings") {
     context().startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-  }
-  // Site blocking (local VPN, ADR 0001). The owner must accept the system VPN dialog once.
-  Function("isSiteVpnConsented") { SiteVpnService.consentIntent(context()) == null }
-  Function("isSiteBlockingOn") { SiteVpnService.instanceRunning }
-  Function("requestSiteVpnConsent") {
-    val c = context()
-    SiteVpnService.consentIntent(c)?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-  }
-  // Tamper: the owner wants Site blocking on, its own Heartbeat, and the settings that can bypass it.
-  Function("isSiteBlockingWanted") { BlockerPrefs.siteBlockingWanted(context()) }
-  Function("getSiteVpnHeartbeat") { BlockerPrefs.lastVpnHeartbeat(context())?.toDouble() }
-  // "off", "opportunistic" (Automatic) or "hostname" (a provider is set); null when unreadable.
-  Function("getPrivateDnsMode") {
-    runCatching { Settings.Global.getString(context().contentResolver, "private_dns_mode") }.getOrNull()
-  }
-  // Always-on VPN and "Block connections without VPN" can only be switched by the owner, in system settings.
-  Function("openVpnSettings") {
-    context().startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-  }
-  Function("startSiteBlocking") {
-    val c = context()
-    BlockerPrefs.setItem(c, SiteVpnService.PREF_ENABLED, "1")
-    SiteVpnService.start(c)
-  }
-  Function("stopSiteBlocking") {
-    val c = context()
-    BlockerPrefs.setItem(c, SiteVpnService.PREF_ENABLED, "0")
-    SiteVpnService.stop(c)
   }
   // The status notification follows the real status; both calls just refresh it.
   Function("showBlockingOffNotification") { BlockingOffNotifier.refresh(context()) }
