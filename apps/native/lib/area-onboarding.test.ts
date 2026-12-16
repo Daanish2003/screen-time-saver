@@ -8,6 +8,7 @@ import type { AreaId } from "./areas";
 import {
   AREA_TEMPLATES,
   completeAreaOnboarding,
+  DEFAULT_IDENTITY,
   nextOnboardingStep,
   pickNote,
   type AreaPick,
@@ -37,11 +38,9 @@ let n = 0;
 const ids = () => `id${++n}`;
 
 describe("onboarding order", () => {
-  it("shows the Area picker first, then blocker setup, then nothing", () => {
-    expect(nextOnboardingStep({ areasDone: false, blockerDone: false })).toBe("areas");
-    expect(nextOnboardingStep({ areasDone: false, blockerDone: true })).toBe("areas");
-    expect(nextOnboardingStep({ areasDone: true, blockerDone: false })).toBe("blocker");
-    expect(nextOnboardingStep({ areasDone: true, blockerDone: true })).toBeNull();
+  it("shows the Area picker first, and nothing after it", () => {
+    expect(nextOnboardingStep({ areasDone: false })).toBe("areas");
+    expect(nextOnboardingStep({ areasDone: true })).toBeNull();
   });
 });
 
@@ -116,10 +115,12 @@ describe("completeAreaOnboarding", () => {
     expect(areas.find((a) => a.id === "mind")?.identityLine).toBeNull();
   });
 
-  it("needs an Identity statement", async () => {
+  it("starts without an Identity: the Habit is created under the default Identity", async () => {
     const db = open();
     const r = await completeAreaOnboarding(db, { identity: "  ", picks: [pick("body")] }, 1, ids);
-    expect(r.ok).toBe(false);
+    expect(r.ok).toBe(true);
+    expect((await getIdentity(db))?.text).toBe(DEFAULT_IDENTITY);
+    expect(await loadHabits(db)).toHaveLength(1);
   });
 });
 

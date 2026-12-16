@@ -2,9 +2,11 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
+import { BlockingSetupCard } from "@/components/blocking-setup-card";
 import { BlockingOffBanner } from "@/components/blocking-off-banner";
 import { QButton, QCard, QLinkRow, QScreen, QText } from "@/components/ui";
 import { currentProgram } from "@/lib/db/reset";
+import { needsBlockingSetup } from "@/lib/first-run";
 import { formatRemaining, remainingMillis } from "@/lib/focus";
 import { useFocusSession } from "@/lib/focus-runtime";
 import { useBlockingHealth } from "@/lib/health-runtime";
@@ -26,9 +28,11 @@ export default function BlockerTab() {
   const { session, now } = useFocusSession();
   const [paused, setPaused] = useState(false);
   const [reset, setReset] = useState<string | null>(null);
+  const [noBlocks, setNoBlocks] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
+      setNoBlocks(needsBlockingSetup(Blocker.getBlocklist().length));
       setPaused(parsePause(Blocker.getPause()) !== null);
       currentProgram()
         .then((c) => {
@@ -45,64 +49,75 @@ export default function BlockerTab() {
     <QScreen title="Blocker">
       <BlockingOffBanner />
 
-      <QCard
-        testID="blocker-status"
-        style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
-      >
-        <View style={{ flex: 1 }}>
-          <QText variant="label">Blocking status</QText>
-          <QText testID="blocker-status-value" tone={blockingOff && !paused ? "danger" : "default"}>
-            {statusText}
-          </QText>
-        </View>
-        <QButton
-          testID="pause-entry"
-          label={paused ? "Resume" : "Pause"}
-          accessibilityLabel={paused ? "Open Pause settings to resume blocking" : "Pause blocking"}
-          variant="ghost"
-          onPress={() => router.push("/pause")}
-        />
-      </QCard>
+      {noBlocks ? <BlockingSetupCard variant="hero" /> : null}
 
-      <QCard testID="start-focus" variant="hero" style={{ gap: spacing.md }}>
-        {session ? (
-          <>
-            <QText variant="label">
-              {session.mode === "BEAST" ? "Beast Mode running" : "Focus running"}
-            </QText>
+      {noBlocks ? null : (
+        <QCard
+          testID="blocker-status"
+          style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}
+        >
+          <View style={{ flex: 1 }}>
+            <QText variant="label">Blocking status</QText>
             <QText
-              variant="display"
-
-              accessibilityLabel={`${formatRemaining(remainingMillis(session, now))} remaining`}
+              testID="blocker-status-value"
+              tone={blockingOff && !paused ? "danger" : "default"}
             >
-              {formatRemaining(remainingMillis(session, now))}
+              {statusText}
             </QText>
-            <QButton
-              testID="focus-open"
-              label="Open session"
-              variant="primary"
-              size="lg"
-              onPress={() => router.push("/focus")}
-            />
-          </>
-        ) : (
-          <>
-            <QText variant="title" accessibilityRole="header">
-              Start Focus
-            </QText>
-            <QText>
-              A Focus Session blocks your whole Blocklist for a set time, with no Passes.
-            </QText>
-            <QButton
-              testID="focus-start"
-              label="Start Focus"
-              variant="primary"
-              size="lg"
-              onPress={() => router.push("/focus")}
-            />
-          </>
-        )}
-      </QCard>
+          </View>
+          <QButton
+            testID="pause-entry"
+            label={paused ? "Resume" : "Pause"}
+            accessibilityLabel={
+              paused ? "Open Pause settings to resume blocking" : "Pause blocking"
+            }
+            variant="ghost"
+            onPress={() => router.push("/pause")}
+          />
+        </QCard>
+      )}
+
+      {noBlocks ? null : (
+        <QCard testID="start-focus" variant="hero" style={{ gap: spacing.md }}>
+          {session ? (
+            <>
+              <QText variant="label">
+                {session.mode === "BEAST" ? "Beast Mode running" : "Focus running"}
+              </QText>
+              <QText
+                variant="display"
+
+                accessibilityLabel={`${formatRemaining(remainingMillis(session, now))} remaining`}
+              >
+                {formatRemaining(remainingMillis(session, now))}
+              </QText>
+              <QButton
+                testID="focus-open"
+                label="Open session"
+                variant="primary"
+                size="lg"
+                onPress={() => router.push("/focus")}
+              />
+            </>
+          ) : (
+            <>
+              <QText variant="title" accessibilityRole="header">
+                Start Focus
+              </QText>
+              <QText>
+                A Focus Session blocks your whole Blocklist for a set time, with no Passes.
+              </QText>
+              <QButton
+                testID="focus-start"
+                label="Start Focus"
+                variant="primary"
+                size="lg"
+                onPress={() => router.push("/focus")}
+              />
+            </>
+          )}
+        </QCard>
+      )}
 
       <QCard style={{ gap: spacing.xs }}>
         <QLinkRow
@@ -131,16 +146,6 @@ export default function BlockerTab() {
           onPress={() => router.push("/reason-log")}
         />
       </QCard>
-
-      <View style={{ alignItems: "center" }}>
-        <QButton
-          testID="urge-link"
-          label="I have an urge"
-          variant="ghost"
-          style={{ borderWidth: 0 }}
-          onPress={() => router.push("/urge")}
-        />
-      </View>
     </QScreen>
   );
 }

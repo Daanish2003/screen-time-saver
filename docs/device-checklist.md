@@ -27,8 +27,14 @@ new grants (the manifest also gains `VIBRATE` from expo-notifications; see [stor
    shows your certificate, not "Android Debug".
 4. Install once over USB: `adb install -r app-release.apk`. Then **unplug** the cable for every test below
    (USB keeps the phone out of Doze and keeps the CPU awake, so a plugged-in run proves nothing).
-5. Open the app, finish onboarding (grant Usage access, Display over other apps, Notifications), and add Chrome
-   (`com.android.chrome`) to the Blocklist from the Blocker tab (Apps). The test deep link is debug-only; do not rely on it.
+5. Open the app and finish first run: pick one Area and tap "Add this Habit" (Today must not flash first, and back
+   must leave the app). Then add Chrome (`com.android.chrome`) from the Blocker tab ("Set up blocking" > Apps); the
+   first Block opens the permission screen (Usage access, Display over other apps, Notifications). The test deep link
+   is debug-only; do not rely on it.
+
+   First-run checks: day one Today shows only the Next up hero and the checklist; after the first log the player
+   strip, Journal, Sleep, Reading and "I have an urge" appear; "Make this yours" edits the Identity; the Blocker tab
+   shows only the "Set up blocking" card until a Block exists.
 
 ## 1. Recommended phone setup (to verify on device)
 

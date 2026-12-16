@@ -1,6 +1,7 @@
 import { View } from "react-native";
 
 import { QButton, QCard, QText } from "@/components/ui";
+import { needsBlockingSetup } from "@/lib/first-run";
 import { useBlockingHealth } from "@/lib/health-runtime";
 import { spacing } from "@/theme";
 import { useQuestTheme } from "@/theme/use-theme";
@@ -11,7 +12,8 @@ import Blocker from "../modules/blocker";
 export function BlockingOffBanner() {
   const { blockingOff } = useBlockingHealth();
   const { colors } = useQuestTheme();
-  if (!blockingOff) return null;
+  // Before the first Block there is nothing to protect: the "Set up blocking" card covers that.
+  if (!blockingOff || needsBlockingSetup(Blocker.getBlocklist().length)) return null;
   return (
     <QCard
       testID="blocking-off-banner"

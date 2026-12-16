@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
+
+import { AREAS_SETUP_KEY, nextOnboardingStep } from "@/lib/area-onboarding";
 
 import { useQuestTheme } from "@/theme/use-theme";
+
+import Blocker from "../../modules/blocker";
 
 type IconName = React.ComponentProps<typeof Ionicons>["name"];
 
@@ -15,6 +19,14 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabLayout() {
   const { colors } = useQuestTheme();
+  // First run is decided before any tab renders, so Today never flashes under onboarding. The
+  // Redirect replaces the tabs route, so back from onboarding leaves the app instead of landing
+  // on an empty Today; the next launch picks up where the owner stopped.
+  const blockerDone = Blocker.getItem("onboarded") === "1";
+  const step = nextOnboardingStep({
+    areasDone: Blocker.getItem(AREAS_SETUP_KEY) === "1" || blockerDone,
+  });
+  if (step === "areas") return <Redirect href="/onboarding-areas" />;
   return (
     <Tabs
       screenOptions={{

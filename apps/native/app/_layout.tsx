@@ -1,5 +1,5 @@
 import "@/global.css";
-import { Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
@@ -16,8 +16,6 @@ import { mirrorStoredSettings } from "@/lib/db/settings";
 import { useBlockingHealth } from "@/lib/health-runtime";
 import { useQuestTheme } from "@/theme/use-theme";
 
-import Blocker from "../modules/blocker";
-import { AREAS_SETUP_KEY, nextOnboardingStep } from "@/lib/area-onboarding";
 import { reporter } from "@/lib/log";
 
 // Keep the launch splash up until the database is open and migrated (never longer than LAUNCH_MAX_MS).
@@ -28,20 +26,9 @@ export const unstable_settings = {
 };
 
 function StackLayout() {
-  const router = useRouter();
   const { colors } = useQuestTheme();
   // Health check on every open (and on foreground / every few seconds while open).
   useBlockingHealth();
-  useEffect(() => {
-    // Areas first; blocker setup is offered after. Owners from before v4 skip the Area picker.
-    const blockerDone = Blocker.getItem("onboarded") === "1";
-    const step = nextOnboardingStep({
-      areasDone: Blocker.getItem(AREAS_SETUP_KEY) === "1" || blockerDone,
-      blockerDone,
-    });
-    if (step === "areas") router.push("/onboarding-areas");
-    else if (step === "blocker") router.push("/onboarding");
-  }, [router]);
   return (
     <Stack
       screenOptions={{
@@ -54,6 +41,7 @@ function StackLayout() {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding-areas" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
       <Stack.Screen name="schedules" options={{ title: "Schedules" }} />
       <Stack.Screen name="pause" options={{ title: "Pause blocking" }} />

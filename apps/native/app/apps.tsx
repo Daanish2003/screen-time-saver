@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -20,6 +21,8 @@ import {
   type BlockRow,
 } from "@/lib/db/rules";
 import { GROUP_PRESETS, presetMembers } from "@/lib/groups";
+import { shouldAskPermissions } from "@/lib/first-run";
+import Blocker from "../modules/blocker";
 import { describeLimit } from "@/lib/limits";
 import { setBlockGate } from "@/lib/db/habit-gates";
 import { addOwnerExempt, removeOwnerExempt } from "@/lib/db/exempt";
@@ -30,6 +33,7 @@ import { useAppsData } from "@/lib/use-apps-data";
 import { spacing } from "@/theme";
 
 export default function Apps() {
+  const router = useRouter();
   const [picking, setPicking] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false); // collapsed by default
   const [openGroup, setOpenGroup] = useState<string | null>(null);
@@ -70,8 +74,16 @@ export default function Apps() {
   );
 
   const toggle = async (a: InstalledApp) => {
-    await setBlocked(a.pkg, a.label, !blocked.has(a.pkg));
+    const wasEmpty = blocked.size === 0;
+    const nowBlocked = !blocked.has(a.pkg);
+    await setBlocked(a.pkg, a.label, nowBlocked);
     await refresh();
+    // The first Block is when permissions start to matter: ask for them now, with the reason.
+    const granted = {
+      usage: await Blocker.isUsageAccessGranted(),
+      overlay: await Blocker.isOverlayGranted(),
+    };
+    if (shouldAskPermissions(wasEmpty, nowBlocked, granted)) router.push("/onboarding");
   };
 
   const targetName = (l: { pkg: string | null; groupId: string | null }) =>
