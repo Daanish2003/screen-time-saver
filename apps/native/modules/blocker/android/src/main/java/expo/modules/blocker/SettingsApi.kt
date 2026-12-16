@@ -23,6 +23,7 @@ internal fun ModuleDefinitionBuilder.settingsApi(context: () -> Context) {
   Function("isSundayReportEnabled") { SundayReport.isEnabled(context()) }
 
   // Home screen widget: a wire.widget line (Streak, Level, today's time); the widget redraws at once.
+  Function("setNextUpWidget") { label: String, streak: Int, day: String -> BlockerPrefs.saveNextUp(context(), label, streak, day) }
   Function("setWidgetSummary") { line: String -> BlockerPrefs.saveWidgetSummary(context(), line) }
 
   // Small key/value store in the same SharedPreferences (onboarding flag, Unprotected gaps).

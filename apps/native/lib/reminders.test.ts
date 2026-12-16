@@ -13,6 +13,7 @@ const habit = (over: Partial<Habit>): Habit => ({
   id: "h1",
   name: "Run",
   identityId: 1,
+  areaId: "mind",
   cue: { kind: "time", time: "07:30" },
   starter: "Put on shoes",
   full: "Run",

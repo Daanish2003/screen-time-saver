@@ -33,6 +33,19 @@ Restarts blocking after the phone restarts, so blocks do not silently stay off.
 Added automatically by the `expo-notifications` library (ticket #74), so that notifications can vibrate. The app
 does not request it at runtime and it needs no consent screen.
 
+## Biometric lock - `USE_BIOMETRIC` (optional, v4)
+
+Used only for the optional Journal lock, which asks for the device PIN or biometric before the Journal opens.
+The lock is off by default. Nothing about the biometric is read or stored by Stillquest; the system does the check
+and returns yes or no. The lock setting is never exported.
+
+The library behind the lock is `expo-local-authentication` (in `apps/native/package.json`, with its config plugin in
+`app.json`). It declares `USE_BIOMETRIC` and `USE_FINGERPRINT` on Android; on iOS the plugin sets the Face ID usage
+text. No runtime permission prompt of our own is shown.
+
+TODO (verify before release): check the merged manifest of a release build for the exact permission names and
+correct this section if they differ.
+
 ## Note on SPEC-v3 section 8 ("no new permissions")
 
 `POST_NOTIFICATIONS` and `RECEIVE_BOOT_COMPLETED` were already declared by the Blocker module in v2. The only
@@ -42,12 +55,28 @@ themselves use no extra permissions.
 
 ## Data safety form
 
-| Question                        | Answer                                                                                        |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| Does the app collect user data? | No. Nothing is sent off the device.                                                           |
-| Does the app share user data?   | No.                                                                                           |
-| Data types collected or shared  | None. Habits, urge logs, usage and settings are stored only in a local database on the phone. |
-| Health and fitness data         | None declared. The app makes no health claims and reads no health data.                       |
-| Is data encrypted in transit?   | Not applicable: no data is transmitted.                                                       |
-| Can users request deletion?     | Yes: uninstalling removes all data. Export and import are local files the owner controls.     |
-| Third-party SDKs                | None that collect data. No ads, no analytics, no crash reporting service.                     |
+| Question                        | Answer                                                                                                                                                          |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does the app collect user data? | No. Nothing is sent off the device.                                                                                                                             |
+| Does the app share user data?   | No.                                                                                                                                                             |
+| Data types collected or shared  | None. Habits, Measurements, Journal, Goals, urge logs, usage and settings are stored only in a local database on the phone.                                     |
+| Health and fitness data         | None collected. Weight, waist, sleep, mood and workout entries are typed in by the owner and stay on the device. No Health Connect or other health API is read. |
+| Is data encrypted in transit?   | Not applicable: no data is transmitted.                                                                                                                         |
+| Can users request deletion?     | Yes: uninstalling removes all data. Export and import are local files the owner controls.                                                                       |
+| Third-party SDKs                | None that collect data. No ads, no analytics, no crash reporting service.                                                                                       |
+
+## Backup
+
+`allowBackup` is `false` in `apps/native/app.json`, so Android Auto Backup does not copy journal or body data to
+the cloud.
+
+TODO (verify before release): confirm in Play Console whether Android Auto Backup would count as "collection" for
+Data safety. The plan keeps backup off so the answer stays "no data collected".
+
+## Health apps declaration (Play Console)
+
+Submit the Health apps declaration under Nutrition and Weight Management. Stillquest is not a medical device and
+reads no health data; weigh-ins are optional manual Habits with no calorie targets.
+
+TODO (verify before release): re-read the live Play policy wording in Play Console (the research read paraphrased
+pages and found no effective date) and confirm the category choice.

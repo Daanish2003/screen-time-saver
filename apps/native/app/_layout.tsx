@@ -17,6 +17,7 @@ import { useBlockingHealth } from "@/lib/health-runtime";
 import { useQuestTheme } from "@/theme/use-theme";
 
 import Blocker from "../modules/blocker";
+import { AREAS_SETUP_KEY, nextOnboardingStep } from "@/lib/area-onboarding";
 import { reporter } from "@/lib/log";
 
 // Keep the launch splash up until the database is open and migrated (never longer than LAUNCH_MAX_MS).
@@ -32,7 +33,14 @@ function StackLayout() {
   // Health check on every open (and on foreground / every few seconds while open).
   useBlockingHealth();
   useEffect(() => {
-    if (Blocker.getItem("onboarded") !== "1") router.push("/onboarding");
+    // Areas first; blocker setup is offered after. Owners from before v4 skip the Area picker.
+    const blockerDone = Blocker.getItem("onboarded") === "1";
+    const step = nextOnboardingStep({
+      areasDone: Blocker.getItem(AREAS_SETUP_KEY) === "1" || blockerDone,
+      blockerDone,
+    });
+    if (step === "areas") router.push("/onboarding-areas");
+    else if (step === "blocker") router.push("/onboarding");
   }, [router]);
   return (
     <Stack
@@ -45,6 +53,7 @@ function StackLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding-areas" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: "Settings" }} />
       <Stack.Screen name="schedules" options={{ title: "Schedules" }} />
       <Stack.Screen name="pause" options={{ title: "Pause blocking" }} />

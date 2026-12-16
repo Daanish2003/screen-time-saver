@@ -3,9 +3,16 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 
 import { HabitForm } from "@/components/habit-form";
-import { QButton, QCard, QScreen, QText } from "@/components/ui";
+import { MeasurementCard } from "@/components/measurement-card";
+import { WorkoutCard } from "@/components/workout-card";
+import { WeightCard } from "@/components/weight-card";
+import { QButton, QCard, QChip, QScreen, QText } from "@/components/ui";
+import { loadAreas, moveHabit } from "@/lib/area-store";
+import type { Area } from "@/lib/areas";
 import { mirrorHabitGates } from "@/lib/db/habit-gates";
 import { habitDb } from "@/lib/db/habits";
+import { mirrorSchedules } from "@/lib/db/schedules";
+import { endWindDownHabit, windDownHabitId } from "@/lib/sleep-store";
 import { archiveHabit, loadHabitLogs, loadHabits, updateHabit } from "@/lib/habit-store";
 import { habitStatus, type Habit, type HabitLog } from "@/lib/habits";
 import { reporter } from "@/lib/log";
@@ -22,6 +29,7 @@ export default function HabitDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [logs, setLogs] = useState<HabitLog[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [remind, setRemind] = useState(false);
@@ -32,6 +40,7 @@ export default function HabitDetail() {
     (async () => {
       const db = await habitDb();
       setHabits(await loadHabits(db));
+      setAreas(await loadAreas(db));
       setLogs(await loadHabitLogs(db));
       setRemind((await loadReminderIds(db)).has(id));
     })().catch(reporter("habit-detail"));
@@ -64,6 +73,35 @@ export default function HabitDetail() {
           ))}
         </View>
       </QCard>
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="label">Area</QText>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+          {areas.map((a) => (
+            <QChip
+              key={a.id}
+              testID={`habit-area-${a.id}`}
+              label={a.name}
+              selected={a.id === habit.areaId}
+              onPress={async () => {
+                const db = await habitDb();
+                await moveHabit(db, habit.id, a.id, Date.now());
+                setHabits(await loadHabits(db));
+              }}
+            />
+          ))}
+        </View>
+      </QCard>
+      <MeasurementCard habitId={habit.id} />
+      {habit.name === "Workout" ? <WorkoutCard habitId={habit.id} /> : null}
+      {habit.name === "Meditate" ? (
+        <QButton
+          testID="habit-meditate"
+          label="Start the meditation timer"
+          variant="secondary"
+          onPress={() => router.push("/meditate")}
+        />
+      ) : null}
+      <WeightCard habitId={habit.id} />
       {canRemind(habit) ? (
         <QCard style={{ gap: spacing.sm }}>
           <QText variant="label">
@@ -101,7 +139,11 @@ export default function HabitDetail() {
         label="Archive Habit"
         variant="ghost"
         onPress={async () => {
-          await archiveHabit(await habitDb(), habit.id, Date.now());
+          const db = await habitDb();
+          // Ending the Wind down Habit also removes the digital-sunset Schedules it created.
+          if ((await windDownHabitId(db)) === habit.id) {
+            await endWindDownHabit(db, Date.now(), mirrorSchedules);
+          } else await archiveHabit(db, habit.id, Date.now());
           await mirrorHabitGates();
           await syncReminders().catch(reporter("reminders"));
           router.back();

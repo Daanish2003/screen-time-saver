@@ -2,9 +2,13 @@ import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { useState } from "react";
+import { Alert } from "react-native";
 
+import { JOURNAL_EXPORT_WARNING } from "@/components/journal-settings";
 import { QButton, QCard, QText } from "@/components/ui";
-import { ImportError, exportData, importData, type ExportDb } from "@/lib/db/data-export";
+import { habitDb } from "@/lib/db/habits";
+import { includeJournalInExport } from "@/lib/journal-store";
+import { ImportError, exportData, importWithBackup, type ExportDb } from "@/lib/db/data-export";
 import { getDb } from "@/lib/db/index";
 import { mirrorAfterImport } from "@/lib/db/mirror-all";
 import { reporter } from "@/lib/log";
@@ -27,6 +31,21 @@ export function DataTransfer({ onImported }: { onImported: () => void }) {
   const doExport = async () => {
     setBusy(true);
     try {
+      const withJournal = await includeJournalInExport(await habitDb());
+      if (withJournal) {
+        const ok = await new Promise<boolean>((resolve) =>
+          Alert.alert(
+            "Your journal is included",
+            JOURNAL_EXPORT_WARNING,
+            [
+              { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+              { text: "Export anyway", onPress: () => resolve(true) },
+            ],
+            { cancelable: true, onDismiss: () => resolve(false) },
+          ),
+        );
+        if (!ok) return;
+      }
       const text = await exportData(await exportDb());
       const file = new File(Paths.cache, `stillquest-export-${Date.now()}.json`);
       file.create({ overwrite: true });
@@ -51,9 +70,28 @@ export function DataTransfer({ onImported }: { onImported: () => void }) {
       });
       if (picked.canceled || !picked.assets[0]) return;
       const text = await new File(picked.assets[0].uri).text();
-      await importData(await exportDb(), text);
+      const result = await importWithBackup(await exportDb(), text, {
+        confirm: () =>
+          new Promise<boolean>((resolve) =>
+            Alert.alert(
+              "Import this file?",
+              "It merges into your current data. A backup of what you have now is saved first.",
+              [
+                { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+                { text: "Import", onPress: () => resolve(true) },
+              ],
+              { cancelable: true, onDismiss: () => resolve(false) },
+            ),
+          ),
+        saveBackup: async (backup) => {
+          const file = new File(Paths.document, `stillquest-backup-${Date.now()}.json`);
+          file.create({ overwrite: true });
+          file.write(backup);
+        },
+      });
+      if (result === "cancelled") return;
       await mirrorAfterImport();
-      setMessage("Import complete");
+      setMessage("Import complete. A backup of your previous data was saved.");
       onImported();
     } catch (e) {
       reporter("import")(e);

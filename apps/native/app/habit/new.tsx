@@ -2,7 +2,10 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
 import { HabitForm } from "@/components/habit-form";
+import { TemplatePicker } from "@/components/template-picker";
 import { QButton, QInput, QScreen, QText } from "@/components/ui";
+import { loadAreas } from "@/lib/area-store";
+import type { Area } from "@/lib/areas";
 import { habitDb } from "@/lib/db/habits";
 import { createHabit, getIdentity, loadHabits, setIdentity } from "@/lib/habit-store";
 import type { Habit } from "@/lib/habits";
@@ -15,12 +18,14 @@ export default function NewHabit() {
   const [identity, setIdentityText] = useState<string | null>(null);
   const [draft, setDraft] = useState("I am someone who ");
   const [others, setOthers] = useState<Habit[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       const db = await habitDb();
       setIdentityText((await getIdentity(db))?.text ?? "");
+      setAreas((await loadAreas(db)).filter((a) => !a.hidden));
       setOthers((await loadHabits(db)).filter((h) => h.archivedAt === null));
     })().catch(reporter("habit-new"));
   }, []);
@@ -51,8 +56,19 @@ export default function NewHabit() {
       ) : (
         <>
           <QText tone="muted">{identity}</QText>
+          <TemplatePicker group="body" onAdded={() => router.back()} />
+          <TemplatePicker group="cpm" onAdded={() => router.back()} />
+          <QButton
+            testID="meditate-open"
+            label="Meditation timer"
+            variant="secondary"
+            onPress={() => router.push("/meditate")}
+          />
+          <TemplatePicker group="communication" onAdded={() => router.back()} />
+          <TemplatePicker group="reflection" onAdded={() => router.back()} />
           <HabitForm
             others={others}
+            areas={areas}
             submitLabel="Create Habit"
             error={error}
             onSubmit={async (v) => {

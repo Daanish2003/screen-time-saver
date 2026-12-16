@@ -3,6 +3,7 @@
  * logs a Habit and feeds the shared progress bus (habit.done). Takes a minimal connection so it
  * runs against expo-sqlite on the device and node:sqlite in tests; the app adapter is ./db/habits.
  */
+import { DEFAULT_AREA_ID } from "./areas";
 import {
   dueHabits,
   isActive,
@@ -63,6 +64,7 @@ interface HabitRow {
   reward_note: string | null;
   archived_at: number | null;
   created_at: number;
+  area_id: string;
 }
 
 function cueOf(kind: HabitCue["kind"], value: string | null): HabitCue {
@@ -98,6 +100,7 @@ export async function loadHabits(db: SqlDb): Promise<Habit[]> {
     id: r.id,
     name: r.name,
     identityId: r.identity_id,
+    areaId: r.area_id,
     cue: cueOf(r.cue_kind, r.cue_value),
     starter: r.starter,
     full: r.full_version,
@@ -133,8 +136,8 @@ export async function createHabit(
   const id = newId();
   await db.run(
     `INSERT INTO habit (id, name, identity_id, cue_kind, cue_value, starter, full_version,
-       active_days, reward_note, archived_at, created_at, updated_at)
-     VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+       active_days, reward_note, archived_at, created_at, updated_at, area_id)
+     VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?)`,
     id,
     input.name.trim(),
     input.cue.kind,
@@ -145,6 +148,7 @@ export async function createHabit(
     input.reward?.trim() || null,
     now,
     now,
+    input.areaId ?? DEFAULT_AREA_ID,
   );
   return { ok: true, id };
 }
@@ -216,6 +220,7 @@ export async function logHabit(
     sourceId: `habit:${habitId}:${day}`,
     atMillis: now,
     level,
+    area: habit.areaId,
   });
 }
 

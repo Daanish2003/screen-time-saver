@@ -110,6 +110,8 @@ export interface SettingsApi {
   isSundayReportEnabled(): boolean;
   /** Mirrors a `wire.widget` line (Streak, Level, today's time) for the home screen widget, which redraws at once. */
   setWidgetSummary(line: string): void;
+  /** Mirrors the "Next up" widget text (a Habit name or "Next habit", its streak, the local day); the widget redraws at once. */
+  setNextUpWidget(label: string, streak: number, day: string): void;
   getItem(key: string): string | null;
   setItem(key: string, value: string): boolean;
 }

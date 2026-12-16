@@ -249,6 +249,195 @@ export const MIGRATIONS: string[] = [
     enabled INTEGER NOT NULL DEFAULT 0,
     updated_at INTEGER NOT NULL
   )`,
+  // v4 Areas (SPEC-v4 section 5, ticket #123): Areas group Habits. Additive: existing Habits get the
+  // column default 'mind'; nothing is dropped or rewritten. (SQLite cannot add a REFERENCES column
+  // with a non-NULL default, so habit.area_id is a plain text link to area.id.)
+  `CREATE TABLE area (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    builtin INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  INSERT INTO area (id, name, builtin, hidden, position, created_at, updated_at) VALUES
+    ('body', 'Body', 1, 0, 0, 0, 0),
+    ('mind', 'Mind', 1, 0, 1, 0, 0),
+    ('craft', 'Craft', 1, 0, 2, 0, 0),
+    ('people', 'People', 1, 0, 3, 0, 0),
+    ('money', 'Money', 1, 0, 4, 0, 0);
+  ALTER TABLE habit ADD COLUMN area_id TEXT NOT NULL DEFAULT 'mind'`,
+  // v4 Measurements (SPEC-v4 section 6, ticket #126): one optional number per Habit, plus its
+  // entries (one per Habit per local day). Additive: nothing existing is touched.
+  `CREATE TABLE measurement (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    unit TEXT NOT NULL,
+    cadence TEXT NOT NULL CHECK (cadence IN ('daily', 'weekly')),
+    direction TEXT NOT NULL CHECK (direction IN ('up', 'down', 'maintain')),
+    target REAL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE measurement_entry (
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    day TEXT NOT NULL,
+    value REAL NOT NULL,
+    logged_at INTEGER NOT NULL,
+    PRIMARY KEY (habit_id, day)
+  )`,
+  // v4 Goals (SPEC-v4 section 8, ticket #136): a Goal with up to 5 milestones and linked Habits.
+  // Additive. Dropping or pausing only changes goal.status; goal_habit rows stay.
+  `CREATE TABLE goal (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    target_date TEXT,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'dropped', 'finished')),
+    finished_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal_milestone (
+    id TEXT PRIMARY KEY NOT NULL,
+    goal_id TEXT NOT NULL REFERENCES goal (id),
+    title TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    done_at INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE goal_habit (
+    goal_id TEXT NOT NULL REFERENCES goal (id),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    PRIMARY KEY (goal_id, habit_id)
+  )`,
+  // v4 Projects (SPEC-v4 Craft, ticket #130): a Project per novel. Its words Habit carries a words
+  // Measurement; chapters is a plain counter. Additive: nothing existing is touched.
+  `CREATE TABLE project (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    words_per_day INTEGER NOT NULL,
+    chapters INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL CHECK (status IN ('active', 'paused', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    posting_habit_id TEXT REFERENCES habit (id),
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Area Identity line (#124): an optional "I am someone who" sentence per Area.
+  `ALTER TABLE area ADD COLUMN identity_line TEXT`,
+
+  // v4 Journal (SPEC-v4 section 7, ticket #128): one private entry per local day. Additive.
+  // Entry text is read only by the Journal screen and the opt-in export.
+  `CREATE TABLE journal_entry (
+    day TEXT PRIMARY KEY NOT NULL,
+    went_well TEXT NOT NULL DEFAULT '',
+    was_hard TEXT NOT NULL DEFAULT '',
+    will_change TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL DEFAULT '',
+    tag TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+
+  // v4 Life wheel (SPEC-v4 section 8, ticket #137): monthly Area ratings, the Monthly review and the
+  // yearly focus word. Additive; month is YYYY-MM and year is YYYY in local time.
+  `CREATE TABLE life_wheel_rating (
+    month TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 10),
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (month, area_id)
+  );
+  CREATE TABLE monthly_review (
+    month TEXT PRIMARY KEY NOT NULL,
+    focus TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE yearly_focus (
+    year TEXT PRIMARY KEY NOT NULL,
+    word TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+
+  // v4 Mood and energy check-in (SPEC-v4 section 9, ticket #133). Additive: up to three rows a day
+  // (enforced by the store); the day counts once toward the Mood check-in Habit and its XP.
+  `CREATE TABLE mood_checkin (
+    id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    at_millis INTEGER NOT NULL,
+    mood INTEGER NOT NULL CHECK (mood BETWEEN 1 AND 5),
+    energy INTEGER NOT NULL CHECK (energy BETWEEN 1 AND 5),
+    note TEXT
+  )`,
+  // v4 Sleep log (SPEC-v4 section 9, ticket #132): one row per morning (the wake day). Additive.
+  // The duration also lands as the Sleep Habit's Measurement; this row keeps the times and rating.
+  `CREATE TABLE sleep_log (
+    day TEXT PRIMARY KEY NOT NULL,
+    bedtime TEXT NOT NULL,
+    wake_time TEXT NOT NULL,
+    rest INTEGER NOT NULL CHECK (rest BETWEEN 1 AND 5),
+    minutes INTEGER NOT NULL CHECK (minutes > 0),
+    updated_at INTEGER NOT NULL
+  )`,
+  // v4 Reading log (SPEC-v4 Craft, ticket #131): a Book on a reading Habit. One active Book per
+  // Habit is enforced by the unique partial index. Additive.
+  `CREATE TABLE book (
+    id TEXT PRIMARY KEY NOT NULL,
+    title TEXT NOT NULL,
+    page_count INTEGER,
+    status TEXT NOT NULL CHECK (status IN ('active', 'finished')),
+    habit_id TEXT NOT NULL REFERENCES habit (id),
+    finished_at INTEGER,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE UNIQUE INDEX book_one_active ON book (habit_id) WHERE status = 'active'`,
+
+  // v4 Craft, People and Money extras (ticket #135). Additive. habit_id is the Habit a Focus
+  // Session was labelled with (set once its minutes were logged); reach_out_name holds up to ten
+  // typed names for the Reach out Habit (no contacts access).
+  `ALTER TABLE focus_session ADD COLUMN habit_id TEXT`,
+  `CREATE TABLE reach_out_name (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+
+  // v4 Body and Mind extras (SPEC-v4 section 9, ticket #134). Additive: the workout type chip
+  // (walk, run, strength, other) saved beside a workout's measurement entry for that day.
+  `CREATE TABLE workout_entry (
+    habit_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    type TEXT NOT NULL CHECK (type IN ('walk', 'run', 'strength', 'other')),
+    PRIMARY KEY (habit_id, day)
+  )`,
+
+  // v4 prompt sets (SPEC-v4 section 7, ticket #129). Additive: a Habit may carry a prompt set, and
+  // answering one saves a Journal reflection tagged with its Area. Private like journal_entry.
+  `CREATE TABLE habit_prompt_set (
+    habit_id TEXT PRIMARY KEY NOT NULL REFERENCES habit (id),
+    set_id TEXT NOT NULL
+  );
+  CREATE TABLE journal_reflection (
+    id TEXT PRIMARY KEY NOT NULL,
+    day TEXT NOT NULL,
+    set_id TEXT NOT NULL,
+    area_id TEXT NOT NULL,
+    habit_id TEXT,
+    a1 TEXT NOT NULL DEFAULT '',
+    a2 TEXT NOT NULL DEFAULT '',
+    a3 TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL
+  )`,
+  // Progress events keep what Area Stats, the XP caps and Starter XP are derived from (SPEC-v4
+  // section 9): the Area, the Habit level, a backfill flag and a Goal's creation time. Older rows
+  // keep NULL and count as before (no Area, full level, not backfill).
+  `ALTER TABLE progress_event ADD COLUMN area TEXT`,
+  `ALTER TABLE progress_event ADD COLUMN level TEXT`,
+  `ALTER TABLE progress_event ADD COLUMN backfill INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE progress_event ADD COLUMN goal_created_millis INTEGER`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

@@ -140,6 +140,8 @@ describe("logHabit", () => {
         type: "habit.done",
         source: `habit:${h.id}`,
         sourceId: `habit:${h.id}:2026-12-15`,
+        level: "starter",
+        area: "mind",
         atMillis: now,
       },
     ]);
