@@ -45,6 +45,11 @@ describe("scheduleLines", () => {
   it("drops a Schedule whose Group has no members", () => {
     expect(scheduleLines([row({ groupId: "gone" })], blocklist)).toEqual([]);
   });
+
+  it("covers a Group's Sites beside its apps when they are passed in as members", () => {
+    const mixed = [...blocklist, { pkg: "reddit.com", groupId: "g1" }];
+    expect(scheduleLines([row({})], mixed)[0]).toContain('"pkgs":["com.a","com.b","reddit.com"]');
+  });
 });
 
 describe("describing a Schedule", () => {

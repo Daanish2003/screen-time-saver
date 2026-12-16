@@ -17,6 +17,7 @@ const prog = (over: Partial<ResetProgram> = {}): ResetProgram => ({
   start: "2026-12-01",
   groupId: null,
   pkgs: [],
+  sites: [],
   scheduleId: null,
   replacement: null,
   status: "active",

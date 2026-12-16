@@ -99,7 +99,7 @@ describe("habitGateLines", () => {
 
   it("gates a Site by its domain, and drops the gate when the Site is removed", async () => {
     const { raw, db, now } = await setup();
-    raw.exec("INSERT INTO site VALUES ('reddit.com', 1)");
+    raw.exec("INSERT INTO site (domain, updated_at) VALUES ('reddit.com', 1)");
     await setHabitGate(db, "reddit.com", "h1");
     await setHabitGate(db, "com.a", "h1");
     const lines = await habitGateLines(db, now);

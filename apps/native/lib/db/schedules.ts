@@ -36,11 +36,15 @@ export async function mirrorSchedules() {
   const blocks = await db.getAllAsync<{ pkg: string; group_id: string | null }>(
     "SELECT pkg, group_id FROM block",
   );
+  const sites = await db.getAllAsync<{ domain: string; group_id: string | null }>(
+    "SELECT domain, group_id FROM site",
+  );
   Blocker.setSchedules(
-    scheduleLines(
-      await loadSchedules(),
-      blocks.map((b) => ({ pkg: b.pkg, groupId: b.group_id })),
-    ),
+    scheduleLines(await loadSchedules(), [
+      ...blocks.map((b) => ({ pkg: b.pkg, groupId: b.group_id })),
+      // A Schedule's pkg is a package or a Site domain, so a Group's Sites resolve like its apps.
+      ...sites.map((s) => ({ pkg: s.domain, groupId: s.group_id })),
+    ]),
   );
 }
 
