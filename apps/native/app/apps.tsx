@@ -15,6 +15,8 @@ import {
 import {
   addLimit,
   addPresetGroup,
+  addSite,
+  removeSite,
   deleteGroup,
   deleteLimit,
   setBlocked,
@@ -40,6 +42,8 @@ export default function Apps() {
   const [query, setQuery] = useState("");
   const [exemptInput, setExemptInput] = useState("");
   const [exemptError, setExemptError] = useState<string | null>(null);
+  const [siteInput, setSiteInput] = useState("");
+  const [siteError, setSiteError] = useState<string | null>(null);
   const [gateFor, setGateFor] = useState<string | null>(null);
   const [limitForm, setLimitForm] = useState(false);
   const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
@@ -55,6 +59,7 @@ export default function Apps() {
     loaded,
     blocklist,
     groups,
+    sites,
     usage,
     installed,
     exempt,
@@ -268,6 +273,59 @@ export default function Apps() {
         ) : (
           blocklist.map(row)
         )}
+      </QCard>
+
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
+          Sites ({sites.length})
+        </QText>
+        <QText tone="muted">
+          A Site is a whole domain: reddit.com also covers old.reddit.com. Type or paste a domain.
+          Sites cannot have Limits.
+        </QText>
+        {sites.map((d) => (
+          <View
+            key={d}
+            style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
+          >
+            <QText style={{ flex: 1 }} numberOfLines={1}>
+              {d}
+            </QText>
+            <Pressable
+              testID={`remove-site-${d}`}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${d} from Sites`}
+              hitSlop={8}
+              style={{ minHeight: 48, justifyContent: "center" }}
+              onPress={async () => {
+                await removeSite(d);
+                await refresh();
+              }}
+            >
+              <QText tone="danger">Remove</QText>
+            </Pressable>
+          </View>
+        ))}
+        <QInput
+          testID="site-input"
+          value={siteInput}
+          onChangeText={setSiteInput}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          placeholder="reddit.com"
+        />
+        {siteError && <QText tone="danger">{siteError}</QText>}
+        <QButton
+          testID="add-site"
+          label="Add Site"
+          onPress={async () => {
+            const ok = await addSite(siteInput);
+            setSiteError(ok ? null : "That is not a domain, such as reddit.com.");
+            if (ok) setSiteInput("");
+            await refresh();
+          }}
+        />
       </QCard>
 
       <QCard style={{ gap: spacing.sm }}>

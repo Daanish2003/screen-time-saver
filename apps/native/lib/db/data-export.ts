@@ -27,6 +27,7 @@ interface ExportTable {
 export const EXPORT_TABLES: ExportTable[] = [
   { name: "app_group", key: ["id"], merge: "updated" },
   { name: "block", key: ["pkg"], merge: "updated" },
+  { name: "site", key: ["domain"], merge: "updated" },
   { name: "limit_rule", key: ["id"], merge: "updated" },
   { name: "schedule", key: ["id"], merge: "updated" },
   { name: "block_event", key: ["at_millis", "pkg"], merge: "ignore" },

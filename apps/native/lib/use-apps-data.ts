@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { habitDb } from "./db/habits";
 import { loadExemptMap, loadOwnerExempt } from "./db/exempt-store";
-import { loadLimits, loadRules, type BlockRow } from "./db/rules";
+import { loadLimits, loadRules, loadSites, type BlockRow } from "./db/rules";
 import { todayUsage } from "./db/usage";
 import type { ExemptReason } from "./exempt";
 import { loadHabitGates } from "./habit-gate";
@@ -18,6 +18,7 @@ import { reporter } from "./log";
 export function useAppsData() {
   const [blocklist, setBlocklist] = useState<BlockRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [sites, setSites] = useState<string[]>([]);
   const [usage, setUsage] = useState<Record<string, number>>({});
   const [installed, setInstalled] = useState<InstalledApp[]>([]);
   const [exempt, setExempt] = useState<Map<string, ExemptReason>>(new Map());
@@ -31,6 +32,7 @@ export function useAppsData() {
     const r = await loadRules();
     setBlocklist(r.blocklist);
     setGroups(r.groups);
+    setSites(await loadSites());
     setLimits(await loadLimits());
     const hdb = await habitDb();
     setHabits((await loadHabits(hdb)).filter((h) => h.archivedAt === null));
@@ -62,6 +64,7 @@ export function useAppsData() {
     loaded,
     blocklist,
     groups,
+    sites,
     usage,
     installed,
     exempt,

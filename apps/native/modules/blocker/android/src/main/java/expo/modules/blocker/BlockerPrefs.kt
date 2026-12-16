@@ -53,6 +53,13 @@ object BlockerPrefs {
   fun loadBlocklist(c: Context): Blocklist =
     Blocklist.of(prefs(c).getStringSet("blocklist", emptySet()) ?: emptySet())
 
+  /** Sites (domains incl. subdomains), mirrored from SQLite. Stored only; nothing enforces them yet (#149+). */
+  fun saveSites(c: Context, domains: List<String>) {
+    prefs(c).edit().putStringSet("sites", domains.toSet()).apply()
+  }
+
+  fun loadSites(c: Context): Set<String> = prefs(c).getStringSet("sites", emptySet()) ?: emptySet()
+
   /** Apps the owner marked as never blocked (ticket #54); the app's SQLite is the source of truth. */
   fun saveExemptOwner(c: Context, packages: List<String>) {
     prefs(c).edit().putStringSet("exempt_owner", Blocklist.of(packages).packages).apply()
