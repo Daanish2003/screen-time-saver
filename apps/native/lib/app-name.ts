@@ -1,1 +1,1 @@
-export const APP_NAME = "Stillquest";
+export const APP_NAME = "Levelup";

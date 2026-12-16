@@ -22,7 +22,7 @@ import java.util.Locale
  * (one inexact alarm, no permission). updatePeriodMillis is 0: there is no polling.
  * Colours come from res/values and res/values-night, so light and dark follow the system.
  */
-class StillquestWidget : AppWidgetProvider() {
+class LevelupWidget : AppWidgetProvider() {
   override fun onUpdate(context: Context, manager: AppWidgetManager, appWidgetIds: IntArray) {
     val views = render(context)
     appWidgetIds.forEach { manager.updateAppWidget(it, views) }
@@ -42,7 +42,7 @@ class StillquestWidget : AppWidgetProvider() {
     fun refresh(context: Context) {
       val app = context.applicationContext
       val manager = AppWidgetManager.getInstance(app)
-      val ids = manager.getAppWidgetIds(ComponentName(app, StillquestWidget::class.java))
+      val ids = manager.getAppWidgetIds(ComponentName(app, LevelupWidget::class.java))
       if (ids.isEmpty()) return
       val views = render(app)
       ids.forEach { manager.updateAppWidget(it, views) }
@@ -51,9 +51,9 @@ class StillquestWidget : AppWidgetProvider() {
     private fun alarms(c: Context) = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
     private fun midnightIntent(c: Context): PendingIntent {
-      val i = Intent(c, StillquestWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+      val i = Intent(c, LevelupWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, AppWidgetManager.getInstance(c)
-          .getAppWidgetIds(ComponentName(c, StillquestWidget::class.java)))
+          .getAppWidgetIds(ComponentName(c, LevelupWidget::class.java)))
       return PendingIntent.getBroadcast(c, 1, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -77,7 +77,7 @@ class StillquestWidget : AppWidgetProvider() {
         setViewVisibility(R.id.sq_widget_streak_box, if (streak > 0) View.VISIBLE else View.GONE)
         setTextViewText(R.id.sq_widget_streak, streak.toString())
         // A tap opens Today (the app's root route); nothing is logged from the widget.
-        val open = Intent(Intent.ACTION_VIEW, Uri.parse("stillquest:///")).setPackage(context.packageName)
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse("levelup:///")).setPackage(context.packageName)
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         setOnClickPendingIntent(
           R.id.sq_widget_root,

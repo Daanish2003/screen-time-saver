@@ -231,7 +231,7 @@ export const BODY_TEMPLATES: BodyTemplate[] = [
 
 /** Shown wherever Money Habits appear. Tracking only: no budgets, no advice. */
 export const MONEY_COPY =
-  "Money here is tracking only. Stillquest sets no budgets and gives no financial advice.";
+  "Money here is tracking only. Levelup sets no budgets and gives no financial advice.";
 
 export interface CpmTemplate {
   id: "deep-work" | "skill-practice" | "reach-out" | "no-spend" | "spending";

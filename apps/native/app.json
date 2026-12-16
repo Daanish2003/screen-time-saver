@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Stillquest",
-    "slug": "stillquest",
+    "name": "Levelup",
+    "slug": "levelup",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "stillquest",
+    "scheme": "levelup",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.stillquest"
+      "bundleIdentifier": "app.levelup"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
-      "package": "app.stillquest"
+      "package": "app.levelup"
     },
     "web": {
       "bundler": "metro",
@@ -48,7 +48,7 @@
       "expo-notifications",
       [
         "expo-local-authentication",
-        { "faceIDPermission": "Stillquest uses Face ID to unlock your Journal." }
+        { "faceIDPermission": "Levelup uses Face ID to unlock your Journal." }
       ],
       ["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ],

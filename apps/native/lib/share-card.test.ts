@@ -14,7 +14,7 @@ const stats = {
 describe("buildShareCard", () => {
   it("week card shows streak, level and time saved against last week", () => {
     const c = buildShareCard("week", stats);
-    expect(c.title).toBe("My week on Stillquest");
+    expect(c.title).toBe("My week on Levelup");
     expect(c.stats).toEqual([
       { label: "Streak", value: "6 days" },
       { label: "Level", value: "4" },
@@ -24,7 +24,7 @@ describe("buildShareCard", () => {
 
   it("level card leads with the Level", () => {
     const c = buildShareCard("level", stats);
-    expect(c.title).toBe("Level 4 on Stillquest");
+    expect(c.title).toBe("Level 4 on Levelup");
     expect(c.stats.map((s) => s.label)).toEqual(["Streak", "Time saved"]);
   });
 
@@ -36,6 +36,6 @@ describe("buildShareCard", () => {
 
   it("describes the card for screen readers without naming any app", () => {
     const c = buildShareCard("week", stats);
-    expect(c.a11y).toBe("My week on Stillquest. Streak 6 days. Level 4. Time saved 2h 00m.");
+    expect(c.a11y).toBe("My week on Levelup. Streak 6 days. Level 4. Time saved 2h 00m.");
   });
 });

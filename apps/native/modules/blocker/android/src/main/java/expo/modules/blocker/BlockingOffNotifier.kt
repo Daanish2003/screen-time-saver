@@ -48,7 +48,7 @@ object BlockingOffNotifier {
     val b = if (paying) {
       builder(c, "Payment mode: blocking paused", "Blocking resumes by itself within 60 s", activity(c, open))
     } else {
-      builder(c, "Blocking is on", "Stillquest is guarding your blocked apps", activity(c, open))
+      builder(c, "Blocking is on", "Levelup is guarding your blocked apps", activity(c, open))
     }
     if (!paying) {
       val pay = PendingIntent.getForegroundService(

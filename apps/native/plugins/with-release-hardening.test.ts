@@ -25,7 +25,7 @@ const manifest = () => ({
         activity: [
           {
             $: { "android:name": ".MainActivity" },
-            "intent-filter": [launcher, filter("stillquest"), filter("exp+stillquest")],
+            "intent-filter": [launcher, filter("levelup"), filter("exp+levelup")],
           },
         ],
       },
@@ -56,7 +56,7 @@ describe("deep-link scheme", () => {
     expect(filters).toEqual([launcher]);
     expect(debugFilters).toHaveLength(2);
     const xml = h.debugManifestXml(debugFilters);
-    expect(xml).toContain('android:scheme="stillquest"');
+    expect(xml).toContain('android:scheme="levelup"');
     expect(xml).toContain('android:name=".MainActivity"');
     expect(xml).toContain('tools:node="merge"');
   });

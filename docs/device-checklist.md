@@ -13,7 +13,7 @@ new grants (the manifest also gains `VIBRATE` from expo-notifications; see [stor
 
 ## 0. Build, sign and install
 
-1. One time: `scripts/create-release-keystore.sh`. It writes the keystore to `~/.config/stillquest/`
+1. One time: `scripts/create-release-keystore.sh`. It writes the keystore to `~/.config/levelup/`
    (outside the repo) and `apps/native/keystore.properties` (gitignored). **Back up the keystore and its
    password now.** Without them an installed release cannot be updated; you would have to uninstall and lose
    local data. Never commit either file.
@@ -41,10 +41,10 @@ new grants (the manifest also gains `VIBRATE` from expo-notifications; see [stor
 Menu names differ between vendors; these are the usual places. Record what the phone really offered in
 [xiaomi-findings.md](xiaomi-findings.md) (or a new findings file for another phone).
 
-- [ ] Autostart ON for Stillquest (needed for the boot receiver).
-- [ ] Battery: No restrictions for Stillquest, so the foreground service is not killed.
+- [ ] Autostart ON for Levelup (needed for the boot receiver).
+- [ ] Battery: No restrictions for Levelup, so the foreground service is not killed.
 - [ ] Lock the app in Recents.
-- [ ] Notifications allowed for Stillquest, including the "Blocking status" and Nudge channels.
+- [ ] Notifications allowed for Levelup, including the "Blocking status" and Nudge channels.
 - [ ] "Display over other apps" is ON, and any "Display pop-up windows while running in the background" /
       "Show on lock screen" permission the phone lists is ON.
 
@@ -83,7 +83,7 @@ Mode. If an intent note was typed, it comes back as a notification when the Pass
 
 ### T4. Reboot
 
-Steps: restart the phone. Do not open Stillquest. Unlock, then open Chrome.
+Steps: restart the phone. Do not open Levelup. Unlock, then open Chrome.
 Expected: Chrome is blocked (the boot receiver restarted the service). Then open the app: Settings shows
 blocking on and a fresh Heartbeat.
 
@@ -101,7 +101,7 @@ explained by findings you record).
 
 ### T6. Force-stop and swipe-away
 
-Steps: (a) swipe the app out of Recents, wait 10 s, open Chrome. (b) Settings > Apps > Stillquest > Force stop,
+Steps: (a) swipe the app out of Recents, wait 10 s, open Chrome. (b) Settings > Apps > Levelup > Force stop,
 then look for the "Blocking is off, tap to turn it back on" notification and tap it.
 Expected: (a) Chrome is still blocked (a foreground service survives the swipe). (b) Force-stop is only mitigated,
 never prevented: write down how long blocking was off and how you were told.

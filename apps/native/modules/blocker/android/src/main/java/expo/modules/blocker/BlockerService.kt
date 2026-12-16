@@ -325,7 +325,7 @@ class BlockerService : Service(), BlockScreenActions {
   companion object {
     @Volatile var instance: BlockerService? = null
     /** Intent action from the status notification that starts Payment mode. */
-    const val ACTION_PAYMENT = "app.stillquest.action.PAYMENT_MODE"
+    const val ACTION_PAYMENT = "app.levelup.action.PAYMENT_MODE"
     private const val POLL_MS = 500L
 
     fun startIntent(c: Context): Intent = Intent(c, BlockerService::class.java)

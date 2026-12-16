@@ -97,7 +97,7 @@ const short = (day: string) => {
 /** Plain text for the Android share sheet. */
 export function weeklySummary(i: Insights, labels: Record<string, string>): string {
   const lines = [
-    `My week with Stillquest (${short(i.from)} - ${short(i.to)})`,
+    `My week with Levelup (${short(i.from)} - ${short(i.to)})`,
     `Screen time: ${formatMinutes(minutes(i.totalMs))} (${formatMinutes(minutes(i.totalMs / INSIGHT_DAYS))} a day)`,
   ];
   if (i.apps.length > 0) {

@@ -6,7 +6,7 @@
 #   shown  = STSaverBlocker "block_shown" (logged right after the overlay window is added)
 # Latency = shown - start, per run, then min / median / max.
 #
-# Prerequisites: a DEBUG APK (app.stillquest) is installed (the Blocklist deep link and the block_shown log
+# Prerequisites: a DEBUG APK (app.levelup) is installed (the Blocklist deep link and the block_shown log
 # are debug-only), onboarding is finished (Usage access, Display over other apps, Notifications granted) and
 # blocking is on, i.e. the BlockerService foreground service is running. There is no Accessibility Service.
 #
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 ADB="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
-APP=app.stillquest
+APP=app.levelup
 SERVICE=expo.modules.blocker.BlockerService
 TARGET=com.android.chrome
 RUNS=5
@@ -39,7 +39,7 @@ service_running || {
 
 echo "device: $(adb shell getprop ro.product.model | tr -d '\r') (Android $(adb shell getprop ro.build.version.release | tr -d '\r'))"
 echo "setting Blocklist to $TARGET via the app's JS API (deep link)"
-adb shell am start -W -a android.intent.action.VIEW -d "stillquest://blocker?block=$TARGET" "$APP" >/dev/null
+adb shell am start -W -a android.intent.action.VIEW -d "levelup://blocker?block=$TARGET" "$APP" >/dev/null
 sleep 2
 
 results=()

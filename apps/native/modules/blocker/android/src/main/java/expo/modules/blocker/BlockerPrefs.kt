@@ -267,14 +267,14 @@ object BlockerPrefs {
   fun saveWidgetSummary(c: Context, line: String) {
     val parsed = Wire.widget.parse(line) ?: return
     prefs(c).edit().putString("widget_summary", Wire.widget.encode(parsed)).apply()
-    StillquestWidget.refresh(c)
+    LevelupWidget.refresh(c)
   }
 
   /** The "Next up" widget text mirrored by the app: label, streak and the local day it is for. */
   fun saveNextUp(c: Context, label: String, streak: Int, day: String) {
     prefs(c).edit().putString("next_up_label", label).putInt("next_up_streak", streak.coerceAtLeast(0))
       .putString("next_up_day", day).apply()
-    StillquestWidget.refresh(c)
+    LevelupWidget.refresh(c)
   }
 
   fun nextUpLabel(c: Context): String? = prefs(c).getString("next_up_label", null)
@@ -287,7 +287,7 @@ object BlockerPrefs {
     val offset = java.util.TimeZone.getDefault().getOffset(endMillis).toLong()
     val next = loadWidgetSummary(c).withStay(startMillis, endMillis, offset)
     prefs(c).edit().putString("widget_summary", Wire.widget.encode(next)).apply()
-    StillquestWidget.refresh(c)
+    LevelupWidget.refresh(c)
   }
 
   /** Usage counters kept by the service: per app "day:ms:opens" entries for the last 8 days. */

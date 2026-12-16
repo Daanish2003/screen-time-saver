@@ -12,7 +12,7 @@ export function BlockingSetupCard({ variant = "tinted" }: { variant?: "hero" | "
         Set up blocking
       </QText>
       <QText>
-        Choose the apps that pull you away. Stillquest asks for Android permissions only once you
+        Choose the apps that pull you away. Levelup asks for Android permissions only once you
         have picked one.
       </QText>
       <QButton

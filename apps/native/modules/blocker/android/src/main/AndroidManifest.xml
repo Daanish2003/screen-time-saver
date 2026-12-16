@@ -27,8 +27,8 @@
       </intent-filter>
     </receiver>
     <receiver android:name="expo.modules.blocker.NudgeReceiver" android:exported="false" />
-    <receiver android:name="expo.modules.blocker.StillquestWidget" android:exported="false"
-      android:label="Stillquest">
+    <receiver android:name="expo.modules.blocker.LevelupWidget" android:exported="false"
+      android:label="Levelup">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
       </intent-filter>

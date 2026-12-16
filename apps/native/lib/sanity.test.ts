@@ -4,6 +4,6 @@ import { APP_NAME } from "./app-name";
 
 describe("test scaffold", () => {
   it("runs a trivial test through Vitest", () => {
-    expect(APP_NAME).toBe("Stillquest");
+    expect(APP_NAME).toBe("Levelup");
   });
 });
