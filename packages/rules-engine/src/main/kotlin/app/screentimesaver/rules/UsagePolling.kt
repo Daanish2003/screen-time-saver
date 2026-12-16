@@ -46,13 +46,18 @@ sealed interface BlockingStatus {
         USAGE_ACCESS(true),
         OVERLAY(true),
         RESTART(false),
+
+        /** Site blocking was turned on but the local VPN is off (revoked, another VPN took over, killed). */
+        SITE_VPN(true),
     }
 
     companion object {
-        fun of(usageAccess: Boolean, overlay: Boolean, running: Boolean): BlockingStatus = when {
+        /** [siteVpnOk] is false only when the owner turned Site blocking on and the VPN is not running. */
+        fun of(usageAccess: Boolean, overlay: Boolean, running: Boolean, siteVpnOk: Boolean = true): BlockingStatus = when {
             !usageAccess -> Off(Fix.USAGE_ACCESS)
             !overlay -> Off(Fix.OVERLAY)
             !running -> Off(Fix.RESTART)
+            !siteVpnOk -> Off(Fix.SITE_VPN)
             else -> On
         }
     }

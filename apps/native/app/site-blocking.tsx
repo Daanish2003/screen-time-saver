@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { QButton, QCard, QScreen, QText } from "@/components/ui";
-import { SITE_VPN_EXPLAINER, SITE_VPN_WARNINGS, siteVpnStep } from "@/lib/site-vpn";
+import { privateDnsWarning, SITE_VPN_EXPLAINER, SITE_VPN_WARNINGS, siteVpnStep } from "@/lib/site-vpn";
 import { spacing } from "@/theme";
 
 import Blocker from "../modules/blocker";
@@ -12,11 +12,13 @@ import Blocker from "../modules/blocker";
 export default function SiteBlocking() {
   const [consented, setConsented] = useState(false);
   const [on, setOn] = useState(false);
+  const [dnsWarning, setDnsWarning] = useState<string | null>(null);
 
   // Coming back from the system VPN dialog lands here, so re-read on focus.
   const poll = useCallback(() => {
     setConsented(Blocker.isSiteVpnConsented());
     setOn(Blocker.isSiteBlockingOn());
+    setDnsWarning(privateDnsWarning(Blocker.getPrivateDnsMode()));
   }, []);
   useFocusEffect(poll);
 
@@ -45,6 +47,11 @@ export default function SiteBlocking() {
             {line}
           </QText>
         ))}
+        {dnsWarning ? (
+          <QText testID="private-dns-warning" tone="danger">
+            {dnsWarning}
+          </QText>
+        ) : null}
         <View style={{ gap: spacing.sm }}>
           <QText testID="site-vpn-status" tone="muted">
             {step === "on" ? "Website blocking is on." : "Website blocking is off."}

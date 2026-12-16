@@ -99,6 +99,14 @@ export interface HealthApi {
   /** Starts the local VPN (needs consent) and keeps it on across reboots. */
   startSiteBlocking(): void;
   stopSiteBlocking(): void;
+  /** True when the owner turned Site blocking on (so a stopped VPN is tampering, not a choice). */
+  isSiteBlockingWanted(): boolean;
+  /** Epoch millis of the VPN's last Heartbeat, or null if it never ran. */
+  getSiteVpnHeartbeat(): number | null;
+  /** System Private DNS mode: "off", "opportunistic", "hostname"; null when unreadable. */
+  getPrivateDnsMode(): string | null;
+  /** Opens the system VPN settings, where Always-on VPN and "Block connections without VPN" live. */
+  openVpnSettings(): void;
   showBlockingOffNotification(): void;
   cancelBlockingOffNotification(): void;
   /** Louder "blocking is off" notification used while a session runs. */

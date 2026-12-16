@@ -9,6 +9,8 @@ import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import app.screentimesaver.rules.DnsPacket
@@ -39,13 +41,21 @@ class SiteVpnService : VpnService() {
   @Volatile private var running = false
   private var reader: Thread? = null
   private val relay = Executors.newFixedThreadPool(4)
+  private val beatHandler = Handler(Looper.getMainLooper())
+  private val beat = object : Runnable {
+    override fun run() {
+      if (!running) return
+      BlockerPrefs.writeVpnHeartbeat(this@SiteVpnService)
+      beatHandler.postDelayed(this, HEARTBEAT_MS)
+    }
+  }
   private val engine by lazy {
     RulesEngine(SystemClock, BlockerPrefs.Passes(this), BlockerPrefs.Counters(this), StreakSource { BlockerPrefs.streak(this) }, { BlockerPrefs.passSettings(this) })
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent?.action == ACTION_STOP) {
-      stopVpn()
+      stopVpn(byOwner = true)
       return START_NOT_STICKY
     }
     startForegroundNotification()
@@ -88,6 +98,9 @@ class SiteVpnService : VpnService() {
     running = true
     instanceRunning = true
     BlockerLog.i(this, "site_vpn_started")
+    BlockerPrefs.writeVpnHeartbeat(this)
+    beatHandler.post(beat)
+    BlockingOffNotifier.refresh(this)
     reader = Thread({ readLoop(fd, upstream) }, "site-vpn").also { it.start() }
     return true
   }
@@ -190,7 +203,11 @@ class SiteVpnService : VpnService() {
       }
     }.getOrNull()
 
-  private fun stopVpn() {
+  /**
+   * [byOwner] is true only for the owner's own "turn off"; anything else (revoked, another VPN, tunnel lost)
+   * leaves blocking off without being asked: record the gap and raise the Blocking-off notification.
+   */
+  private fun stopVpn(byOwner: Boolean = false) {
     val was = running
     instanceRunning = false
     running = false
@@ -200,7 +217,14 @@ class SiteVpnService : VpnService() {
     reader = null
     stopForeground(STOP_FOREGROUND_REMOVE)
     stopSelf()
+    beatHandler.removeCallbacks(beat)
     if (was) BlockerLog.i(this, "site_vpn_stopped")
+    if (was && !byOwner && BlockerPrefs.siteBlockingWanted(this)) {
+      BlockerPrefs.writeVpnHeartbeat(this) // last known-good moment
+      BlockerPrefs.recordVpnGap(this)
+      BlockingOffNotifier.refresh(this)
+      if (BlockerPrefs.sessions(this).shouldAlertServiceDisabled()) BlockingOffNotifier.showSessionAlert(this)
+    }
   }
 
   override fun onRevoke() {
@@ -224,6 +248,7 @@ class SiteVpnService : VpnService() {
     private const val NOTIFICATION_ID = 7101
     private const val CLIENT_ADDR = "10.111.222.1"
     private const val DNS_ADDR = "10.111.222.2"
+    private const val HEARTBEAT_MS = 30_000L
     private const val FALLBACK_DNS = "1.1.1.1"
 
     @Volatile var instanceRunning = false

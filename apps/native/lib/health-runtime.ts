@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
 import Blocker from "../modules/blocker";
-import { checkHealth, type Gap, type GapStore, memoryGapStore } from "./health";
+import { checkHealth, checkSiteVpn, type Gap, type GapStore, memoryGapStore } from "./health";
 
 const GAPS_KEY = "unprotected_gaps";
 
@@ -40,9 +40,19 @@ export function runHealthCheck(): { blockingOff: boolean } {
     },
     nativeGapStore(),
   );
-  if (health.blockingOff) Blocker.showBlockingOffNotification();
+  const vpn = checkSiteVpn(
+    {
+      wanted: Blocker.isSiteBlockingWanted(),
+      running: Blocker.isSiteBlockingOn(),
+      lastHeartbeat: Blocker.getSiteVpnHeartbeat(),
+      now: Date.now(),
+    },
+    nativeGapStore(),
+  );
+  const blockingOff = health.blockingOff || vpn.vpnOff;
+  if (blockingOff) Blocker.showBlockingOffNotification();
   else Blocker.cancelBlockingOffNotification();
-  return health;
+  return { blockingOff };
 }
 
 /** Re-checks on mount, when the app returns to the foreground, and every few seconds while open. */
