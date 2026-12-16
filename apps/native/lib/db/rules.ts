@@ -2,7 +2,13 @@ import { mirrorStreakSoon } from "./streak";
 import Blocker from "../../modules/blocker";
 import { newId } from "../uuid";
 import { limitLines, type LimitRow } from "../limits";
-import { applyPreset, type Block, type BlocklistState, type Group } from "../groups";
+import {
+  applyPreset,
+  type Block,
+  type BlocklistState,
+  type Group,
+  type SiteBlock,
+} from "../groups";
 import { getDb } from "./index";
 import { mirrorSchedules } from "./schedules";
 import { loadExemptMap } from "./exempt-store";
@@ -39,6 +45,27 @@ export async function loadSites(): Promise<string[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ domain: string }>("SELECT domain FROM site ORDER BY domain");
   return rows.map((r) => r.domain);
+}
+
+/** Sites with the Group each sits in (SPEC-v5: Groups mix apps and Sites). */
+export async function loadSiteBlocks(): Promise<SiteBlock[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ domain: string; group_id: string | null }>(
+    "SELECT domain, group_id FROM site ORDER BY domain",
+  );
+  return rows.map((r) => ({ domain: r.domain, groupId: r.group_id }));
+}
+
+/** Puts a Site in a Group, or out of any (null). A Site has at most one Group. */
+export async function setSiteGroup(domain: string, groupId: string | null) {
+  const db = await getDb();
+  await db.runAsync(
+    "UPDATE site SET group_id = ?, updated_at = ? WHERE domain = ?",
+    groupId,
+    Date.now(),
+    domain,
+  );
+  await mirrorSchedules(); // Group Schedules now cover (or stop covering) this Site
 }
 
 /** The service reads only the domain list; the site table is the source of truth. */
@@ -152,12 +179,17 @@ export async function addPresetGroup(
   name: string,
   members: string[],
   labels: Record<string, string>,
+  siteDomains: string[] = [],
 ) {
   const db = await getDb();
   const current = await loadRules();
-  const state: BlocklistState = { blocklist: current.blocklist, groups: current.groups };
+  const state: BlocklistState = {
+    blocklist: current.blocklist,
+    groups: current.groups,
+    sites: await loadSiteBlocks(),
+  };
   const group = { id: newId(), name };
-  if (applyPreset(state, group, members) === state) return;
+  if (applyPreset(state, group, members, siteDomains) === state) return;
   const now = Date.now();
   await db.runAsync(
     "INSERT INTO app_group (id, name, updated_at) VALUES (?, ?, ?)",
@@ -175,13 +207,28 @@ export async function addPresetGroup(
       now,
     );
   }
+  for (const domain of siteDomains) {
+    await db.runAsync(
+      `INSERT INTO site (domain, group_id, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(domain) DO UPDATE SET group_id = excluded.group_id, updated_at = excluded.updated_at`,
+      domain,
+      group.id,
+      now,
+    );
+  }
   await mirrorBlocklist();
+  if (siteDomains.length > 0) await mirrorSites();
 }
 
 export async function deleteGroup(id: string) {
   const db = await getDb();
   await db.runAsync(
     "UPDATE block SET group_id = NULL, updated_at = ? WHERE group_id = ?",
+    Date.now(),
+    id,
+  );
+  await db.runAsync(
+    "UPDATE site SET group_id = NULL, updated_at = ? WHERE group_id = ?",
     Date.now(),
     id,
   );

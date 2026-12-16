@@ -446,6 +446,10 @@ export const MIGRATIONS: string[] = [
   )`,
   // Urges from a Site block screen keep the domain (SPEC-v5, ticket #151); pkg stays for apps.
   `ALTER TABLE urge ADD COLUMN site TEXT`,
+  // Sites join Groups and Reset programs (SPEC-v5, ticket #153). Like block.group_id, a Site has at
+  // most one Group; a program keeps its cut Sites apart from its cut packages.
+  `ALTER TABLE site ADD COLUMN group_id TEXT;
+  ALTER TABLE reset_program ADD COLUMN sites TEXT NOT NULL DEFAULT '[]'`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */

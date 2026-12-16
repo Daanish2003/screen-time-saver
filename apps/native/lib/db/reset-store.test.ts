@@ -14,6 +14,7 @@ import {
   markDay,
   recentUrges,
   settleFinishedProgram,
+  slipOnPass,
   startProgram,
 } from "./reset-store";
 
@@ -145,7 +146,12 @@ describe("Urge log", () => {
 
   it("saves the Site domain and counts a resisted Site Urge the same as an app one", async () => {
     const s = setup();
-    await logUrge(s.db, { ...base, pkg: null, site: "reddit.com", outcome: "resisted" }, D1, s.newId);
+    await logUrge(
+      s.db,
+      { ...base, pkg: null, site: "reddit.com", outcome: "resisted" },
+      D1,
+      s.newId,
+    );
     expect(await recentUrges(s.db)).toMatchObject([{ pkg: null, site: "reddit.com" }]);
     expect(s.q("SELECT type FROM progress_event")).toEqual([{ type: "urge.resisted" }]);
     expect(s.q("SELECT reason FROM award")).toEqual([{ reason: "URGE_RESISTED" }]);
@@ -196,5 +202,84 @@ describe("settling a program whose last day passed", () => {
     expect(s.q("SELECT * FROM block")).toHaveLength(0);
     expect(await settleFinishedProgram(s.db, after)).toBeNull();
     expect(s.q("SELECT reason FROM award WHERE reason = 'RESET_COMPLETE'")).toHaveLength(1);
+  });
+});
+
+describe("Reset programs with Sites", () => {
+  const withSites = (s: ReturnType<typeof setup>, extra = {}) =>
+    startProgram(
+      s.db,
+      { length: 3, pkgs: ["com.x"], sites: ["reddit.com"], ...extra },
+      D1,
+      s.newId,
+    );
+
+  it("stores the Sites with the program and blocks the ones not yet Sites", async () => {
+    const s = setup();
+    const p = await withSites(s);
+    expect(p).toMatchObject({ pkgs: ["com.x"], sites: ["reddit.com"] });
+    expect(await activeProgram(s.db)).toEqual(p);
+    expect(s.q("SELECT domain FROM site")).toEqual([{ domain: "reddit.com" }]);
+  });
+
+  it("writes a Schedule per cut app and Site, keyed by package or domain", async () => {
+    const s = setup();
+    await withSites(s, { schedule: { days: [1], startMin: 0, endMin: 60, mode: "FOCUS" } });
+    expect(s.q("SELECT pkg FROM schedule ORDER BY pkg")).toEqual([
+      { pkg: "com.x" },
+      { pkg: "reddit.com" },
+    ]);
+  });
+
+  it("ending the program removes the Sites it added but keeps ones the owner already had", async () => {
+    const s = setup();
+    s.raw.exec("INSERT INTO site (domain, updated_at) VALUES ('mine.com', 1)");
+    const p = await withSites(s, { sites: ["reddit.com", "mine.com"] });
+    await abandonProgram(s.db, p.id, D1);
+    expect(s.q("SELECT domain FROM site")).toEqual([{ domain: "mine.com" }]);
+  });
+});
+
+describe("a Pass counts as a slip", () => {
+  const AT = Date.parse("2026-12-02T09:00:00");
+
+  it("a Pass on a cut Site marks that day slipped, and the program carries on", async () => {
+    const s = setup();
+    await startProgram(s.db, { length: 3, sites: ["reddit.com"] }, D1, s.newId);
+    expect(await slipOnPass(s.db, "reddit.com", AT)).toBe(true);
+    expect(s.q("SELECT date, result FROM reset_day")).toEqual([
+      { date: "2026-12-02", result: "slipped" },
+    ]);
+    expect(await activeProgram(s.db)).not.toBeNull();
+  });
+
+  it("a Pass on a cut app slips too", async () => {
+    const s = setup();
+    await start(s);
+    expect(await slipOnPass(s.db, "com.x", AT)).toBe(true);
+  });
+
+  it("a Pass on something the program does not cut changes nothing", async () => {
+    const s = setup();
+    await start(s);
+    expect(await slipOnPass(s.db, "other.com", AT)).toBe(false);
+    expect(s.q("SELECT * FROM reset_day")).toEqual([]);
+  });
+
+  it("a Pass on a Site in the cut Group slips", async () => {
+    const s = setup();
+    s.raw.exec("INSERT INTO app_group (id, name, updated_at) VALUES ('g', 'Adult', 1)");
+    s.raw.exec("INSERT INTO site (domain, group_id, updated_at) VALUES ('a.com', 'g', 1)");
+    await startProgram(s.db, { length: 3, groupId: "g" }, D1, s.newId);
+    expect(await slipOnPass(s.db, "a.com", AT)).toBe(true);
+  });
+
+  it("does nothing without an active program, and an already marked day stands", async () => {
+    const s = setup();
+    expect(await slipOnPass(s.db, "reddit.com", AT)).toBe(false);
+    const p = await startProgram(s.db, { length: 7, sites: ["reddit.com"] }, D1, s.newId);
+    await markDay(s.db, p, "2026-12-02", "held", AT);
+    expect(await slipOnPass(s.db, "reddit.com", AT)).toBe(false);
+    expect(s.q("SELECT result FROM reset_day")).toEqual([{ result: "held" }]);
   });
 });
