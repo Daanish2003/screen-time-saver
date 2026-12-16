@@ -19,6 +19,14 @@ internal fun ModuleDefinitionBuilder.rulesApi(context: () -> Context) {
   }
   Function("getBlocklist") { BlockerPrefs.loadBlocklist(context()).packages.sorted() }
 
+  // Replaces the Sites (bare domains, subdomains included). Malformed input rejects the whole call.
+  Function("setSites") { domains: List<String> ->
+    val clean = BridgeInput.sites(domains) ?: return@Function false
+    BlockerPrefs.saveSites(context(), clean)
+    true
+  }
+  Function("getSites") { BlockerPrefs.loadSites(context()).sorted() }
+
   // One Wire.limit line per Limit (Group members resolved); the service keeps its own counters.
   Function("setLimits") { lines: List<String> ->
     val clean = BridgeInput.lines(lines, Limit::parse) ?: return@Function false

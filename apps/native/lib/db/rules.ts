@@ -7,6 +7,7 @@ import { getDb } from "./index";
 import { mirrorSchedules } from "./schedules";
 import { loadExemptMap } from "./exempt-store";
 import { mirrorHabitGates } from "./habit-gates";
+import { limitTargetError, normalizeSite } from "../sites";
 
 export interface BlockRow extends Block {
   label: string | null;
@@ -32,6 +33,37 @@ export async function mirrorBlocklist() {
   const rows = await db.getAllAsync<{ pkg: string }>("SELECT pkg FROM block");
   Blocker.setBlocklist(rows.map((r) => r.pkg));
   await mirrorLimits(); // Group membership may have changed
+}
+
+export async function loadSites(): Promise<string[]> {
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ domain: string }>("SELECT domain FROM site ORDER BY domain");
+  return rows.map((r) => r.domain);
+}
+
+/** The service reads only the domain list; the site table is the source of truth. */
+export async function mirrorSites() {
+  Blocker.setSites(await loadSites());
+}
+
+/** Adds a Site from typed or pasted text; false when it is not a domain. */
+export async function addSite(input: string): Promise<boolean> {
+  const domain = normalizeSite(input);
+  if (!domain) return false;
+  const db = await getDb();
+  await db.runAsync(
+    "INSERT OR IGNORE INTO site (domain, updated_at) VALUES (?, ?)",
+    domain,
+    Date.now(),
+  );
+  await mirrorSites();
+  return true;
+}
+
+export async function removeSite(domain: string) {
+  const db = await getDb();
+  await db.runAsync("DELETE FROM site WHERE domain = ?", domain);
+  await mirrorSites();
 }
 
 export async function loadLimits(): Promise<LimitRow[]> {
@@ -73,6 +105,8 @@ export async function mirrorLimits() {
 }
 
 export async function addLimit(limit: Omit<LimitRow, "id">) {
+  const refused = limitTargetError(limit.pkg, await loadSites());
+  if (refused) throw new Error(refused);
   const db = await getDb();
   await db.runAsync(
     "INSERT INTO limit_rule (id, kind, value, per_open, pkg, group_id, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",

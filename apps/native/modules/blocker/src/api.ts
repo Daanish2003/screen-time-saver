@@ -15,6 +15,9 @@ export interface RulesApi {
   /** Replaces the Blocklist (Android package names). Mirrored to SharedPreferences; the app in front is re-evaluated at once. */
   setBlocklist(packages: string[]): boolean;
   getBlocklist(): string[];
+  /** Replaces the Sites (bare domains; each covers its subdomains). Returns false and stores nothing on a malformed domain. */
+  setSites(domains: string[]): boolean;
+  getSites(): string[];
   /** Replaces the owner's exempt additions (never blocked, never counted to Limits). */
   setExemptApps(packages: string[]): void;
   /** Runtime-discovered exempt apps as "UPI\t<pkg>", "DIALER\t<pkg>", "SMS\t<pkg>" lines (see lib/exempt parseDiscovered). */

@@ -29,6 +29,7 @@ async function seed(db: ExportDb) {
   const q = (sql: string) => db.run(sql);
   await q("INSERT INTO app_group VALUES ('g1','Social',10)");
   await q("INSERT INTO block VALUES ('com.x','X','g1',10)");
+  await q("INSERT INTO site VALUES ('reddit.com',10)");
   await q("INSERT INTO limit_rule VALUES ('l1','minutes',30,NULL,NULL,'g1',10)");
   await q("INSERT INTO schedule VALUES ('s1','12345',60,120,'FOCUS','com.x',NULL,1,10)");
   await q(

@@ -438,6 +438,12 @@ export const MIGRATIONS: string[] = [
   `ALTER TABLE progress_event ADD COLUMN level TEXT`,
   `ALTER TABLE progress_event ADD COLUMN backfill INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE progress_event ADD COLUMN goal_created_millis INTEGER`,
+  // Sites (SPEC-v5, ticket #148): a bare domain that covers its subdomains. Kept apart from block
+  // (package names) so Limits, Streak and usage code never see a Site.
+  `CREATE TABLE site (
+    domain TEXT PRIMARY KEY NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
