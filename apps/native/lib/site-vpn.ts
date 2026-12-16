@@ -11,6 +11,20 @@ export const SITE_VPN_WARNINGS = [
   "Private DNS and Secure DNS in Chrome can let sites slip through. Turn them off in Settings for the best result.",
 ] as const;
 
+/** Shown in setup when Private DNS names a provider: its lookups skip the filter. Null when fine. */
+export function privateDnsWarning(mode: string | null): string | null {
+  if (mode !== "hostname") return null;
+  return "Private DNS is set to a provider, so websites can slip past the filter. Turn it off or set it to Automatic in Settings.";
+}
+
+/** Beast Mode with Site blocking on: the system settings only the owner can switch (ADR 0001). */
+export const BEAST_VPN_PROMPT = {
+  title: "Keep website blocking on",
+  body: "Open VPN settings, tap the gear next to Stillquest, and turn on Always-on VPN and Block connections without VPN. Then the VPN cannot be switched off for the length of the session.",
+  action: "Open VPN settings",
+  skip: "Not now",
+} as const;
+
 export type SiteVpnStep = "consent" | "start" | "on";
 
 /** What the setup screen asks of the owner next. */

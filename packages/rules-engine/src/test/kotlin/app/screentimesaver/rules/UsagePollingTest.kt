@@ -69,4 +69,15 @@ class BlockingStatusTest {
     @Test fun permissionsOkButStoppedNeedsOneTapRestart() {
         assertEquals(BlockingStatus.Off(BlockingStatus.Fix.RESTART), BlockingStatus.of(true, true, false))
     }
+
+    @Test fun siteVpnOffWhileOwnerWantsItNeedsTheVpnFix() {
+        assertEquals(
+            BlockingStatus.Off(BlockingStatus.Fix.SITE_VPN),
+            BlockingStatus.of(usageAccess = true, overlay = true, running = true, siteVpnOk = false),
+        )
+    }
+
+    @Test fun permissionFixesComeBeforeTheVpnFix() {
+        assertEquals(BlockingStatus.Off(BlockingStatus.Fix.RESTART), BlockingStatus.of(true, true, false, siteVpnOk = false))
+    }
 }

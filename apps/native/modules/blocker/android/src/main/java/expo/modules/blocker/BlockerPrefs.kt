@@ -399,9 +399,31 @@ object BlockerPrefs {
 
   /** Whether blocking works now (both permissions and the foreground service running), or the one fix. */
   fun status(c: Context): BlockingStatus =
-    BlockingStatus.of(isUsageAccessGranted(c), isOverlayGranted(c), BlockerService.instance != null)
+    BlockingStatus.of(isUsageAccessGranted(c), isOverlayGranted(c), BlockerService.instance != null, siteVpnOk(c))
 
-  fun isServiceEnabled(c: Context): Boolean = status(c) == BlockingStatus.On
+  /** The app-blocking service only (permissions and service); the VPN has its own Heartbeat and gap. */
+  fun isServiceEnabled(c: Context): Boolean =
+    BlockingStatus.of(isUsageAccessGranted(c), isOverlayGranted(c), BlockerService.instance != null) == BlockingStatus.On
+
+  /** The owner turned Site blocking on and has not turned it off. */
+  fun siteBlockingWanted(c: Context): Boolean = getItem(c, SiteVpnService.PREF_ENABLED) == "1"
+
+  fun siteVpnOk(c: Context): Boolean = !siteBlockingWanted(c) || SiteVpnService.instanceRunning
+
+  /** Epoch millis of the VPN's last Heartbeat, or null if it never ran. */
+  fun lastVpnHeartbeat(c: Context): Long? =
+    beatPrefs(c).getLong("vpn_heartbeat", -1L).takeIf { it >= 0 }
+
+  fun writeVpnHeartbeat(c: Context, nowMillis: Long = System.currentTimeMillis()) {
+    beatPrefs(c).edit().putLong("vpn_heartbeat", nowMillis).apply()
+  }
+
+  /** The VPN stopped without the owner asking: an Unprotected gap starts at its last Heartbeat. */
+  @Synchronized
+  fun recordVpnGap(c: Context, now: Long = System.currentTimeMillis()) {
+    val start = lastVpnHeartbeat(c) ?: return
+    setItem(c, GAPS_KEY, Gaps.toJson(Gaps.merge(Gaps.parse(getItem(c, GAPS_KEY)), app.screentimesaver.rules.Gap(start, now))))
+  }
 
   /** Own small file: a beat every 30 s must not rewrite the large stays/events file each time. */
   private fun beatPrefs(c: Context) = c.getSharedPreferences("blocker_beat", Context.MODE_PRIVATE)
