@@ -14,6 +14,9 @@ object Sites {
         return h == site || h.endsWith(".$site")
     }
 
+    /** The listed Site that covers [host], or null. The Site (not the host) is the key for Passes and Block events. */
+    fun siteOf(sites: Set<String>, host: String): String? = sites.firstOrNull { matches(it, host) }
+
     fun matchesAny(sites: Set<String>, host: String): Boolean = sites.any { matches(it, host) }
 
     /** Reduces typed or pasted text (a bare domain or a full URL) to a Site domain, or null when it is not one. */

@@ -15,6 +15,9 @@ object BlockLinks {
     /** The Urge log, pre-filled with the blocked app. */
     fun urge(pkg: String): String = "$SCHEME://urge?pkg=${encode(pkg)}"
 
+    /** The Urge log, pre-filled with the blocked Site (`?site=`; the app side lands with the Urge ticket). */
+    fun urgeSite(site: String): String = "$SCHEME://urge?site=${encode(site)}"
+
     private const val HEX = "0123456789ABCDEF"
 
     private fun encode(s: String): String = buildString {

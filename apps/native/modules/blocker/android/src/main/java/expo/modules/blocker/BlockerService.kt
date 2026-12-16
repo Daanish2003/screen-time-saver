@@ -123,6 +123,19 @@ class BlockerService : Service(), BlockScreenActions {
     }
   }
 
+  /** The app in front as last seen by the poll (null: none). The Site VPN compares a request's owner with it. */
+  fun foregroundPackage(): String? = fg.current
+
+  /**
+   * The app in front asked for a blocked Site (the VPN already failed the request): raise the block screen
+   * over it. A browser fires many requests for one page, so nothing happens while a screen is already up.
+   */
+  fun onSiteBlocked(d: Decision.Block) {
+    host.post { if (connected && !host.isUp) blockScreen.show(d) }
+  }
+
+  private fun isSite(key: String) = key in BlockerPrefs.loadSites(this)
+
   /** Shows the Beast Mode emergency exit; false when no Beast Mode session is running. */
   fun showEmergencyExit(): Boolean = emergencyExit.show()
 
@@ -260,7 +273,8 @@ class BlockerService : Service(), BlockScreenActions {
     val event = recorder.outcome(pkg, Outcome.CONTINUED, reason, note)
     BlockerLog.i(this, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     host.remove()
-    nudges.arm(pkg)
+    // Sites have no Stays, so no Nudges; the Pass simply ends and the next request is blocked again.
+    if (!isSite(pkg)) nudges.arm(pkg)
     // The block screen returns when the Pass ends, if the app is still in front.
     timers.passExpires(pkg, pass.expiresAtMillis) {
       // The intent note returns as a notification when the Pass ends (nothing leaves the device).
@@ -278,7 +292,7 @@ class BlockerService : Service(), BlockScreenActions {
     startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
-  override fun logUrge(pkg: String) = openInApp(pkg, BlockLinks.urge(pkg))
+  override fun logUrge(pkg: String) = openInApp(pkg, if (isSite(pkg)) BlockLinks.urgeSite(pkg) else BlockLinks.urge(pkg))
 
   override fun doStarterVersion(pkg: String) = openInApp(pkg, BlockLinks.STARTER)
 
