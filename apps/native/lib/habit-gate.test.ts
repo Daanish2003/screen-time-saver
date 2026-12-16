@@ -96,4 +96,17 @@ describe("habitGateLines", () => {
     await archiveHabit(db, "h1", now);
     expect(await habitGateLines(db, now)).toEqual([]);
   });
+
+  it("gates a Site by its domain, and drops the gate when the Site is removed", async () => {
+    const { raw, db, now } = await setup();
+    raw.exec("INSERT INTO site VALUES ('reddit.com', 1)");
+    await setHabitGate(db, "reddit.com", "h1");
+    await setHabitGate(db, "com.a", "h1");
+    const lines = await habitGateLines(db, now);
+    expect(lines.map((l) => habitGate.parse(l))).toEqual([
+      { habitId: "h1", clearedUntilMillis: null, pkgs: ["com.a", "reddit.com"] },
+    ]);
+    raw.exec("DELETE FROM site WHERE domain = 'reddit.com'");
+    expect(habitGate.parse((await habitGateLines(db, now))[0])?.pkgs).toEqual(["com.a"]);
+  });
 });
