@@ -90,6 +90,15 @@ export interface HealthApi {
   getHeartbeat(): number | null;
   isUsageAccessGranted(): boolean;
   openUsageAccessSettings(): void;
+  /** True once the owner accepted the system VPN dialog for Site blocking. */
+  isSiteVpnConsented(): boolean;
+  /** True while the local VPN is running (shows a key icon in the status bar). */
+  isSiteBlockingOn(): boolean;
+  /** Opens the system VPN consent dialog; poll isSiteVpnConsented() after. No-op if already accepted. */
+  requestSiteVpnConsent(): void;
+  /** Starts the local VPN (needs consent) and keeps it on across reboots. */
+  startSiteBlocking(): void;
+  stopSiteBlocking(): void;
   showBlockingOffNotification(): void;
   cancelBlockingOffNotification(): void;
   /** Louder "blocking is off" notification used while a session runs. */

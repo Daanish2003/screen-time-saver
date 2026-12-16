@@ -138,6 +138,7 @@ class BlockScreen(
   fun show(d: Decision.Block) {
     val pkg = d.pkg
     val canContinue = d.canContinue
+    val isSite = pkg in BlockerPrefs.loadSites(context)
     val p = BlockPalette.of(context)
     val reduced = reducedMotion()
     host.remove()
@@ -150,7 +151,7 @@ class BlockScreen(
       gravity = Gravity.CENTER_HORIZONTAL
       setPadding(dp(24), dp(48), dp(24), dp(32))
       addView(fox)
-      addView(label(if (d.timed) "Blocked for 30 min" else if (d.over != null) "Limit reached" else if (d.gated) "Locked until your Habit is done" else if (d.scheduled) "Scheduled block" else "This app is blocked", 24f, p.text, bold = true))
+      addView(label(if (d.timed) "Blocked for 30 min" else if (d.over != null) "Limit reached" else if (d.gated) "Locked until your Habit is done" else if (d.scheduled) "Scheduled block" else if (isSite) "This site is blocked" else "This app is blocked", 24f, p.text, bold = true))
       addView(label(if (d.gated) BlockCopy.GATED else BlockCopy.CALM, 16f, p.textMuted))
       // Cost reframe: how far over, the streak at stake, then Passes used today and opens this week.
       d.over?.let { o -> addView(label(overText(o), 18f, p.danger, "cost_over")) }
@@ -158,7 +159,7 @@ class BlockScreen(
       listOf(
         "cost_passes" to "Passes used today: ${d.passesToday} of ${settings().sanitized().dailyCap}",
         "cost_opens" to "Opens this week: ${d.opensThisWeek}",
-      ).forEach { (desc, text) -> addView(label(text, 14f, p.textMuted, desc)) }
+      ).filter { !(isSite && it.first == "cost_opens") }.forEach { (desc, text) -> addView(label(text, 14f, p.textMuted, desc)) }
     }
     val root = ScrollView(context).apply {
       isFillViewport = true

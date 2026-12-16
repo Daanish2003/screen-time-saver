@@ -31,6 +31,23 @@ internal fun ModuleDefinitionBuilder.healthApi(context: () -> Context) {
   Function("openUsageAccessSettings") {
     context().startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
+  // Site blocking (local VPN, ADR 0001). The owner must accept the system VPN dialog once.
+  Function("isSiteVpnConsented") { SiteVpnService.consentIntent(context()) == null }
+  Function("isSiteBlockingOn") { SiteVpnService.instanceRunning }
+  Function("requestSiteVpnConsent") {
+    val c = context()
+    SiteVpnService.consentIntent(c)?.let { c.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+  }
+  Function("startSiteBlocking") {
+    val c = context()
+    BlockerPrefs.setItem(c, SiteVpnService.PREF_ENABLED, "1")
+    SiteVpnService.start(c)
+  }
+  Function("stopSiteBlocking") {
+    val c = context()
+    BlockerPrefs.setItem(c, SiteVpnService.PREF_ENABLED, "0")
+    SiteVpnService.stop(c)
+  }
   // The status notification follows the real status; both calls just refresh it.
   Function("showBlockingOffNotification") { BlockingOffNotifier.refresh(context()) }
   Function("showSessionAlert") { BlockingOffNotifier.showSessionAlert(context()) }

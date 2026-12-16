@@ -63,6 +63,18 @@ sealed interface Decision {
     ) : Decision
 }
 
+/** What to do with a network request for a host (see [RulesEngine.onSiteRequest]). */
+sealed interface SiteDecision {
+    /** Not blocked, or under a Pass: let it through. */
+    data object Allow : SiteDecision
+
+    /** Blocked and not requested by the app in front: fail the connection, no screen, no event. */
+    data object Drop : SiteDecision
+
+    /** Blocked and requested by the app in front: fail the connection and raise the block screen. */
+    data class Show(val block: Decision.Block) : SiteDecision
+}
+
 enum class Outcome { WENT_BACK, CONTINUED }
 
 /** The reason chips offered on the block screen (no typing). */
@@ -156,6 +168,34 @@ class RulesEngine(
             gated = gated,
             passesToday = passesToday(pkg),
             opensThisWeek = opensThisWeek(pkg),
+        )
+    }
+
+    /**
+     * A request for [host] was seen. Sites are keyed by their domain wherever apps are keyed by package
+     * (Passes, Block events). Only the Blocklist, Pause/Payment mode, Pass and mode apply: Sites have no
+     * Limits or Stays. [inFront] is true when the app in front is the one that asked.
+     */
+    fun onSiteRequest(
+        host: String,
+        sites: Set<String>,
+        inFront: Boolean,
+        mode: Mode = Mode.NORMAL,
+        paused: Boolean = false,
+        paymentMode: Boolean = false,
+    ): SiteDecision {
+        val site = Sites.siteOf(sites, host) ?: return SiteDecision.Allow
+        if (paused || paymentMode) return SiteDecision.Allow
+        if (mode == Mode.NORMAL && passExpiresAt(site) != null) return SiteDecision.Allow
+        if (!inFront) return SiteDecision.Drop
+        return SiteDecision.Show(
+            Decision.Block(
+                site,
+                canContinue = canContinue(site, mode),
+                streak = streak.current(),
+                mode = mode,
+                passesToday = passesToday(site),
+            ),
         )
     }
 

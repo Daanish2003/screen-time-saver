@@ -12,6 +12,7 @@ class BootReceiver : BroadcastReceiver() {
     // Record the outage so far even if the app is not opened before the service comes back.
     BlockerPrefs.recordGapIfStale(context)
     BlockerService.start(context)
+    SiteVpnService.startIfEnabled(context)
     // If a permission was lost meanwhile, the service did not start: show the one-tap "off" state.
     val s = BlockerPrefs.status(context)
     if (s is BlockingStatus.Off && s.fix.needsPermission) BlockingOffNotifier.refresh(context)
