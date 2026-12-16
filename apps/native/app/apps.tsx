@@ -15,9 +15,12 @@ import {
 import {
   addLimit,
   addPresetGroup,
+  addSite,
+  removeSite,
   deleteGroup,
   deleteLimit,
   setBlocked,
+  setSiteGroup,
   type BlockRow,
 } from "@/lib/db/rules";
 import { GROUP_PRESETS, presetMembers } from "@/lib/groups";
@@ -40,21 +43,27 @@ export default function Apps() {
   const [query, setQuery] = useState("");
   const [exemptInput, setExemptInput] = useState("");
   const [exemptError, setExemptError] = useState<string | null>(null);
+  const [siteInput, setSiteInput] = useState("");
+  const [siteError, setSiteError] = useState<string | null>(null);
   const [gateFor, setGateFor] = useState<string | null>(null);
+  const [groupFor, setGroupFor] = useState<string | null>(null);
   const [limitForm, setLimitForm] = useState(false);
   const [lKind, setLKind] = useState<"minutes" | "opens">("minutes");
   const [lValue, setLValue] = useState("");
   const [lPerOpen, setLPerOpen] = useState("");
   const [lQuery, setLQuery] = useState("");
   const [lError, setLError] = useState<string | null>(null);
-  const [lTarget, setLTarget] = useState<{ pkg: string | null; groupId: string | null } | null>(
-    null,
-  );
+  const [lTarget, setLTarget] = useState<{
+    pkg: string | null;
+    groupId: string | null;
+  } | null>(null);
 
   const {
     loaded,
     blocklist,
     groups,
+    sites,
+    siteBlocks,
     usage,
     installed,
     exempt,
@@ -118,6 +127,8 @@ export default function Apps() {
     .filter((a) => lQuery.length > 0 && a.label.toLowerCase().includes(lQuery.toLowerCase()))
     .slice(0, 5);
 
+  const siteGroupOf = (domain: string) =>
+    siteBlocks.find((s) => s.domain === domain)?.groupId ?? null;
   const gateName = (pkg: string) => habits.find((h) => h.id === gates[pkg])?.name ?? null;
   const setGate = async (pkg: string, habitId: string | null) => {
     await setBlockGate(pkg, habitId);
@@ -126,7 +137,14 @@ export default function Apps() {
   };
   const row = (b: BlockRow) => (
     <View key={b.pkg}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.md,
+          minHeight: 48,
+        }}
+      >
         <View style={{ flex: 1 }}>
           <QText numberOfLines={1}>{nameOf(b)}</QText>
           {gateName(b.pkg) && (
@@ -188,7 +206,11 @@ export default function Apps() {
       )}
     </View>
   );
-  const wrap = { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm } as const;
+  const wrap = {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  } as const;
 
   if (!loaded) {
     return (
@@ -272,6 +294,150 @@ export default function Apps() {
 
       <QCard style={{ gap: spacing.sm }}>
         <QText variant="title" accessibilityRole="header">
+          Sites ({sites.length})
+        </QText>
+        <QText tone="muted">
+          A Site is a whole domain: reddit.com also covers old.reddit.com. Type or paste a domain.
+          Sites cannot have Limits.
+        </QText>
+        {sites.map((d) => (
+          <View key={d}>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.md,
+                minHeight: 48,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <QText numberOfLines={1}>{d}</QText>
+                {gateName(d) && (
+                  <QText testID={`gate-label-${d}`} tone="muted" numberOfLines={1}>
+                    Locked until: {gateName(d)}
+                  </QText>
+                )}
+              </View>
+              <Pressable
+                testID={`gate-${d}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Habit gate for ${d}`}
+                hitSlop={8}
+                style={{ minHeight: 48, justifyContent: "center" }}
+                onPress={() => setGateFor(gateFor === d ? null : d)}
+              >
+                <QText tone="primary">{gateName(d) ? "Gate" : "Lock"}</QText>
+              </Pressable>
+              <Pressable
+                testID={`site-group-${d}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Group for ${d}`}
+                hitSlop={8}
+                style={{ minHeight: 48, justifyContent: "center" }}
+                onPress={() => setGroupFor(groupFor === d ? null : d)}
+              >
+                <QText tone="primary">
+                  {groups.find((g) => g.id === siteGroupOf(d))?.name ?? "Group"}
+                </QText>
+              </Pressable>
+              <Pressable
+                testID={`remove-site-${d}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${d} from Sites`}
+                hitSlop={8}
+                style={{ minHeight: 48, justifyContent: "center" }}
+                onPress={async () => {
+                  await removeSite(d);
+                  await refresh();
+                }}
+              >
+                <QText tone="danger">Remove</QText>
+              </Pressable>
+            </View>
+            {groupFor === d && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  gap: spacing.sm,
+                  paddingBottom: spacing.sm,
+                }}
+              >
+                <QChip
+                  testID={`site-group-none-${d}`}
+                  label="No Group"
+                  selected={!siteGroupOf(d)}
+                  onPress={async () => {
+                    await setSiteGroup(d, null);
+                    await refresh();
+                  }}
+                />
+                {groups.map((g) => (
+                  <QChip
+                    key={g.id}
+                    testID={`site-group-${d}-${g.name}`}
+                    label={g.name}
+                    selected={siteGroupOf(d) === g.id}
+                    onPress={async () => {
+                      await setSiteGroup(d, g.id);
+                      await refresh();
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+            {gateFor === d && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  gap: spacing.sm,
+                  paddingBottom: spacing.sm,
+                }}
+              >
+                <QChip
+                  testID={`gate-none-${d}`}
+                  label="No gate"
+                  selected={!gates[d]}
+                  onPress={() => setGate(d, null)}
+                />
+                {habits.map((h) => (
+                  <QChip
+                    key={h.id}
+                    testID={`gate-habit-${d}-${h.id}`}
+                    label={h.name}
+                    selected={gates[d] === h.id}
+                    onPress={() => setGate(d, h.id)}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        ))}
+        <QInput
+          testID="site-input"
+          value={siteInput}
+          onChangeText={setSiteInput}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          placeholder="reddit.com"
+        />
+        {siteError && <QText tone="danger">{siteError}</QText>}
+        <QButton
+          testID="add-site"
+          label="Add Site"
+          onPress={async () => {
+            const ok = await addSite(siteInput);
+            setSiteError(ok ? null : "That is not a domain, such as reddit.com.");
+            if (ok) setSiteInput("");
+            await refresh();
+          }}
+        />
+      </QCard>
+
+      <QCard style={{ gap: spacing.sm }}>
+        <QText variant="title" accessibilityRole="header">
           Never blocked ({ownerExempt.length} added by you)
         </QText>
         <QText tone="muted">
@@ -281,7 +447,12 @@ export default function Apps() {
         {ownerExempt.map((p) => (
           <View
             key={p}
-            style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.md,
+              minHeight: 48,
+            }}
           >
             <QText style={{ flex: 1 }} numberOfLines={1}>
               {labels[p] ?? p}
@@ -324,7 +495,11 @@ export default function Apps() {
 
       <QCard style={{ gap: spacing.sm }}>
         <View
-          style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
         >
           <QText variant="title" accessibilityRole="header">
             Limits ({limits.length})
@@ -346,7 +521,12 @@ export default function Apps() {
         {limits.map((l) => (
           <View
             key={l.id}
-            style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 }}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: spacing.md,
+              minHeight: 48,
+            }}
           >
             <QText style={{ flex: 1 }} numberOfLines={1}>
               {targetName(l)}
@@ -459,13 +639,20 @@ export default function Apps() {
           <View style={{ gap: spacing.md }}>
             {groups.map((g) => {
               const members = blocklist.filter((b) => b.groupId === g.id);
+              // Sites in a Group are counted, never timed (SPEC-v5).
+              const groupSites = siteBlocks.filter((s) => s.groupId === g.id);
+              const counts = `${members.length} ${members.length === 1 ? "app" : "apps"}${
+                groupSites.length > 0
+                  ? `, ${groupSites.length} ${groupSites.length === 1 ? "Site" : "Sites"}`
+                  : ""
+              }`;
               const total = minutes(members.reduce((s, b) => s + (usage[b.pkg] ?? 0), 0));
               return (
                 <View key={g.id} style={{ gap: spacing.xs }}>
                   <Pressable
                     testID={`group-${g.name}`}
                     accessibilityRole="button"
-                    accessibilityLabel={`${g.name}, ${members.length} apps, ${formatMinutes(total)} today`}
+                    accessibilityLabel={`${g.name}, ${counts}, ${formatMinutes(total)} app time today`}
                     onPress={() => setOpenGroup(openGroup === g.id ? null : g.id)}
                     style={{
                       flexDirection: "row",
@@ -475,13 +662,18 @@ export default function Apps() {
                     }}
                   >
                     <QText variant="label">
-                      {g.name} · {members.length}
+                      {g.name} · {members.length + groupSites.length}
                     </QText>
                     <QText tone="muted">{formatMinutes(total)} today</QText>
                   </Pressable>
                   {openGroup === g.id && (
                     <View style={{ paddingLeft: spacing.md }}>
                       {members.map(row)}
+                      {groupSites.map((s) => (
+                        <View key={s.domain} style={{ minHeight: 48, justifyContent: "center" }}>
+                          <QText numberOfLines={1}>{s.domain}</QText>
+                        </View>
+                      ))}
                       <Pressable
                         testID={`delete-group-${g.name}`}
                         accessibilityRole="button"
@@ -510,10 +702,12 @@ export default function Apps() {
                   <QChip
                     key={p.name}
                     testID={`preset-${p.name}`}
-                    label={`${p.name} (${members.length})`}
-                    disabled={members.length === 0 || groups.some((g) => g.name === p.name)}
+                    label={`${p.name} (${members.length + p.sites.length})`}
+                    disabled={
+                      members.length + p.sites.length === 0 || groups.some((g) => g.name === p.name)
+                    }
                     onPress={async () => {
-                      await addPresetGroup(p.name, members, labels);
+                      await addPresetGroup(p.name, members, labels, p.sites);
                       await refresh();
                     }}
                   />

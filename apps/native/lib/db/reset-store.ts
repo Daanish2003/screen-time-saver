@@ -27,6 +27,7 @@ interface ProgramRow {
   start: string;
   group_id: string | null;
   pkgs: string;
+  sites: string;
   schedule_id: string | null;
   replacement: string | null;
   status: ResetProgram["status"];
@@ -38,12 +39,13 @@ const toProgram = (r: ProgramRow): ResetProgram => ({
   start: r.start,
   groupId: r.group_id,
   pkgs: JSON.parse(r.pkgs) as string[],
+  sites: JSON.parse(r.sites) as string[],
   scheduleId: r.schedule_id,
   replacement: r.replacement,
   status: r.status,
 });
 
-const COLS = "id, length, start, group_id, pkgs, schedule_id, replacement, status";
+const COLS = "id, length, start, group_id, pkgs, sites, schedule_id, replacement, status";
 
 /** A Schedule the program writes for what it cuts (one per Block, or one for the Group). */
 export interface ProgramSchedule {
@@ -58,6 +60,8 @@ export interface NewProgram {
   length: ResetLength;
   groupId?: string | null;
   pkgs?: string[];
+  /** Site domains to cut (bare, normalized). */
+  sites?: string[];
   schedule?: ProgramSchedule | null;
   replacement?: string | null;
 }
@@ -91,6 +95,7 @@ export async function startProgram(
     start: dayOf(nowMillis),
     groupId: p.groupId ?? null,
     pkgs: p.pkgs ?? [],
+    sites: p.sites ?? [],
     scheduleId: null,
     replacement: p.replacement?.trim() || null,
     status: "active",
@@ -103,12 +108,13 @@ export async function startProgram(
 
 async function insertProgramRow(db: SqlDb, program: ResetProgram, nowMillis: number) {
   await db.run(
-    `INSERT INTO reset_program (${COLS}, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO reset_program (${COLS}, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     program.id,
     program.length,
     program.start,
     program.groupId,
     JSON.stringify(program.pkgs),
+    JSON.stringify(program.sites),
     program.scheduleId,
     program.replacement,
     program.status,
@@ -124,7 +130,10 @@ const recordCreated = (db: SqlDb, programId: string, kind: "block" | "schedule",
     ref,
   );
 
-/** Blocks for the chosen apps that are not blocked yet. */
+/**
+ * Blocks for the chosen apps and Sites that are not blocked yet. A created Site is recorded as kind
+ * 'block' with the domain as ref (the table's CHECK allows only block and schedule).
+ */
 async function createProgramBlocks(db: SqlDb, program: ResetProgram, nowMillis: number) {
   for (const pkg of program.pkgs) {
     const had = (await db.all("SELECT 1 AS x FROM block WHERE pkg = ?", pkg)) as unknown[];
@@ -136,6 +145,12 @@ async function createProgramBlocks(db: SqlDb, program: ResetProgram, nowMillis: 
     );
     await recordCreated(db, program.id, "block", pkg);
   }
+  for (const domain of program.sites) {
+    const had = (await db.all("SELECT 1 AS x FROM site WHERE domain = ?", domain)) as unknown[];
+    if (had.length > 0) continue;
+    await db.run("INSERT INTO site (domain, updated_at) VALUES (?, ?)", domain, nowMillis);
+    await recordCreated(db, program.id, "block", domain);
+  }
 }
 
 /** One Schedule per cut Block, or one for the cut Group; the first id is kept on the program. */
@@ -146,10 +161,11 @@ async function createProgramSchedules(
   nowMillis: number,
   newId: () => string,
 ) {
-  if (!program.groupId && program.pkgs.length === 0) return;
+  const keys = [...program.pkgs, ...program.sites]; // a Schedule's pkg holds a package or a domain
+  if (!program.groupId && keys.length === 0) return;
   const targets = program.groupId
     ? [{ pkg: null, groupId: program.groupId }]
-    : program.pkgs.map((pkg) => ({ pkg, groupId: null }));
+    : keys.map((pkg) => ({ pkg, groupId: null }));
   for (const t of targets) {
     const id = newId();
     await db.run(
@@ -186,6 +202,7 @@ export async function removeProgramRules(db: SqlDb, programId: string): Promise<
     } else {
       await db.run("DELETE FROM block_gate WHERE pkg = ?", r.ref);
       await db.run("DELETE FROM block WHERE pkg = ?", r.ref);
+      await db.run("DELETE FROM site WHERE domain = ?", r.ref);
     }
   }
   await db.run("DELETE FROM reset_created WHERE program_id = ?", programId);
@@ -235,6 +252,39 @@ export async function markDay(
   }
   if (date === dayDate(program, program.length)) await completeProgram(db, program.id, nowMillis);
   return true;
+}
+
+/**
+ * A Pass used on [key] (a package or a Site domain) counts as a slip in the running Reset program
+ * (SPEC-v5), when the program cuts it directly or through its Group. Marks the day of the Pass
+ * slipped; an already marked day stands. Returns whether a slip was recorded.
+ */
+export async function slipOnPass(db: SqlDb, key: string, atMillis: number): Promise<boolean> {
+  const program = await activeProgram(db);
+  if (!program) return false;
+  let cut = program.pkgs.includes(key) || program.sites.includes(key);
+  if (!cut && program.groupId) {
+    const inGroup = (await db.all(
+      "SELECT 1 AS x FROM block WHERE pkg = ? AND group_id = ? UNION SELECT 1 FROM site WHERE domain = ? AND group_id = ?",
+      key,
+      program.groupId,
+      key,
+      program.groupId,
+    )) as unknown[];
+    cut = inGroup.length > 0;
+  }
+  return cut ? markDay(db, program, dayOf(atMillis), "slipped", atMillis) : false;
+}
+
+/**
+ * What a drained Block event does to a Reset program: only a Pass (CONTINUED) is a slip; going back never is.
+ * Passes are recorded nowhere else, and a day already marked stands, so a Pass counts once per day.
+ */
+export async function slipOnBlockEvent(
+  db: SqlDb,
+  e: { pkg: string; outcome: "WENT_BACK" | "CONTINUED"; atMillis: number },
+): Promise<boolean> {
+  return e.outcome === "CONTINUED" ? slipOnPass(db, e.pkg, e.atMillis) : false;
 }
 
 /** Completes a program: status, the Badge and the bonus Award. Idempotent. */
@@ -304,6 +354,8 @@ export interface Urge {
   note: string | null;
   /** The blocked app, when the log was opened from the block screen. */
   pkg: string | null;
+  /** The blocked Site's domain, when the log was opened from a Site block screen. */
+  site: string | null;
 }
 export type NewUrge = Omit<Urge, "id" | "loggedAt">;
 
@@ -334,7 +386,7 @@ export async function logUrge(
   if (!trigger) throw new Error("Name a Trigger.");
   const urge: Urge = { id: newId(), loggedAt: nowMillis, ...u, trigger };
   await db.run(
-    "INSERT INTO urge (id, logged_at, trigger_name, intensity, outcome, note, pkg) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    "INSERT INTO urge (id, logged_at, trigger_name, intensity, outcome, note, pkg, site) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     urge.id,
     urge.loggedAt,
     urge.trigger,
@@ -342,6 +394,7 @@ export async function logUrge(
     urge.outcome,
     urge.note,
     urge.pkg,
+    urge.site,
   );
   await addTrigger(db, trigger, nowMillis);
   if (urge.outcome === "resisted") {
@@ -357,7 +410,7 @@ export async function logUrge(
 
 export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
   const rows = (await db.all(
-    "SELECT id, logged_at, trigger_name, intensity, outcome, note, pkg FROM urge ORDER BY logged_at DESC, id LIMIT ?",
+    "SELECT id, logged_at, trigger_name, intensity, outcome, note, pkg, site FROM urge ORDER BY logged_at DESC, id LIMIT ?",
     limit,
   )) as {
     id: string;
@@ -367,6 +420,7 @@ export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
     outcome: UrgeOutcome;
     note: string | null;
     pkg: string | null;
+    site: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -376,5 +430,6 @@ export async function recentUrges(db: SqlDb, limit = 50): Promise<Urge[]> {
     outcome: r.outcome,
     note: r.note,
     pkg: r.pkg,
+    site: r.site,
   }));
 }

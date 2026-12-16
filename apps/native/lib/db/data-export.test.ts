@@ -29,6 +29,7 @@ async function seed(db: ExportDb) {
   const q = (sql: string) => db.run(sql);
   await q("INSERT INTO app_group VALUES ('g1','Social',10)");
   await q("INSERT INTO block VALUES ('com.x','X','g1',10)");
+  await q("INSERT INTO site VALUES ('reddit.com',10,'g1')");
   await q("INSERT INTO limit_rule VALUES ('l1','minutes',30,NULL,NULL,'g1',10)");
   await q("INSERT INTO schedule VALUES ('s1','12345',60,120,'FOCUS','com.x',NULL,1,10)");
   await q(
@@ -50,11 +51,11 @@ async function seed(db: ExportDb) {
     "INSERT INTO progress_event (type, source, source_id, at_millis) VALUES ('habit.done','habit:a','habit:a:2026-12-01',5)",
   );
   await q(
-    "INSERT INTO reset_program VALUES ('rp1',7,'2026-12-01','g1','[\"com.x\"]',NULL,'walk','active',10)",
+    "INSERT INTO reset_program VALUES ('rp1',7,'2026-12-01','g1','[\"com.x\"]',NULL,'walk','active',10,'[\"reddit.com\"]')",
   );
   await q("INSERT INTO reset_day VALUES ('rp1','2026-12-01','slipped')");
   await q("INSERT INTO reset_created VALUES ('rp1','block','com.x')");
-  await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x')");
+  await q("INSERT INTO urge VALUES ('u1',5,'Boredom',3,'resisted','late','com.x',NULL)");
   await q("INSERT INTO urge_trigger VALUES ('Commute',5)");
   await q("INSERT INTO identity VALUES (1,'I am a runner',5,5)");
   await q(

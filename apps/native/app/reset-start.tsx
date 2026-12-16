@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { QButton, QCard, QChip, QInput, QScreen, QText } from "@/components/ui";
 import { habitDb } from "@/lib/db/habits";
 import { startResetProgram } from "@/lib/db/reset";
-import { loadRules, type BlockRow } from "@/lib/db/rules";
+import { loadRules, loadSites, type BlockRow } from "@/lib/db/rules";
 import { loadHabits } from "@/lib/habit-store";
 import { isActive, type Habit } from "@/lib/habits";
 import { reporter } from "@/lib/log";
@@ -20,6 +20,8 @@ export default function ResetStart() {
   const [blocks, setBlocks] = useState<BlockRow[]>([]);
   const [groupId, setGroupId] = useState<string | null>(null);
   const [pkgs, setPkgs] = useState<string[]>([]);
+  const [siteList, setSiteList] = useState<string[]>([]);
+  const [cutSites, setCutSites] = useState<string[]>([]);
   const [replacement, setReplacement] = useState("");
   const [overnight, setOvernight] = useState(false);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -35,16 +37,21 @@ export default function ResetStart() {
         setBlocks(r.blocklist);
       })
       .catch(reporter("reset-start"));
+    loadSites().then(setSiteList).catch(reporter("reset-start"));
   }, []);
 
   const togglePkg = (p: string) =>
     setPkgs((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
+
+  const toggleSite = (d: string) =>
+    setCutSites((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
 
   const start = () =>
     startResetProgram({
       length,
       groupId,
       pkgs: groupId ? [] : pkgs,
+      sites: groupId ? [] : cutSites,
       replacement,
       schedule: overnight
         ? { days: [1, 2, 3, 4, 5, 6, 7], startMin: 22 * 60, endMin: 6 * 60, mode: "FOCUS" }
@@ -76,7 +83,7 @@ export default function ResetStart() {
         <QText variant="title" accessibilityRole="header">
           What will you cut back?
         </QText>
-        {groups.length + blocks.length === 0 ? (
+        {groups.length + blocks.length + siteList.length === 0 ? (
           <QText tone="muted">Add apps or a Group in the Blocker first, or start without.</QText>
         ) : null}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
@@ -95,6 +102,16 @@ export default function ResetStart() {
                 label={b.label ?? b.pkg}
                 selected={pkgs.includes(b.pkg)}
                 onPress={() => togglePkg(b.pkg)}
+              />
+            ))}
+          {groupId === null &&
+            siteList.map((d) => (
+              <QChip
+                key={d}
+                testID={`reset-site-${d}`}
+                label={d}
+                selected={cutSites.includes(d)}
+                onPress={() => toggleSite(d)}
               />
             ))}
         </View>

@@ -5,8 +5,8 @@ import { dayOf, nextLocalMidnight } from "./usage";
 import { habitGate } from "./wire";
 
 /**
- * Habit gate (SPEC-v3 section 6): a Block locked until a Habit is done today. Stored in `block_gate`
- * (one row per Block, pkg -> habit_id); the service enforces it like an always-open Schedule that
+ * Habit gate (SPEC-v3 section 6): a Block (app or Site) locked until a Habit is done today. Stored in `block_gate`
+ * (one row per target, pkg -> habit_id; pkg is a package name or a Site's domain); the service enforces it like an always-open Schedule that
  * clears once the Habit is logged. Payment mode and Exempt apps still override it.
  */
 export interface HabitGateRow {
@@ -45,9 +45,11 @@ export async function setHabitGate(db: SqlDb, pkg: string, habitId: string | nul
 export async function habitGateLines(db: SqlDb, now: number): Promise<string[]> {
   const gates = await loadHabitGates(db);
   if (gates.length === 0) return [];
-  const blocked = new Set(
-    ((await db.all("SELECT pkg FROM block")) as { pkg: string }[]).map((r) => r.pkg),
-  );
+  // The gate key is a Block's package name or a Site's domain; both name one thing that can be blocked.
+  const blocked = new Set([
+    ...((await db.all("SELECT pkg FROM block")) as { pkg: string }[]).map((r) => r.pkg),
+    ...((await db.all("SELECT domain FROM site")) as { domain: string }[]).map((r) => r.domain),
+  ]);
   const habits = new Map((await loadHabits(db)).map((h) => [h.id, h]));
   const logs = await loadHabitLogs(db);
   const today = dayOf(now);

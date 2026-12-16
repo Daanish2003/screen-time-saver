@@ -1,6 +1,6 @@
 # Device checklist: unplugged signed release build (owner's phone)
 
-**Status: NOT YET RUN on the new blocking mechanism.** This needs the owner's phone, unplugged. Nothing below
+**Status: NOT YET RUN on the new blocking mechanism, and Site blocking (T16 to T24) has never run on any phone.** This needs the owner's phone, unplugged. Nothing below
 is ticked. The earlier Xiaomi run (2026-12-14) tested the old Accessibility Service build; its results do not
 carry over and are kept only as history in [xiaomi-findings.md](xiaomi-findings.md). Emulator-only notes are in
 [emulator-notes.md](emulator-notes.md) and do not replace this run.
@@ -75,9 +75,12 @@ home screen; the keyboard opening over the emergency-exit phrase field in Beast 
 
 Steps: take a Pass (5 minutes) in Chrome and use Chrome normally. After 5 minutes, with Chrome still in front,
 and again after leaving and coming back.
-Expected: Chrome works during the Pass; at expiry the block screen returns over Chrome (also when Chrome has
+Expected for an app: Chrome works during the Pass; at expiry the block screen returns over Chrome (also when Chrome has
 been in front the whole time). Passes are capped at 3 per app per day and refused in Focus Session and Beast
 Mode. If an intent note was typed, it comes back as a notification when the Pass ends.
+For a Site Pass (Chrome, a Site such as reddit.com) there is no foreground-app check at expiry: the block
+screen returns on the first new lookup of that Site after 5 minutes. Pages already open, kept-alive
+connections and cached lookups can keep working until then; write down how long that took.
 
 - [ ] Pass [ ] Fail. Result:
 
@@ -200,8 +203,101 @@ before. Export from Settings, wipe or use a second install, import, and check Ha
 
 - [ ] Pass [ ] Fail. Result:
 
+### T16. Sites in Chrome and Firefox (release build)
+
+Steps: accept the system VPN consent dialog when turning on Site blocking (check the key icon and the "Site blocking
+is on" notification). Block a Site such as `example.com` (and one with a subdomain). In Chrome, then Firefox, open it
+from the address bar and from a link; try `www.` and a subdomain. Open an unrelated site.
+Expected: the Site fails to load and the block screen appears over the browser within about a second (Go back goes
+home); the unrelated site loads normally and browsing feels no slower. Note whether reloading a tab left open on a
+blocked Site shows the block screen again.
+
+- [ ] Pass (Chrome) [ ] Pass (Firefox) [ ] Fail. Result:
+
+### T17. Site Pass, Log urge, Payment mode on a Site
+
+Steps: on a Site block screen take a Pass and load the Site; wait for expiry and reload. Tap "Log this urge" (the Site
+is pre-filled). With a Site blocked, tap "I'm paying: pause 60 s" and load it, then again after 60 s.
+Expected: the Pass lets the Site load for 5 minutes, then it is blocked again; the urge is logged for the Site; during
+Payment mode the Site loads, afterwards it is blocked again.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T18. VPN off (revoked or switched off)
+
+Steps: with Site blocking on, turn the VPN off in system settings (Settings > Network > VPN > Stillquest >
+Disconnect or Forget). Open a blocked Site. Look at the notification and tap it. Then open Insights.
+Expected: the Site now loads (the honest limit); a "Blocking is off / Website blocking is off" notification appears at
+once and one tap restores it (the consent dialog if consent was lost); Insights shows an Unprotected gap for the
+period; app blocking (Chrome) keeps working while the VPN is off.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T19. Reboot with Site blocking on
+
+Steps: restart the phone without opening Stillquest, unlock, open Chrome and the blocked Site.
+Expected: the VPN restarts by itself (key icon, notification) and the Site is blocked; if it could not restart, the
+"Blocking is off" notification is shown.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T20. Another VPN running
+
+Steps: with Site blocking on, start another VPN app. Then stop it, and with the other VPN already running turn on Site
+blocking.
+Expected: only one VPN can run: Stillquest shows "Blocking is off" and an Unprotected gap is recorded when the other
+VPN takes over; the app explains the choice in plain words. Turning Site blocking back on takes the VPN back.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T21. Private DNS on
+
+Steps: Settings > Network > Private DNS: set to Automatic, then to a provider hostname (for example `dns.google`);
+also turn on Secure DNS in Chrome. Open the Site each time.
+Expected: the app shows its Private DNS warning (mode "opportunistic" or "hostname"); with a provider hostname or
+Secure DNS the Site may still load (known bypass, record what happened for each setting); with Private DNS off the
+Site is blocked.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T22. Beast Mode always-on VPN prompt
+
+Steps: start a Beast Mode session with Site blocking on.
+Expected: the app asks the owner to turn on the system Always-on VPN and "Block connections without VPN" for
+Stillquest and opens the VPN settings; it cannot set them itself. Sites stay blocked for the whole session, and
+disconnecting the VPN during the session raises the louder Session alert.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T23. Exempt apps and the VPN
+
+Steps: with Site blocking on, use Google Pay, your bank app and the dialer and SMS apps; add an app under "Never
+blocked" and use it.
+Expected: they work normally and are never affected by the VPN (they are excluded from it); a blocked Site opened
+inside an Exempt app is not blocked.
+
+- [ ] Pass [ ] Fail. Result:
+
+### T24. Payment mode with the VPN, and no browsing history
+
+Steps: turn Payment mode on, open a payment app and a blocked Site. Then browse a few unblocked sites and open
+Insights and Settings.
+Expected: during Payment mode nothing is blocked, Sites included; Insights shows only per-Site Block counts and no list
+of visited sites; no browsing history appears anywhere in the app.
+
+- [ ] Pass [ ] Fail. Result:
+
 ## 3. Sign-off
 
-- [ ] All of T1 to T15 pass on the signed release build, unplugged.
+- [ ] All of T1 to T24 pass on the signed release build, unplugged.
 - [ ] Findings written in [xiaomi-findings.md](xiaomi-findings.md) or a findings file for this phone.
+- [ ] **Owner only: release build verified on a phone.** No Android SDK was available when this was written, so
+      neither the release build nor the Site blocking Kotlin (SiteVpnService and friends, never compiled) has been
+      built or run. Steps: (1) install JDK 17 and the Android SDK (`ANDROID_HOME`, platform-tools); (2) run section 0
+      steps 1 to 4 (keystore, `expo prebuild`, `./gradlew assembleRelease`, `apksigner verify`, `adb install -r`); fix any
+      Kotlin compile errors first; (3) unplug, accept the VPN dialog, run T16 to T24 plus T4 and T7 to T9; (4) tick the
+      boxes above and record phone, Android version and findings. Also confirm the merged release manifest lists
+      `BIND_VPN_SERVICE` on `SiteVpnService`, then paste the VpnService and foreground-service text from
+      [store/permissions.md](store/permissions.md) and the Data safety answers into Play Console, and publish the
+      updated privacy policy.
 - Date, phone model, Android version:

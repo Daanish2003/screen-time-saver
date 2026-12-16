@@ -12,9 +12,9 @@ import { spacing } from "@/theme";
 
 type Step = "trigger" | "intensity" | "breathe" | "outcome" | "saved";
 
-/** The 60-second Urge log: Trigger, intensity, breathing, then what happened. `?pkg=` pre-fills the blocked app. */
+/** The 60-second Urge log: Trigger, intensity, breathing, then what happened. `?pkg=` pre-fills the blocked app, `?site=` the blocked Site. */
 export default function Urge() {
-  const { pkg } = useLocalSearchParams<{ pkg?: string }>();
+  const { pkg, site } = useLocalSearchParams<{ pkg?: string; site?: string }>();
   const router = useRouter();
   const { labels, reload } = useInstalledLabels();
   useEffect(reload, [reload]);
@@ -32,7 +32,7 @@ export default function Urge() {
 
   const save = (o: UrgeOutcome) => {
     setOutcome(o);
-    saveUrge({ trigger, intensity, outcome: o, note: null, pkg: pkg ?? null })
+    saveUrge({ trigger, intensity, outcome: o, note: null, pkg: pkg ?? null, site: site ?? null })
       .then(() => setStep("saved"))
       .catch(reporter("urge-save"));
   };
@@ -41,6 +41,7 @@ export default function Urge() {
     <QScreen>
       <Stack.Screen options={{ title: "Log an urge" }} />
       {pkg ? <QText tone="muted">From a blocked app: {labels[pkg] ?? pkg}</QText> : null}
+      {site ? <QText tone="muted">From a blocked Site: {site}</QText> : null}
 
       {step === "trigger" && (
         <QCard style={{ gap: spacing.md }}>

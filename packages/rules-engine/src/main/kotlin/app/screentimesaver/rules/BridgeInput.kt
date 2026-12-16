@@ -23,6 +23,12 @@ object BridgeInput {
         return list.map { packageName(it) ?: return null }
     }
 
+    /** Every entry must already be a clean Site domain ([Sites.normalize] leaves it unchanged), or the whole list is rejected. */
+    fun sites(list: List<String>): List<String>? {
+        if (list.size > MAX_LINES) return null
+        return list.map { s -> s.takeIf { Sites.normalize(it) == it } ?: return null }
+    }
+
     /** Mirror lines (one JSON message each): no line breaks inside a line, and each must parse with [parse]. */
     fun lines(list: List<String>, parse: (String) -> Any?): List<String>? {
         if (list.size > MAX_LINES) return null

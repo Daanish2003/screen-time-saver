@@ -123,13 +123,26 @@ class BlockerService : Service(), BlockScreenActions {
     }
   }
 
+  /** The app in front as last seen by the poll (null: none). The Site VPN compares a request's owner with it. */
+  fun foregroundPackage(): String? = fg.current
+
+  /**
+   * The app in front asked for a blocked Site (the VPN already failed the request): raise the block screen
+   * over it. A browser fires many requests for one page, so nothing happens while a screen is already up.
+   */
+  fun onSiteBlocked(d: Decision.Block) {
+    host.post { if (connected && !host.isUp) blockScreen.show(d) }
+  }
+
+  private fun isSite(key: String) = key in BlockerPrefs.loadSites(this)
+
   /** Shows the Beast Mode emergency exit; false when no Beast Mode session is running. */
   fun showEmergencyExit(): Boolean = emergencyExit.show()
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     // Must go foreground within seconds of startForegroundService, whatever happens next.
     val status = BlockerPrefs.status(this)
-    val off = (status as? BlockingStatus.Off)?.takeIf { it.fix.needsPermission }
+    val off = missingPermission(status)
     val notification = if (off != null) BlockingOffNotifier.buildOff(this, off.fix) else BlockingOffNotifier.buildOn(this)
     if (Build.VERSION.SDK_INT >= 34) {
       startForeground(BlockingOffNotifier.ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -181,7 +194,7 @@ class BlockerService : Service(), BlockScreenActions {
   private fun pollOnce() {
     // A revoked permission turns blocking off for good until the owner restores it.
     val status = BlockerPrefs.status(this)
-    if (status is BlockingStatus.Off && status.fix.needsPermission) {
+    if (missingPermission(status) != null) {
       stopForeground(STOP_FOREGROUND_DETACH)
       stopSelf()
       return
@@ -260,12 +273,16 @@ class BlockerService : Service(), BlockScreenActions {
     val event = recorder.outcome(pkg, Outcome.CONTINUED, reason, note)
     BlockerLog.i(this, "outcome_recorded ${event.toLine()} pass_until=${pass.expiresAtMillis}")
     host.remove()
-    nudges.arm(pkg)
-    // The block screen returns when the Pass ends, if the app is still in front.
+    // Sites have no Stays, so no Nudges; the Pass simply ends and the next request is blocked again.
+    if (!isSite(pkg)) nudges.arm(pkg)
+    // The block screen returns when the Pass ends, if the app is still in front. A Site is not the foreground
+    // package (the browser is), so there is nothing to re-evaluate: its next DNS lookup after expiry is blocked
+    // and raises the screen then. Pages already loaded, open connections and cached lookups keep working
+    // until they need a new lookup (SPEC-v5, device checklist T3).
     timers.passExpires(pkg, pass.expiresAtMillis) {
       // The intent note returns as a notification when the Pass ends (nothing leaves the device).
       IntentNotifier.show(this, pkg, event.note)
-      if (connected && fg.current == pkg) reevaluate(pkg)
+      if (connected && !isSite(pkg) && fg.current == pkg) reevaluate(pkg)
     }
   }
 
@@ -278,7 +295,7 @@ class BlockerService : Service(), BlockScreenActions {
     startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
   }
 
-  override fun logUrge(pkg: String) = openInApp(pkg, BlockLinks.urge(pkg))
+  override fun logUrge(pkg: String) = openInApp(pkg, if (isSite(pkg)) BlockLinks.urgeSite(pkg) else BlockLinks.urge(pkg))
 
   override fun doStarterVersion(pkg: String) = openInApp(pkg, BlockLinks.STARTER)
 
@@ -328,13 +345,19 @@ class BlockerService : Service(), BlockScreenActions {
     const val ACTION_PAYMENT = "app.stillquest.action.PAYMENT_MODE"
     private const val POLL_MS = 500L
 
+    /**
+     * Off because Usage access or Display over other apps is missing; null otherwise. The Site VPN being off
+     * (Fix.SITE_VPN) also "needs permission" but must not stop app blocking, so it is excluded here.
+     */
+    fun missingPermission(s: BlockingStatus): BlockingStatus.Off? =
+      (s as? BlockingStatus.Off)?.takeIf { it.fix == BlockingStatus.Fix.USAGE_ACCESS || it.fix == BlockingStatus.Fix.OVERLAY }
+
     fun startIntent(c: Context): Intent = Intent(c, BlockerService::class.java)
 
     /** Starts the service when both permissions are granted and it is not already running. */
     fun start(c: Context) {
       if (instance != null) return
-      val s = BlockerPrefs.status(c)
-      if (s is BlockingStatus.Off && s.fix.needsPermission) return
+      if (missingPermission(BlockerPrefs.status(c)) != null) return
       runCatching { ContextCompat.startForegroundService(c, startIntent(c)) }
     }
   }

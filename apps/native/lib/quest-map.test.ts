@@ -94,6 +94,7 @@ const insights = (over: Partial<Insights> = {}): Insights => ({
   ],
   reasons: [{ reason: "Work", count: 3 }],
   wentBack: 1,
+  sites: [],
   gaps: [],
   gapMs: 0,
   exemptMs: 0,

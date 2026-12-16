@@ -438,6 +438,18 @@ export const MIGRATIONS: string[] = [
   `ALTER TABLE progress_event ADD COLUMN level TEXT`,
   `ALTER TABLE progress_event ADD COLUMN backfill INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE progress_event ADD COLUMN goal_created_millis INTEGER`,
+  // Sites (SPEC-v5, ticket #148): a bare domain that covers its subdomains. Kept apart from block
+  // (package names) so Limits, Streak and usage code never see a Site.
+  `CREATE TABLE site (
+    domain TEXT PRIMARY KEY NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  // Urges from a Site block screen keep the domain (SPEC-v5, ticket #151); pkg stays for apps.
+  `ALTER TABLE urge ADD COLUMN site TEXT`,
+  // Sites join Groups and Reset programs (SPEC-v5, ticket #153). Like block.group_id, a Site has at
+  // most one Group; a program keeps its cut Sites apart from its cut packages.
+  `ALTER TABLE site ADD COLUMN group_id TEXT;
+  ALTER TABLE reset_program ADD COLUMN sites TEXT NOT NULL DEFAULT '[]'`,
 ];
 
 /** The slice of a SQLite connection that migrations need (adapted from expo-sqlite in ./index). */
